@@ -79,6 +79,10 @@
   --info-face: #18464c;
   --info-edge: #608084;
   --deck-outline: #0d3338;
+  --gate-arrow-color: #fff0ce;
+  --gate-check-color: #f2e9da;
+  --gate-complete-color: #313b3d;
+  --gate-complete-opacity: .78;
   --tool-lit: #24565b;
   --tool-shade: #10363c;
   --dialog-face: #123d42;

@@ -32,7 +32,17 @@ const workshopStitches = (() => {
     ctx.ellipse(x+rx,y+ry,rx,ry,0,Math.PI,Math.PI*1.5);
     ctx.closePath();
   }
-  function mount(board,canvas) {
+  function gateMasks(width,height,rim,columns,rows,gates,pad=0){
+    if(!columns||!rows)return [];
+    const xCell=(width-2*rim)/columns,yCell=(height-2*rim)/rows;
+    return gates.map(g=>{
+      const horizontal=g.side==='top'||g.side==='bottom',unit=horizontal?xCell:yCell;
+      const start=rim+g.start*unit-pad,length=g.span*unit+2*pad;
+      if(horizontal)return [start,g.side==='top'?0:height-rim,length,rim];
+      return [g.side==='left'?0:width-rim,start,rim,length];
+    });
+  }
+  function mount(board,canvas,gateData={}) {
     if(!board?.getBoundingClientRect || !canvas?.getContext)return;
     const ctx=canvas.getContext('2d');
     if(!ctx)return;
@@ -49,7 +59,8 @@ const workshopStitches = (() => {
       });
       if(!g)return;
       const colors=[read('--stitch-shadow','#062023'),read('--stitch-color','#e0cba7'),read('--stitch-highlight','#fff0d6')];
-      const key=JSON.stringify([w,h,dpr,g,colors]);
+      const masks=gateMasks(w,h,rim,gateData.columns,gateData.rows,gateData.gates||[],g.length/2+g.thickness);
+      const key=JSON.stringify([w,h,dpr,g,colors,masks]);
       if(key===prior)return;
       prior=key;
       canvas.width=Math.max(1,Math.round(w*dpr));
@@ -61,6 +72,9 @@ const workshopStitches = (() => {
       for(const [color,lineWidth,y] of [[colors[0],g.thickness*1.30,g.thickness*.28],[colors[1],g.thickness,0],[colors[2],g.thickness*.30,-g.thickness*.23]]){
         ctx.save();ctx.translate(0,y);trace(ctx,g);ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.stroke();ctx.restore();
       }
+      // Erase only the thread layer over the exit span on the leather rim.
+      // Extra half-stitch clearance prevents chopped-off stitch ends at gates.
+      for(const mask of masks)ctx.clearRect(...mask);
     }
     render();
     if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(board);
@@ -68,7 +82,7 @@ const workshopStitches = (() => {
     globalThis.addEventListener?.('resize',render,{passive:true});
     return render;
   }
-  return {geometry,trace,mount};
+  return {geometry,trace,gateMasks,mount};
 })();
-if(typeof document!=='undefined')workshopStitches.mount(document.querySelector('.board'),document.getElementById('rim-stitches'));
+if(typeof document!=='undefined')workshopStitches.mount(document.querySelector('.board'),document.getElementById('rim-stitches'),typeof level==='undefined'?{}:level);
 if(typeof module!=='undefined'&&module.exports)module.exports=workshopStitches;

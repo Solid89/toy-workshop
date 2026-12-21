@@ -1,7 +1,7 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 // Minimal DOM/event adapter, exercising the actual bundled controller without a browser.
 function storage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};}
-function boot(localStorage=storage(), builtFile=null){
+function boot(localStorage=storage(), builtFile=null, options={}){
   class Node {
     constructor(){this.children=[];this.attrs={};this.dataset={};this.style={setProperty(k,v){this[k]=v;}};this.events={};this.textContent='';this.captured=null;}
     append(n){this.children.push(n);n.parent=this;}
@@ -24,14 +24,20 @@ function boot(localStorage=storage(), builtFile=null){
   const tools=get('.tools');tools.append=function(n){Node.prototype.append.call(this,n);if(n.id)nodes.set('#'+n.id,n);};
   let clock=0,runInterval;
   const c=vm.createContext({localStorage,document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
+  const frames=new Map();let nextFrame=0;
+  if(options.animated){
+    c.requestAnimationFrame=fn=>{frames.set(++nextFrame,fn);return nextFrame;};
+    c.cancelAnimationFrame=id=>frames.delete(id);
+    c.matchMedia=()=>({matches:!!options.reduced});
+  }
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
-  return {get,doc,deck,read,gesture,event,advance:ms=>{clock+=ms;runInterval();}};
+  return {get,doc,deck,read,gesture,event,advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
 }
 test('controller: real drag engine wins sample, updates moves, restart restores all pieces',()=>{
   const b=boot();b.advance(90000);a.equal(b.read('session.snapshot().state'),'ready');
@@ -92,7 +98,8 @@ test('controller: board layout ratio is set from the same data as the SVG dimens
 
 test('controller: layered piece renderer shares one movable group and removes every layer on exit',()=>{
   const b=boot();
-  const original=b.get('#pieces').children.find(n=>n.dataset.piece==='yellow-left');
+  const wrapper=b.get('#pieces').children.find(n=>n.dataset.piece==='yellow-left');
+  const original=wrapper.children[0];
   a.equal(original.children.filter(n=>n.attrs['data-piece-face']==='true').length,1);
   a.equal(original.children.filter(n=>n.attrs['data-piece-stud']==='true').length,12);
   b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointermove',b.event(1.5,1.5));
@@ -100,7 +107,52 @@ test('controller: layered piece renderer shares one movable group and removes ev
   b.deck.emit('pointercancel',b.event(1.5,1.5));
   a.equal(original.attrs.transform,'translate(0 0)');
   b.gesture('yellow-left',-4,0);
-  a.ok(!b.get('#pieces').children.includes(original));
+  a.ok(!b.get('#pieces').children.includes(wrapper));
   b.get('#restart').emit('click');a.equal(b.get('#pieces').children.length,5);
-  a.ok(b.get('#pieces').children.every(n=>n.children.some(c=>c.attrs['data-piece-face']==='true')));
+  a.ok(b.get('#pieces').children.every(n=>n.children[0].children.some(c=>c.attrs['data-piece-face']==='true')));
+});
+
+test('gates controller: valid drag reveals only matching corridor; cancellation restores board clip; blocked drag stays clipped',()=>{
+  const b=boot(),wrapper=b.get('#pieces').children.find(n=>n.dataset.piece==='yellow-left');
+  b.deck.emit('pointerdown',b.event(2.5,1.5));
+  b.deck.emit('pointermove',b.event(3.5,1.5));
+  a.equal(wrapper.attrs['clip-path'],'url(#piece-board-clip)');
+  b.deck.emit('pointercancel',b.event(3.5,1.5));
+  b.deck.emit('pointerdown',b.event(2.5,1.5));
+  b.deck.emit('pointermove',b.event(-.02,1.5));
+  a.equal(wrapper.attrs['clip-path'],b.read("gateRenderer.clipFor('yellow-left-exit')"));
+  b.deck.emit('pointercancel',b.event(-.02,1.5));
+  a.equal(wrapper.attrs['clip-path'],'url(#piece-board-clip)');
+  a.equal(b.read('boardEngine.snapshot().length'),5);
+});
+test('gates controller: visual departure delays only charcoal presentation, not gameplay, and restart cancels pending animation',()=>{
+  const b=boot(storage(),null,{animated:true});
+  const moves=require('../content/solutions/workshop-003.json').moves;
+  b.gesture(moves[0].pieceId,moves[0].dx,moves[0].dy);
+  a.equal(b.read('boardEngine.snapshot().length'),4);
+  a.equal(b.read('departures.size'),1);
+  a.equal(b.get('#pieces').children.length,5);
+  b.advance(125);a.equal(b.read('departures.size'),1);
+  b.advance(125);a.equal(b.read('departures.size'),0);a.equal(b.get('#pieces').children.length,4);
+  for(const m of moves.slice(1))b.gesture(m.pieceId,m.dx,m.dy);
+  a.equal(b.read('session.snapshot().state'),'won');
+  a.equal(b.read('departures.size'),1);
+  a.equal(b.read("gateRenderer.records.get('red-top').state"),'active');
+  a.equal(b.read('boardEngine.snapshot().length'),0);
+  b.advance(250);
+  a.equal(b.read("gateRenderer.records.get('red-top').state"),'complete');
+  a.ok(b.read("[...gateRenderer.records.values()].every(r=>r.state==='complete')"));
+  b.get('#restart').emit('click');
+  a.ok(b.read("[...gateRenderer.records.values()].every(r=>r.state==='active')"));
+  b.gesture(moves[0].pieceId,moves[0].dx,moves[0].dy);
+  a.equal(b.read('departures.size'),1);
+  b.get('#restart').emit('click');b.advance(500);
+  a.equal(b.read('departures.size'),0);a.equal(b.get('#pieces').children.length,5);
+});
+test('gates controller: reduced motion clears visual departure immediately; save is still authoritative',()=>{
+  const b=boot(storage(),null,{animated:true,reduced:true});
+  win(b);
+  a.equal(b.read('departures.size'),0);
+  a.equal(b.get('#pieces').children.length,0);
+  a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE · SAVED');
 });

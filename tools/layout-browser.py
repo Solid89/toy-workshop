@@ -30,6 +30,8 @@ try:
                   const board=document.querySelector('.board'),svg=document.querySelector('#deck');
                   board.style.setProperty('--board-row-ratio',String(rows/cols));
                   svg.setAttribute('viewBox','0 0 '+cols*100+' '+rows*100);
+                  // Synthetic sizing fixtures are not real levels; hide actual sample gate/piece coordinates.
+                  for(const id of ['gate-ramps','pieces','gate-lips'])document.getElementById(id).style.display='none';
                   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height}};
                   const matrix=svg.getScreenCTM();
                   return {head:rect('header'),title:rect('.titleplate'),info:rect('.info'),timer:rect('.timer'),board:rect('.board'),

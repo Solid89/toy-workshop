@@ -3,6 +3,7 @@ function addShape(parent, tag, attrs) {
   const node = document.createElementNS(svgNS,tag);
   for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
   parent.append(node);
+  return node;
 }
 const data = workshopContent;
 const level = data.levels[data.previewLevelId];
@@ -33,30 +34,31 @@ document.querySelector('#board-surface').setAttribute('height', height);
 document.querySelector('.board').style.setProperty('--board-row-ratio', String(level.rows / level.columns));
 
 const pieces = document.getElementById('pieces');
-// Temporary gate indicators; dimensional ramps and completion styling are later checkpoints.
-const gates = document.createElementNS(svgNS,'g');
-gates.setAttribute('pointer-events','none');
-pieces.before(gates);
-for(const gate of level.gates){
-  const horizontal=gate.side==='top'||gate.side==='bottom';
-  const x=horizontal?gate.start*100:gate.side==='left'?0:width-12;
-  const y=horizontal?(gate.side==='top'?0:height-12):gate.start*100;
-  addShape(gates,'rect',{x,y,width:horizontal?gate.span*100:12,height:horizontal?12:gate.span*100,fill:`var(${data.colors[gate.color].paint})`});
-}
+const surface=document.querySelector('#board-surface');
+surface.setAttribute('rx',Math.min(12,width*.03));surface.setAttribute('ry',Math.min(12,height*.03));
+const gateRenderer=workshopGateRenderer.mount({
+  level,colors:data.colors,rimFraction:parseFloat(getComputedStyle(document.querySelector('.board')).getPropertyValue('--rim-fraction')),
+  rimRadius:parseFloat(getComputedStyle(document.querySelector('.board')).getPropertyValue('--rim-radius'))/100,
+  pieces,defs:document.getElementById('deck-defs'),ramps:document.getElementById('gate-ramps'),lips:document.getElementById('gate-lips'),add:addShape
+});
+const departures=new Map();
+function syncGates(){gateRenderer.sync(boardEngine.snapshot(),[...departures.values()].map(d=>d.color));}
+function finishDepartures(){for(const d of [...departures.values()])d.finish();}
 let boardEngine = workshopGeometry.create(level, data.shapes);
 const pieceNodes = new Map();
 function renderPieces(){
   pieces.replaceChildren();pieceNodes.clear();
   for (const piece of boardEngine.snapshot()) {
-  const group = document.createElementNS(svgNS, "g");
-  group.dataset.piece = piece.id;
-  pieces.append(group);
-  pieceNodes.set(piece.id, group);
+  const wrapper=addShape(pieces,'g',{'clip-path':gateRenderer.clipFor(null)});
+  wrapper.dataset.piece=piece.id;
+  const group=addShape(wrapper,'g',{'data-piece-motion':'true'});
+  pieceNodes.set(piece.id,{wrapper,group});
   const palette = data.colors[piece.color];
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
   workshopPlasticRenderer.draw(group,cells,color,workshopPlastic,addShape);
 }
+  syncGates();
 }
 renderPieces();
 const seconds = level.countdownSeconds ?? workshopGameplay.startingTimeSeconds;
@@ -106,9 +108,27 @@ let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dr
 let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
 function cellPoint(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(deck.getScreenCTM().inverse());return [p.x/100,p.y/100];}
-function drawOffset(id,dx,dy){const start=originalPositions.get(id), current=boardEngine.snapshot().find(p=>p.id===id);pieceNodes.get(id).setAttribute('transform',`translate(${(current.column-start.column+dx)*100} ${(current.row-start.row+dy)*100})`);}
+function translation(id,dx,dy){const start=originalPositions.get(id),current=boardEngine.snapshot().find(p=>p.id===id);return [(current.column-start.column+dx)*100,(current.row-start.row+dy)*100];}
+function translatePiece(node,p){node.group.setAttribute('transform',`translate(${p[0]} ${p[1]})`);}
+function drawOffset(id,dx,dy){
+  const node=pieceNodes.get(id),path=boardEngine.exitPath(id,Math.sign(dx),Math.sign(dy));
+  node.wrapper.setAttribute('clip-path',gateRenderer.clipFor(path?.gateId));
+  translatePiece(node,translation(id,dx,dy));
+}
+function animateDeparture(result,from,base,color){
+  const node=pieceNodes.get(result.id);
+  pieceNodes.delete(result.id);
+  node.wrapper.setAttribute('clip-path',gateRenderer.clipFor(result.gateId));
+  const depth=gateRenderer.depthFor(result.gateId)+10;
+  const to=[base[0]+result.dx*100+Math.sign(result.dx)*depth,base[1]+result.dy*100+Math.sign(result.dy)*depth];
+  const entry={color,finish:()=>{}};departures.set(result.id,entry);
+  entry.finish=workshopGateRenderer.animate({from,to,duration:motionDurationMs(workshopMotion.gateExitMs),
+    draw:p=>translatePiece(node,p),done:()=>{node.wrapper.remove();departures.delete(result.id);syncGates();},
+    raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now()});
+}
 deck.addEventListener('pointerdown',e=>{
   if(pointer!==null || e.button!==0)return;
+  finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(!id || !session.start() || !drag.begin(id,x,y))return;
   renderSession();
@@ -125,8 +145,10 @@ function endDrag(e,commit){
   if(e.pointerId!==pointer)return;
   if(!commit||!session.canCommit()){cancelDrag();renderSession();return;}
   const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);
+  const from=translation(selected,d?.dx||0,d?.dy||0),base=translation(selected,0,0);
+  const color=boardEngine.snapshot().find(p=>p.id===selected).color;
   const result=drag.finish(true);pointer=null;selected=null;
-  if(result.exited){pieceNodes.get(result.id).remove();pieceNodes.delete(result.id);}
+  if(result.exited){animateDeparture(result,from,base,color);}
   else drawOffset(result.id,0,0);
   const round=session.record(result,boardEngine.snapshot().length);
   if(round.state==='won')savePracticeWin(round);
@@ -138,7 +160,7 @@ deck.addEventListener('pointercancel',e=>endDrag(e,false));
 deck.addEventListener('lostpointercapture',e=>endDrag(e,false));
 
 function restartRound(){
-  cancelDrag();
+  cancelDrag();finishDepartures();
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
@@ -148,7 +170,7 @@ function restartRound(){
 }
 document.getElementById('restart').addEventListener('click',restartRound);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){cancelDrag();session.suspend();}
+  if(document.hidden){cancelDrag();finishDepartures();session.suspend();}
   else session.resume();
   renderSession();
 });

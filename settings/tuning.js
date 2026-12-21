@@ -3,6 +3,7 @@
 const workshopMotion = {
   preference: 'system',
   dialogRevealMs: 120,
+  gateExitMs: 250,
   freezeFrostInMs: 350,
   hammerSwingMs: 420,
   sandTransferMs: 600,
@@ -20,6 +21,6 @@ const workshopGameplay = {
 
 function motionDurationMs(durationMs) {
   const reduce = workshopMotion.preference === 'reduced' ||
-    (workshopMotion.preference === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    (workshopMotion.preference === 'system' && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   return reduce ? 0 : durationMs;
 }

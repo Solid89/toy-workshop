@@ -16,6 +16,7 @@
   <script defer src="./session.js"></script>
   <script defer src="./settings/plastic.js"></script>
   <script defer src="./plastic.js"></script>
+  <script defer src="./gates.js"></script>
   <script defer src="./workshop.js"></script>
   <script defer src="./stitches.js"></script>
 </head>
@@ -33,7 +34,13 @@
     <div class="board-slot">
     <section class="board">
       <svg aria-hidden="true" id="deck">
-        <defs>
+        <defs id="deck-defs">
+          <linearGradient id="gate-ramp-shade" x1="0" y1="1" x2="0" y2="0">
+            <stop stop-color="#000" stop-opacity=".33"/><stop offset=".60" stop-color="#000" stop-opacity=".11"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/>
+          </linearGradient>
+          <linearGradient id="gate-lip-shade" x1="0" y1="1" x2="0" y2="0">
+            <stop stop-color="#fff" stop-opacity=".43"/><stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>
+          </linearGradient>
           <!-- Shared lighting maps, independent of editable block colors. -->
           <linearGradient id="plastic-side-shade" x1="0" y1="0" x2=".25" y2="1">
             <stop stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="var(--plastic-side-shade)"/>
@@ -103,7 +110,9 @@
           </pattern>
         </defs>
         <rect id="board-surface" fill="url(#pegs)"/>
+        <g id="gate-ramps" pointer-events="none"></g>
         <g id="pieces"></g>
+        <g id="gate-lips" pointer-events="none"></g>
       </svg>
       <canvas id="rim-stitches" aria-hidden="true"></canvas>
     </section>
