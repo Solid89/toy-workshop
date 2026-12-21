@@ -147,6 +147,7 @@
     "9": "Matching-color full-span gates, swept exit clearance, full removal on release; temporary gate indicators; final ramp art deferred",
     "10": "Session state, monotonic countdown, successful move counting, latched win/timeout, restart and hidden-page pause/cancel; campaign saves integration deferred to 12",
     "11": "Versioned per-level solution certificates, exact drag/geometry replay, campaign coverage check and verified length classification; later mechanics must extend verifier; no optimality or timer fairness claim",
-    "12": "Playable preview completion and persistent practice best, no campaign unlock or economy change; touch-reachable edge release using full-path validation; simulated DOM regression passed, portrait browser acceptance pending"
+    "12": "Playable preview completion and persistent practice best, no campaign unlock or economy change; touch-reachable edge release using full-path validation; simulated DOM regression passed, portrait browser acceptance pending",
+    "13": "Private offline PWA package and standalone HTML; versioned scoped cache, offline bundle and save-recovery simulation; real browser and installed-device acceptance pending; no public deployment"
   }
 }

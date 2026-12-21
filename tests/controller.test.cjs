@@ -1,7 +1,7 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 // Minimal DOM/event adapter, exercising the actual bundled controller without a browser.
 function storage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};}
-function boot(localStorage=storage()){
+function boot(localStorage=storage(), builtFile=null){
   class Node {
     constructor(){this.children=[];this.attrs={};this.dataset={};this.style={};this.events={};this.textContent='';this.captured=null;}
     append(n){this.children.push(n);n.parent=this;}
@@ -24,7 +24,10 @@ function boot(localStorage=storage()){
   const tools=get('.tools');tools.append=function(n){Node.prototype.append.call(this,n);if(n.id)nodes.set('#'+n.id,n);};
   let clock=0,runInterval;
   const c=vm.createContext({localStorage,document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
-  for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  if(builtFile){
+    const html=fs.readFileSync(builtFile,'utf8');
+    for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -71,4 +74,12 @@ test('controller: full sample can be won by releasing just past physical board e
    b.gesture(m.pieceId,dx,dy);
  }
  a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('#moves').textContent,'Moves 9');
+});
+
+for(const file of ['dist/index.html','dist/offline/index.html'])test('offline bundled controller: cold launch, victory, cold restore '+file,()=>{
+  const store=storage(), first=boot(store,file);
+  win(first);a.equal(first.get('#round-status').textContent,'LEVEL COMPLETE · SAVED');
+  const again=boot(store,file);a.equal(again.get('#save-status').textContent,'Saved practice best: 9 moves.');
+  a.equal(again.read('boardEngine.snapshot().length'),5);
+  a.equal(again.read('session.snapshot().state'),'ready');
 });

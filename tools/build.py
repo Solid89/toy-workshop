@@ -1,5 +1,6 @@
 """Build the standalone workshop preview using only Python's standard library."""
 import base64
+import hashlib
 import re
 import json
 from content import load_content
@@ -43,6 +44,32 @@ def content_script(content, *, embed=False):
     return f"const workshopContent = {literal(content)};\nconst workshopArtwork = {literal(artwork)};"
 
 
+def build_offline(standalone):
+    source = ROOT / "offline"
+    out = ROOT / "dist" / "offline"
+    out.mkdir(exist_ok=True)
+    html = standalone.decode("utf-8").replace(
+        "</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"></head>'
+    ).replace(
+        '<p id="save-status" role="status"></p>',
+        '<p id="save-status" role="status"></p><p id="offline-status" role="status"></p>'
+    ).replace("</body>", "<script>" + (source / "register.js").read_text() + "</script></body>")
+    resources = {
+        "index.html": html.encode("utf-8"),
+        "manifest.webmanifest": (source / "manifest.webmanifest").read_bytes(),
+        "icon-192.png": (source / "icon-192.png").read_bytes(),
+        "icon.png": (ROOT / "assets" / "Freeze_Timer.png").read_bytes(),
+    }
+    worker = (source / "worker.js").read_bytes()
+    digest = hashlib.sha256(worker)
+    for name, data in sorted(resources.items()):
+        digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
+    resources["offline-sw.js"] = worker.replace(b"__REVISION__", digest.hexdigest().encode())
+    for name, data in resources.items():
+        (out / name).write_bytes(data)
+    print(f"Built {out.relative_to(ROOT)} ({digest.hexdigest()[:12]})")
+
+
 if __name__ == "__main__":
     try:
         catalog = load_content(ROOT)
@@ -54,3 +81,4 @@ if __name__ == "__main__":
     output.with_name("content.js").write_text(content_script(catalog), encoding="utf-8")
     output.write_bytes(content)
     print(f"Built {output.relative_to(ROOT)} ({len(content):,} bytes)")
+    build_offline(content)

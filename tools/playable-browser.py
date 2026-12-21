@@ -1,5 +1,6 @@
 """Portrait browser acceptance test. Requires Playwright and a working Chromium."""
 import functools
+import sys
 import http.server
 import json
 import os
@@ -9,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 moves = json.loads((root / 'content/solutions/workshop-003.json').read_text())['moves']
-handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root / 'dist'))
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root / 'dist' / 'offline' if '--offline' in sys.argv else root / 'dist'))
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/index.html'
@@ -26,6 +27,15 @@ try:
             errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
             page.clock.install()
             page.goto(url)
+            if '--offline' in sys.argv:
+                page.wait_for_function("document.querySelector('#offline-status').textContent === 'Offline package ready.'")
+                context.set_offline(True)
+                page.close()
+                page=context.new_page()
+                page.on('pageerror',lambda e: errors.append(str(e)))
+                page.clock.install()
+                page.goto(url.rsplit('/',1)[0]+'/')
+                page.wait_for_function("document.querySelector('#offline-status').textContent === 'Offline package ready.'")
             c=context.new_cdp_session(page)
             def gesture(move):
                 coords=page.evaluate('''m=>{
@@ -52,7 +62,15 @@ try:
             assert page.locator('#round-status').inner_text()=='LEVEL COMPLETE · SAVED'
             assert page.locator('#moves').inner_text()=='Moves 9'
             assert page.evaluate("JSON.parse(localStorage.getItem('toy-workshop.save')).practiceBestMoves['workshop-003']")==9
-            page.reload()
+            if '--offline' in sys.argv:
+                page.close()
+                page=context.new_page()
+                page.on('pageerror',lambda e: errors.append(str(e)))
+                page.clock.install()
+                page.goto(url)
+                c=context.new_cdp_session(page)
+            else:
+                page.reload()
             assert page.locator('#pieces path').count()==5
             assert page.locator('#save-status').text_content()=='Saved practice best: 9 moves.'
             gesture({'pieceId':'yellow-left','dx':1,'dy':0,'action':'move'})
@@ -62,7 +80,7 @@ try:
             assert page.locator('#pieces path').count()==5
             assert page.locator('#moves').inner_text()=='Moves 0'
             assert not errors,errors
-            print(f'{w}x{h}: portrait fit, real touch, collision, victory, reload, timeout, restart and local save passed')
+            print(f'{w}x{h}: portrait fit, real touch, collision, victory, reload, timeout, restart and local save passed; offline mode: {"--offline" in sys.argv}')
             context.close()
         browser.close()
 finally:
