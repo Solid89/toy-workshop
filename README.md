@@ -46,3 +46,6 @@ python3 tools/build.py
 ```
 
 The checkpoint-02 tag contains the baseline source. The checkpoint-03 tag adds the repeatable build and smoke check. To continue development after a restore, switch back to main. Compare the resulting dist/index.html with the standalone file in the archive; their SHA-256 digests should match the receipt in CHECKPOINT.md.
+
+## Local saves (checkpoint 6)
+Use `workshopSaves.open(window.localStorage)` from future campaign controllers. `load()` returns `{state,recovered}`; edit a copy and call `commit(state)` to persist with revision checking. Storage failures throw and must be surfaced by the caller. No automatic writes from the static preview. The initial zero inventory/coins are placeholders; campaign rewards and starting allocations are deferred. Progress is a contiguous completed-level count; no skipping is enforced by the future campaign controller. Saves are per browser origin; private mode, clearing site data, and concurrent tabs are not guaranteed. Run `node --test tests/saves.test.cjs`.

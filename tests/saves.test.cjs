@@ -1,0 +1,9 @@
+const {test}=require('node:test'); const assert=require('node:assert/strict'); const saves=require('../saves.js');
+function store(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),m};}
+const key='toy-workshop.save';
+test('round trip and separate device',()=>{const a=store(), b=store();const api=saves.open(a);let s=api.load().state;s.coins=12;s.completedThrough=50;s.inventory.freeze=4;s.settings.sound=false;s=api.commit(s);assert.deepEqual(saves.open(a).load().state,s);assert.equal(saves.open(b).load().state.completedThrough,0);});
+test('migration',()=>{const a=store();a.setItem(key,JSON.stringify({version:0,completedThrough:3,coins:9,inventory:{freeze:1,hammer:2,sand:3}}));const api=saves.open(a);assert.equal(api.load().state.version,1);assert.equal(api.commit(api.load().state).coins,9);});
+test('interrupted primary write retains last committed state',()=>{const a=store(),api=saves.open(a);let s=api.load().state;s.coins=8;s=api.commit(s);const write=a.setItem;a.setItem=(k,v)=>{if(k===key)throw Error('quota');write(k,v);};s.coins=9;assert.throws(()=>api.commit(s));assert.equal(api.load().state.coins,8);});
+test('corrupt primary recovers backup',()=>{const a=store(),api=saves.open(a);let s=api.load().state;s.coins=8;s=api.commit(s);s.coins=9;api.commit(s);a.setItem(key,'{');assert.equal(api.load().state.coins,8);assert.equal(api.load().recovered,true);});
+test('future version and corrupt pair protected',()=>{const a=store(),api=saves.open(a);a.setItem(key,'{"version":2}');assert.throws(()=>api.load());a.setItem(key,'{');assert.throws(()=>api.load());});
+test('stale and invalid writes rejected',()=>{const a=store(),api=saves.open(a);const s=api.load().state;api.commit(s);assert.throws(()=>api.commit(s));const t=api.load().state;t.coins=-1;assert.throws(()=>api.commit(t));});

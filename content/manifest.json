@@ -4,28 +4,143 @@
     "maxColumns": 9,
     "maxRows": 9,
     "progressionTargets": [
-      {"levels": [1, 5], "sizes": [[6, 6], [6, 6]]},
-      {"levels": [6, 15], "sizes": [[6, 6], [7, 7]]},
-      {"levels": [16, 30], "sizes": [[7, 7], [8, 8]]},
-      {"levels": [31, 50], "sizes": [[8, 8], [9, 9]]},
-      {"levels": [51, 75], "sizes": [[7, 7], [9, 9]]},
-      {"levels": [76, 100], "sizes": [[8, 8], [9, 9]]}
+      {
+        "levels": [
+          1,
+          5
+        ],
+        "sizes": [
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            6
+          ]
+        ]
+      },
+      {
+        "levels": [
+          6,
+          15
+        ],
+        "sizes": [
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            7
+          ]
+        ]
+      },
+      {
+        "levels": [
+          16,
+          30
+        ],
+        "sizes": [
+          [
+            7,
+            7
+          ],
+          [
+            8,
+            8
+          ]
+        ]
+      },
+      {
+        "levels": [
+          31,
+          50
+        ],
+        "sizes": [
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ]
+        ]
+      },
+      {
+        "levels": [
+          51,
+          75
+        ],
+        "sizes": [
+          [
+            7,
+            7
+          ],
+          [
+            9,
+            9
+          ]
+        ]
+      },
+      {
+        "levels": [
+          76,
+          100
+        ],
+        "sizes": [
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            9
+          ]
+        ]
+      }
     ],
     "targetsAreFlexible": true
   },
   "difficulty": {
-    "primary": ["movement order", "intermediate repositioning", "dependencies", "maneuvering space", "irregular geometry", "competing routes", "mechanic interactions", "human playtesting"],
-    "measure": ["verified minimum or best-known solution length", "immediately accessible exits", "required repositioning moves", "dependency depth", "misleading movement opportunities"],
-    "supporting": ["board dimensions", "occupancy"],
-    "releaseChecks": ["actual engine replay retained", "campaign solvable without optional tools", "no circular or exploit-based solutions", "human-tested countdown", "9 × 9 touch and readability"]
+    "primary": [
+      "movement order",
+      "intermediate repositioning",
+      "dependencies",
+      "maneuvering space",
+      "irregular geometry",
+      "competing routes",
+      "mechanic interactions",
+      "human playtesting"
+    ],
+    "measure": [
+      "verified minimum or best-known solution length",
+      "immediately accessible exits",
+      "required repositioning moves",
+      "dependency depth",
+      "misleading movement opportunities"
+    ],
+    "supporting": [
+      "board dimensions",
+      "occupancy"
+    ],
+    "releaseChecks": [
+      "actual engine replay retained",
+      "campaign solvable without optional tools",
+      "no circular or exploit-based solutions",
+      "human-tested countdown",
+      "9 \u00d7 9 touch and readability"
+    ]
   },
   "checkpoints": {
     "5": "Versioned content and rectangular cap validation",
-    "7–13": "Shared geometry and movement rules, gate clearance, real-engine replay",
-    "14–21": "Preserve approved visuals; touch and clarity during live motion",
-    "28–35": "Prove sizes through 9 × 9, directional pieces, locks, ice, screws, shells and mechanic interactions in bounded substeps",
-    "40–42": "Level 51, difficulty rubric, staged mechanic teaching and human playtesting",
-    "43–54": "Use size progression as guidance; require strategic variety and verified solutions",
-    "55–58": "Accessibility, maximum-size device testing, and release verification"
+    "7\u201313": "Shared geometry and movement rules, gate clearance, real-engine replay",
+    "14\u201321": "Preserve approved visuals; touch and clarity during live motion",
+    "28\u201335": "Prove sizes through 9 \u00d7 9, directional pieces, locks, ice, screws, shells and mechanic interactions in bounded substeps",
+    "40\u201342": "Level 51, difficulty rubric, staged mechanic teaching and human playtesting",
+    "43\u201354": "Use size progression as guidance; require strategic variety and verified solutions",
+    "55\u201358": "Accessibility, maximum-size device testing, and release verification",
+    "6": "Versioned local campaign save API, backup recovery and migration; campaign integration deferred"
   }
 }
