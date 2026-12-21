@@ -68,17 +68,22 @@ document.querySelector('.board').style.aspectRatio = `${level.columns} / ${level
 
 const pieces = document.getElementById('pieces');
 const boardEngine = workshopGeometry.create(level, data.shapes);
+const pieceNodes = new Map();
 for (const piece of boardEngine.snapshot()) {
+  const group = document.createElementNS(svgNS, "g");
+  group.dataset.piece = piece.id;
+  pieces.append(group);
+  pieceNodes.set(piece.id, group);
   const palette = data.colors[piece.color];
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
-  addShape(pieces,'path',{d:pieceOutline(cells),fill:color,stroke:color,'stroke-width':5,'stroke-linejoin':'round','fill-rule':'evenodd'});
+  addShape(group,'path',{d:pieceOutline(cells),fill:color,stroke:color,'stroke-width':5,'stroke-linejoin':'round','fill-rule':'evenodd'});
   for (const [col,row] of cells) {
     for (const dx of [25,75]) {
       for (const dy of [25,75]) {
         const cx = col*100+dx, cy = row*100+dy;
-        addShape(pieces,'circle',{cx,cy:cy+2,r:12,fill:'var(--stud-shadow-color)',opacity:'var(--stud-shadow-opacity)'});
-        addShape(pieces,'circle',{cx,cy,r:12,fill:color,stroke:'var(--stud-edge-color)','stroke-opacity':'var(--stud-edge-opacity)'});
+        addShape(group,'circle',{cx,cy:cy+2,r:12,fill:'var(--stud-shadow-color)',opacity:'var(--stud-shadow-opacity)'});
+        addShape(group,'circle',{cx,cy,r:12,fill:color,stroke:'var(--stud-edge-color)','stroke-opacity':'var(--stud-edge-opacity)'});
       }
     }
   }
@@ -96,3 +101,22 @@ document.getElementById('about').addEventListener('click', () => {
   const duration = motionDurationMs(workshopMotion.dialogRevealMs);
   if (duration > 0) details.animate([{opacity: 0}, {opacity: 1}], {duration, easing: 'ease-out'});
 });
+
+// Pointer coordinates use the actual SVG transform, including rectangular letterboxing.
+const deck=document.getElementById('deck');
+const drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells});
+const originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
+let pointer=null, selected=null;
+function cellPoint(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(deck.getScreenCTM().inverse());return [p.x/100,p.y/100];}
+function drawOffset(id,dx,dy){const start=originalPositions.get(id), current=boardEngine.snapshot().find(p=>p.id===id);pieceNodes.get(id).setAttribute('transform',`translate(${(current.column-start.column+dx)*100} ${(current.row-start.row+dy)*100})`);}
+deck.addEventListener('pointerdown',e=>{
+  if(pointer!==null || e.button!==0)return;
+  const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
+  if(!id || !drag.begin(id,x,y))return;
+  pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
+});
+deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);});
+function endDrag(e,commit){if(e.pointerId!==pointer)return; if(commit){const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);}const result=drag.finish(commit);pointer=null;selected=null;drawOffset(result.id,0,0);if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);}
+deck.addEventListener('pointerup',e=>endDrag(e,true));
+deck.addEventListener('pointercancel',e=>endDrag(e,false));
+deck.addEventListener('lostpointercapture',e=>endDrag(e,false));

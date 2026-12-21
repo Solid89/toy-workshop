@@ -52,3 +52,5 @@ Use `workshopSaves.open(window.localStorage)` from future campaign controllers. 
 
 ## Geometry (checkpoint 7)
 `workshopGeometry.create(level, shapes)` validates initial placement and returns a board with `snapshot()`, `at(column,row)`, `inspect(id,dx,dy)` and `move(id,dx,dy)`. Displacements are integer logical cells along one axis. Inspect is nonmutating; move commits only if the entire path is clear. Blocked moves report clearSteps for the next checkpoint's drag controller. Geometry is shared with the static renderer. Gates, directional restrictions, continuous touch motion and obstacle rules are deliberately not implemented yet. Run `python3 tools/build.py && node --test tests/*.cjs`.
+
+Checkpoint 8: drag.js provides axis-locked fractional movement, collision clamping, immediate snap and cancellation. Run python tools/build.py and node --test tests/*.cjs. Optional Chromium touch test: python tools/drag-browser.py.

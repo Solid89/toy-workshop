@@ -12,6 +12,7 @@ const workshopMotion = {
 // Gameplay values use whole seconds. Tool values are starting design defaults.
 const workshopGameplay = {
   startingTimeSeconds: 40,
+  dragAxisThresholdCells: 0.08,
   freezePauseSeconds: 5,
   sandBonusSeconds: 10,
 };

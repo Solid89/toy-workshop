@@ -22,3 +22,5 @@ dialog { width: min(340px,90vw); padding: 24px; background:var(--dialog-face); b
 dialog h2 { margin:0; } dialog p { line-height:1.55; }
 dialog button { background:var(--dialog-button); color:var(--dialog-button-ink); font-weight:700; border:0; border-radius:8px; padding:12px 16px; }
 dialog::backdrop { background:var(--dialog-backdrop); }
+
+#deck { touch-action: none; user-select: none; }
