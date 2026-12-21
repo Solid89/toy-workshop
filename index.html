@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#103a40">
+  <title>Toy Workshop</title>
+  <link rel="stylesheet" href="./workshop.css">
+  <script defer src="./workshop.js"></script>
+</head>
+<body>
+  <main class="workshop" aria-label="Toy Workshop layout preview">
+    <header>
+      <div class="titleplate"><span>Toy Workshop</span><h1>Level 3</h1></div>
+      <button id="about" class="info" aria-label="About this preview">i</button>
+    </header>
+    <div class="timer" aria-label="Timer preview, 40 seconds">
+      <img src="./assets/Workshop_Placard_Charcoal_Teal.png" alt="">
+      <b aria-hidden="true">0:40</b>
+    </div>
+    <section class="board" aria-label="Level 3 board layout sample">
+      <svg viewBox="0 0 500 500" aria-hidden="true" id="deck">
+        <defs>
+          <pattern id="pegs" width="100" height="100" patternUnits="userSpaceOnUse">
+            <rect width="100" height="100" fill="#103d42" stroke="#0b3034" stroke-width="2"/>
+            <g fill="#1e5559" stroke="#286165"><circle cx="25" cy="25" r="10"/><circle cx="75" cy="25" r="10"/><circle cx="25" cy="75" r="10"/><circle cx="75" cy="75" r="10"/></g>
+          </pattern>
+        </defs>
+        <rect width="500" height="500" fill="url(#pegs)"/>
+        <g id="pieces"></g>
+      </svg>
+    </section>
+    <div class="tools" aria-label="Tool artwork preview">
+      <img src="./assets/Freeze_Timer.png" alt="Freeze timer"><img src="./assets/Hammer.png" alt="Hammer">
+      <img src="./assets/Sand_Timer.png" alt="Add time"><img src="./assets/Restart.png" alt="Restart">
+    </div>
+  </main>
+  <dialog id="details"><h2>Workshop preview</h2><p>This first build checks the screen layout and artwork. The board, timer and tools are on display.</p><form method="dialog"><button autofocus>Back to board</button></form></dialog>
+</body></html>
