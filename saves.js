@@ -57,6 +57,12 @@ const workshopSaves = (() => {
     current.inventory.hammer--;
     return api.commit(current);
   }
-  return {open,defaults,recordPracticeWin,consumeFreeze,consumeHammer};
+  function consumeSand(api){
+    const current=api.load().state;
+    if(current.inventory.sand===0)return null;
+    current.inventory.sand--;
+    return api.commit(current);
+  }
+  return {open,defaults,recordPracticeWin,consumeFreeze,consumeHammer,consumeSand};
 })();
 if(typeof module !== 'undefined') module.exports=workshopSaves;

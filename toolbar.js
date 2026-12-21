@@ -1,5 +1,5 @@
 /* Read-only toolbar presentation. It neither grants nor consumes inventory.
-   The controller supplies round availability for Freeze and Hammer. */
+   The controller supplies round availability for Freeze, Hammer and Sand. */
 const workshopToolbar=(()=>{
   const order=Object.freeze(['freeze','hammer','sand','restart']);
   const validCount=n=>Number.isSafeInteger(n)&&n>=0;
@@ -9,7 +9,7 @@ const workshopToolbar=(()=>{
   }
   function mount({root,tools,artwork,create}){
     const buttons=new Map(),badges=new Map();
-    let inventory=null,freezeState={state:'ready',suspended:false,frozen:false},hammerState={armed:false,busy:false};
+    let inventory=null,freezeState={state:'ready',suspended:false,frozen:false},hammerState={armed:false,busy:false},sandState={busy:false,bonusSeconds:10};
     for(const id of order){
       const tool=tools[id],button=create('button');
       button.id=id;
@@ -21,7 +21,6 @@ const workshopToolbar=(()=>{
       button.append(image);
       if(id!=='restart'){
         button.disabled=true;
-        if(id==='sand')button.setAttribute('data-preview','true');
         const badge=create('span');badge.setAttribute('class','tool-badge');badge.setAttribute('aria-hidden','true');
         const description=create('span');description.id='tool-description-'+id;description.setAttribute('class','visually-hidden');
         button.setAttribute('aria-describedby',description.id);
@@ -59,6 +58,15 @@ const workshopToolbar=(()=>{
             freezeState.suspended?'Game paused.':freezeState.state==='ready'?'Start the puzzle first.':
             freezeState.state!=='playing'?'Round ended.':'Select a block to destroy.';
         }
+        if(id==='sand'){
+          const button=buttons.get(id),available=validCount(inventory?.sand)&&inventory.sand>0;
+          const enabled=freezeState.state==='playing'&&!freezeState.suspended&&!sandState.busy&&available;
+          if(button.disabled!==!enabled)button.disabled=!enabled;
+          hint=sandState.busy?'Time added. Please wait.':!validCount(inventory?.sand)?'Cannot verify hourglass stock.':
+            !available?'No hourglass available.':freezeState.suspended?'Game paused.':
+            freezeState.state==='ready'?'Start the puzzle first.':freezeState.state!=='playing'?'Round ended.':
+            'Add '+sandState.bonusSeconds+' seconds to the countdown.';
+        }
         const text=value.description+'. '+hint;
         if(description.textContent!==text)description.textContent=text;
       }
@@ -66,8 +74,9 @@ const workshopToolbar=(()=>{
     function setInventory(next){inventory=next;update();}
     function setFreezeState(next){freezeState=next;update();}
     function setHammerState(next){hammerState=next;update();}
+    function setSandState(next){sandState=next;update();}
     setInventory(null);
-    return Object.freeze({setInventory,setFreezeState,setHammerState});
+    return Object.freeze({setInventory,setFreezeState,setHammerState,setSandState});
   }
   return Object.freeze({order,badgeValue,mount});
 })();

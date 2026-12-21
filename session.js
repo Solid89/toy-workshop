@@ -36,6 +36,17 @@ const workshopSession = (() => {
       freezeRemaining=durationSeconds*1000;
       return true;
     }
+    // Account for all elapsed time before adding an exact whole-second bonus.
+    // Spending must succeed first; no revival, no reset of fractional time/freeze.
+    function addTime(bonusSeconds,consume){
+      if(!Number.isSafeInteger(bonusSeconds)||bonusSeconds<=0||
+         !Number.isSafeInteger(bonusSeconds*1000)||typeof consume!=='function')return false;
+      tick();
+      if(state!=='playing'||suspended||remaining+bonusSeconds*1000>Number.MAX_SAFE_INTEGER)return false;
+      if(consume()!==true)return false;
+      remaining+=bonusSeconds*1000;
+      return true;
+    }
     function suspend(){tick();suspended=true;startedAt=null;return snapshot();}
     function resume(){suspended=false;if(state==='playing'&&startedAt===null)startedAt=now();return snapshot();}
     function canCommit(){return tick().state==='playing'&&!suspended;}
@@ -46,7 +57,7 @@ const workshopSession = (() => {
       if(remainingPieces===0){state='won';startedAt=null;freezeRemaining=0;}
       return snapshot();
     }
-    return Object.freeze({tick,snapshot,start,suspend,resume,canCommit,record,restart,activateFreeze});
+    return Object.freeze({tick,snapshot,start,suspend,resume,canCommit,record,restart,activateFreeze,addTime});
   }
   return {create};
 })();

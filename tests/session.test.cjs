@@ -43,3 +43,25 @@ test('freeze: victory and restart immediately clear effect; no leftover pause in
  a.equal(s.snapshot().state,'won');a.equal(s.snapshot().frozen,false);s.restart();s.start();s.activateFreeze(5,()=>true);
  s.restart();a.equal(s.snapshot().freezeRemainingMs,0);s.start();advance(5000);a.equal(s.tick().state,'failed');
 });
+
+test('sand: exact whole-second bonus preserves fractional elapsed time and moves',()=>{
+ const {s,advance}=setup(10);let count=0;s.start();advance(1750);
+ a.equal(s.addTime(10,()=>{count++;return true;}),true);a.equal(s.snapshot().seconds,19);
+ a.equal(s.snapshot().moves,0);advance(250);a.equal(s.tick().seconds,18);
+ advance(17999);a.equal(s.tick().state,'playing');advance(1);a.equal(s.tick().state,'failed');a.equal(count,1);
+});
+test('sand: freeze duration and elapsed split unchanged when restoring time while frozen',()=>{
+ const {s,advance}=setup(10);s.start();advance(1000);s.activateFreeze(5,()=>true);advance(1500);
+ a.equal(s.addTime(10,()=>true),true);a.equal(s.snapshot().seconds,19);a.equal(s.snapshot().freezeRemainingMs,3500);
+ advance(4000);a.equal(s.tick().seconds,19);a.equal(s.snapshot().frozen,false);advance(500);a.equal(s.tick().seconds,18);
+});
+test('sand: no charge for invalid bonus, ready, hidden, expired, overflow or finished round; failed spend changes nothing',()=>{
+ const {s,advance}=setup(5);let count=0;const consume=()=>{count++;return true;};
+ a.equal(s.addTime(10,consume),false);s.start();
+ for(const n of [0,-1,NaN,Infinity,1.25,Number.MAX_SAFE_INTEGER])a.equal(s.addTime(n,consume),false);
+ a.equal(s.addTime(Math.floor(Number.MAX_SAFE_INTEGER/1000),consume),false);
+ s.suspend();a.equal(s.addTime(10,consume),false);s.resume();
+ a.equal(s.addTime(10,()=>false),false);a.throws(()=>s.addTime(10,()=>{throw Error('quota');}));a.equal(s.snapshot().seconds,5);
+ advance(5000);a.equal(s.addTime(10,consume),false);a.equal(s.snapshot().state,'failed');
+ s.restart();s.start();s.record({ok:true,exited:true},0);a.equal(s.addTime(10,consume),false);a.equal(count,0);
+});

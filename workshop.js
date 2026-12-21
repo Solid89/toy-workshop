@@ -63,6 +63,29 @@ const session=workshopSession.create({seconds});
 const status=document.getElementById('round-status');
 const saveStatus=document.getElementById('save-status');
 let roundSaved=null,hammerAssisted=false;
+let sandBusy=false,sandFinish=null,sandCooldownUntil=0,sandAward=0,sandNotice='',lastSandLocked=false;
+const sandButton=document.getElementById('sand');
+function sandLocked(){return sandBusy||performance.now()<sandCooldownUntil;}
+function finishSand(){sandFinish?.();}
+function clearSandRound(){sandCooldownUntil=0;sandAward=0;sandNotice='';finishSand();}
+function playSandTransfer(){
+  sandBusy=true;
+  let doneCalled=false;
+  const done=()=>{if(doneCalled)return;doneCalled=true;sandBusy=false;sandFinish=null;renderSession();};
+  try{
+    const scale=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sand-flight-scale'));
+    const finish=workshopSand.animate({root:document.querySelector('.workshop'),flight:document.getElementById('sand-flight'),
+      icon:document.getElementById('sand-flight-icon'),stream:document.getElementById('sand-stream'),button:sandButton,receiver:timer,add:addShape,
+      duration:motionDurationMs(workshopMotion.sandTransferMs),scale:Number.isFinite(scale)&&scale>0?scale:1.25,
+      raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now(),done});
+    if(!doneCalled)sandFinish=finish;
+  }catch(_){
+    document.getElementById('sand-stream').replaceChildren();
+    document.getElementById('sand-stream').dataset.active='false';
+    document.getElementById('sand-flight').dataset.active='false';
+    document.querySelector('.workshop').dataset.sandFlight='false';done();
+  }
+}
 function refreshPracticeStatus(){
   try {
     const loaded=workshopSaves.open(globalThis.localStorage).load();
@@ -92,17 +115,23 @@ const movesNode=document.getElementById('moves');
 let lastTimerLabel=null,lastRendered=null,freezeNotice='';
 function renderSession(){
   const s=session.snapshot();
+  if(s.state!=='playing'&&(sandBusy||sandAward))clearSandRound();
   timerView.render(s);
   freezeView.render(s);
   const timerLabel=`Time remaining, ${s.seconds} seconds${s.frozen?', frozen':''}`;
   if(lastTimerLabel!==timerLabel){timer.setAttribute('aria-label',timerLabel);lastTimerLabel=timerLabel;}
   toolbarView.setFreezeState(s);
   toolbarView.setHammerState({armed:hammerArmed,busy:hammerBusy});
+  lastSandLocked=sandLocked();
+  toolbarView.setSandState({busy:lastSandLocked,bonusSeconds:workshopGameplay.sandBonusSeconds});
+  const gain=document.getElementById('sand-bonus'),feedback=s.state==='playing'&&!s.suspended&&lastSandLocked&&sandAward?('+'+sandAward+'s'):'';
+  if(gain.textContent!==feedback)gain.textContent=feedback;
+  if(!lastSandLocked)sandAward=0;
   if(deck.dataset.hammerArmed!==String(hammerArmed))deck.dataset.hammerArmed=String(hammerArmed);
   lastRendered=s;
   const movesText='Moves '+s.moves;
   if(movesNode.textContent!==movesText)movesNode.textContent=movesText;
-  const message=s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice|| (s.frozen?'TIMER FROZEN':freezeNotice);
+  const message=s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice||sandNotice|| (s.frozen?'TIMER FROZEN':freezeNotice);
   if(status.textContent!==message)status.textContent=message;
   if(deck.dataset.state!==s.state)deck.dataset.state=s.state;
   if(deck.dataset.frozen!==String(s.frozen))deck.dataset.frozen=String(s.frozen);
@@ -112,7 +141,7 @@ document.querySelector('meta[name="theme-color"]').content =
 
 const details = document.getElementById('details');
 document.getElementById('about').addEventListener('click', () => {
-  cancelHammerSelection();finishHammer();renderSession();
+  cancelHammerSelection();finishHammer();finishSand();renderSession();
   details.showModal();
   const duration = motionDurationMs(workshopMotion.dialogRevealMs);
   if (duration > 0) details.animate([{opacity: 0}, {opacity: 1}], {duration, easing: 'ease-out'});
@@ -158,7 +187,7 @@ function hammerUp(e,commit){
     if(!hammerNotice)hammerNotice=result?.reason==='no-stock'?'NO HAMMER AVAILABLE':'';
     refreshToolInventory();renderSession();return;
   }
-  hammerAssisted=true;hammerNotice='';freezeNotice='';
+  hammerAssisted=true;hammerNotice='';freezeNotice='';sandNotice='';
   session.record(result,boardEngine.snapshot().length);
   // Occupancy has already been cleared. Keep only the visual wrapper until impact.
   const node=pieceNodes.get(id);pieceNodes.delete(id);
@@ -228,7 +257,7 @@ deck.addEventListener('pointerdown',e=>{
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(hammerArmed){hammerDown(e,id);return;}
   if(!id || !session.start() || !drag.begin(id,x,y))return;
-  freezeNotice='';hammerNotice='';renderSession();
+  freezeNotice='';hammerNotice='';sandNotice='';renderSession();
   pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
 });
 deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)queueDragPaint(d);});
@@ -259,7 +288,7 @@ deck.addEventListener('pointercancel',e=>hammerPress?hammerUp(e,false):endDrag(e
 deck.addEventListener('lostpointercapture',e=>hammerPress?hammerUp(e,false):endDrag(e,false));
 
 function restartRound(){
-  cancelHammerSelection();finishHammer();cancelDrag();finishDepartures();
+  clearSandRound();cancelHammerSelection();finishHammer();cancelDrag();finishDepartures();
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
@@ -276,10 +305,30 @@ hammerButton.addEventListener('click',()=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&hammerArmed){cancelHammerSelection();renderSession();}
 });
-globalThis.addEventListener?.('resize',finishHammer);
+globalThis.addEventListener?.('resize',()=>{finishHammer();finishSand();});
+globalThis.addEventListener?.('scroll',finishSand);
+sandButton.addEventListener('click',()=>{
+  if(document.hidden||sandLocked())return;
+  sandNotice='';freezeNotice='';
+  const bonus=workshopGameplay.sandBonusSeconds;
+  let applied=false;
+  try{applied=session.addTime(bonus,()=>workshopSaves.consumeSand(workshopSaves.open(globalThis.localStorage))!==null);}
+  catch(_){sandNotice='TIME NOT SAVED';}
+  if(applied){
+    sandAward=bonus;
+    const delay=workshopGameplay.sandReuseDelayMs;
+    sandCooldownUntil=performance.now()+Math.max(150,Number.isFinite(delay)?delay:600);
+    hammerNotice='';refreshToolInventory();renderSession();playSandTransfer();
+  }else{
+    if(!sandNotice&&session.snapshot().state==='playing')sandNotice='TIME NOT ADDED';
+    refreshToolInventory();
+    if(session.snapshot().state==='failed'){cancelHammerSelection();finishHammer();cancelDrag();}
+    renderSession();
+  }
+});
 document.getElementById('freeze').addEventListener('click',()=>{
   if(document.hidden)return;
-  freezeNotice='';
+  freezeNotice='';sandNotice='';
   try{
     session.activateFreeze(workshopGameplay.freezePauseSeconds,()=>{
       const next=workshopSaves.consumeFreeze(workshopSaves.open(globalThis.localStorage));
@@ -291,7 +340,7 @@ document.getElementById('freeze').addEventListener('click',()=>{
   renderSession();
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){cancelHammerSelection();finishHammer();cancelDrag();finishDepartures();session.suspend();}
+  if(document.hidden){cancelHammerSelection();finishHammer();finishSand();cancelDrag();finishDepartures();session.suspend();}
   else {session.resume();refreshToolInventory();}
   renderSession();
 });
@@ -299,7 +348,7 @@ setInterval(()=>{
   const current=session.tick();
   // Compare with the last paint, not the last input tick (which may have
   // crossed the freeze or second boundary while handling a drag).
-  if(!lastRendered||lastRendered.state!==current.state||lastRendered.seconds!==current.seconds||lastRendered.frozen!==current.frozen){
+  if(!lastRendered||lastRendered.state!==current.state||lastRendered.seconds!==current.seconds||lastRendered.frozen!==current.frozen||lastSandLocked!==sandLocked()){
     if(current.state==='failed'){cancelHammerSelection();finishHammer();cancelDrag();}
     renderSession();
   }

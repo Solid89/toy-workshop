@@ -34,7 +34,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','sand.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -390,4 +390,64 @@ test('hammer controller: single captured target, lost capture free, duplicate fi
  b.deck.emit('pointerup',b.event(.5,4.5));a.equal(hammerStock(store),4);
  for(const id of ['yellow-left','yellow-bar','yellow-right','orange-bar'])targetHammer(b,id);
  a.equal(b.read('session.snapshot().state'),'won');a.equal(JSON.parse(store.getItem('toy-workshop.save')).practiceBestMoves['workshop-003'],9);
+});
+
+function stockedSand(n=3){const store=stockedFreeze();const s=JSON.parse(store.getItem('toy-workshop.save'));s.inventory.sand=n;store.setItem('toy-workshop.save',JSON.stringify(s));return store;}
+const sandStock=store=>JSON.parse(store.getItem('toy-workshop.save')).inventory.sand;
+test('sand controller: both bundles add exactly once instantly, animate with real clock running, cooldown and stock persist',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  const store=stockedSand(),b=boot(store,file,{animated:true}),button=b.get('#sand');
+  a.equal(button.disabled,true);button.emit('click');a.equal(sandStock(store),3);beginRound(b);
+  b.advance(1750);a.equal(button.disabled,false);const nodes=[...b.get('#timer-digits').children],transform=b.get('#timer-digits').attrs.transform;
+  button.emit('click');a.equal(sandStock(store),2);a.equal(b.read('session.snapshot().seconds'),49);a.equal(b.read('session.snapshot().moves'),0);
+  a.equal(button.disabled,true);a.equal(b.get('#sand-bonus').textContent,'+10s');a.equal(b.get('#sand-flight').dataset.active,'true');a.equal(b.get('#sand-stream').children.length,26);
+  for(let i=0;i<25;i++)button.emit('click');a.equal(sandStock(store),2);
+  b.advance(300);a.equal(b.read('session.snapshot().seconds'),48);a.equal(b.get('#sand-stream').children[2].attrs.opacity>0,true);
+  b.advance(300);a.equal(b.get('#sand-flight').dataset.active,'false');a.equal(b.get('#sand-stream').children.length,0);a.equal(button.disabled,false);a.equal(b.get('#sand-bonus').textContent,'');
+  a.deepEqual(b.get('#timer-digits').children,nodes);a.equal(b.get('#timer-digits').attrs.transform,transform);
+  const restored=boot(store,file);a.equal(restored.get('#sand').children[1].textContent,'2');a.equal(restored.read('session.snapshot().seconds'),40);
+ }
+});
+test('sand controller: configured bonus crosses minute boundary and relights actual lenses; reduced motion still blocks accidental duplicate taps',()=>{
+ const store=stockedSand(),b=boot(store,null,{animated:true,reduced:true});beginRound(b);b.advance(22000);
+ const button=b.get('#sand'),before=b.get('#timer-lenses').children.filter(n=>n.attrs['data-lit']==='true').length;
+ b.read('workshopGameplay.sandBonusSeconds=45');button.emit('click');a.equal(b.read('session.snapshot().seconds'),63);
+ a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'1:03');
+ a.ok(b.get('#timer-lenses').children.filter(n=>n.attrs['data-lit']==='true').length>before);a.equal(b.frameCount(),0);a.equal(b.get('#sand-bonus').textContent,'+45s');
+ button.emit('click');a.equal(sandStock(store),2);b.advance(599);a.equal(button.disabled,true);b.advance(1);a.equal(button.disabled,false);
+ button.emit('click');a.equal(sandStock(store),1);a.equal(b.read('session.snapshot().seconds'),108);
+});
+test('sand controller: freeze and hammer may coexist, selection and moves are unchanged, time begins after thaw',()=>{
+ const store=stockedSand(),b=boot(store,null,{animated:true});beginRound(b);
+ b.get('#freeze').emit('click');b.advance(1000);b.get('#hammer').emit('click');b.get('#sand').emit('click');
+ a.equal(b.read('hammerArmed'),true);a.equal(b.read('session.snapshot().seconds'),50);a.equal(b.read('session.snapshot().freezeRemainingMs'),4000);
+ b.gesture('red-square',0,0);a.equal(b.read('boardEngine.snapshot().length'),4);a.equal(b.read('session.snapshot().moves'),1);
+ a.equal(sandStock(store),2);a.equal(hammerStock(store),7);a.equal(freezeStock(store),1);
+ b.advance(4000);a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.read('session.snapshot().seconds'),50);
+ b.advance(1000);a.equal(b.read('session.snapshot().seconds'),49);
+});
+test('sand controller: failed save, stale stock, invalid bonus and expired round cannot add time',()=>{
+ const store=stockedSand(1),b=boot(store),button=b.get('#sand');beginRound(b);
+ const write=store.setItem;store.setItem=(k,v)=>{if(k==='toy-workshop.save')throw Error('quota');write(k,v);};
+ button.emit('click');a.equal(sandStock(store),1);a.equal(b.read('session.snapshot().seconds'),40);a.equal(b.get('#round-status').textContent,'TIME NOT SAVED');
+ store.setItem=write;b.read('workshopGameplay.sandBonusSeconds=-5');button.emit('click');a.equal(sandStock(store),1);b.read('workshopGameplay.sandBonusSeconds=10');
+ const s=JSON.parse(store.getItem('toy-workshop.save'));s.inventory.sand=0;s.revision++;store.setItem('toy-workshop.save',JSON.stringify(s));button.emit('click');a.equal(sandStock(store),0);a.equal(b.read('session.snapshot().seconds'),40);
+ s.inventory.sand=1;s.revision++;store.setItem('toy-workshop.save',JSON.stringify(s));b.elapse(40000);button.emit('click');a.equal(sandStock(store),1);a.equal(b.read('session.snapshot().state'),'failed');
+});
+test('sand controller: restart, background, resize and scroll cancel cosmetic transfer with no refund or delayed award',()=>{
+ for(const action of ['restart','hidden','resize','scroll']){
+  const store=stockedSand(),b=boot(store,null,{animated:true});beginRound(b);b.get('#sand').emit('click');a.equal(b.frameCount(),1);
+  if(action==='restart')b.get('#restart').emit('click');
+  if(action==='hidden'){b.doc.hidden=true;b.doc.emit('visibilitychange');}
+  if(action==='resize'||action==='scroll')b.emitWindow(action);
+  a.equal(b.frameCount(),0);a.equal(b.get('#sand-flight').dataset.active,'false');a.equal(b.get('#sand-stream').children.length,0);a.equal(sandStock(store),2);
+  b.advance(1000);a.equal(b.read('session.snapshot().seconds'),action==='restart'?40:action==='hidden'?50:49);
+  if(action==='hidden'){b.doc.hidden=false;b.doc.emit('visibilitychange');a.equal(b.read('session.snapshot().seconds'),50);}
+ }
+});
+test('sand controller: ordinary victory cancels transfer, preserves prior time-only practice policy and terminal spend rejected',()=>{
+ const store=stockedSand(),b=boot(store,null,{animated:true});beginRound(b);b.get('#sand').emit('click');win(b);
+ a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('#sand-flight').dataset.active,'false');a.equal(b.get('#sand-bonus').textContent,'');
+ a.equal(JSON.parse(store.getItem('toy-workshop.save')).practiceBestMoves['workshop-003'],9);
+ b.get('#sand').emit('click');a.equal(sandStock(store),2);b.advance(5000);a.equal(b.read('session.snapshot().seconds'),50);
 });

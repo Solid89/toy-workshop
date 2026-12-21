@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./settings/materials.css">
   <link rel="stylesheet" href="./settings/freeze.css">
   <link rel="stylesheet" href="./settings/hammer.css">
+  <link rel="stylesheet" href="./settings/sand.css">
   <script defer src="./settings/tuning.js"></script>
   <script defer src="./dist/content.js"></script>
   <script defer src="./saves.js"></script>
@@ -27,6 +28,7 @@
   <script defer src="./settings/freeze.js"></script>
   <script defer src="./freeze.js"></script>
   <script defer src="./hammer.js"></script>
+  <script defer src="./sand.js"></script>
   <script defer src="./workshop.js"></script>
   <script defer src="./stitches.js"></script>
 </head>
@@ -52,6 +54,7 @@
         <g id="timer-digits"></g>
       </svg>
       <div id="round-status" role="status"></div>
+      <div id="sand-bonus" role="status" aria-atomic="true"></div>
     </div>
       <svg id="robot-front" aria-hidden="true" focusable="false"></svg>
     </div>
@@ -145,7 +148,9 @@
     <div class="tools" role="group" aria-label="Puzzle tools">
 
     </div>
+    <svg id="sand-stream" aria-hidden="true" focusable="false"></svg>
+    <div id="sand-flight" aria-hidden="true"><img id="sand-flight-icon" alt="" draggable="false"></div>
     <div id="hammer-flight" aria-hidden="true"><img id="hammer-flight-icon" alt="" draggable="false"></div>
   </main>
-  <dialog id="details"><h2>Workshop preview</h2><p>Drag blocks along a row or column. Drag through a matching colored gate and release just past the board edge to remove a block. The timer starts with the first grab and pauses when the app is hidden. Clear every block before time runs out. Restart resets this puzzle. Power-up badges show your saved inventory. During play, tap Freeze to pause the timer briefly if you have one available. Blocks remain movable; the timer resumes automatically. Tap Hammer during play, then tap and release a block to destroy it. Tap Hammer again to cancel before committing. Hammer-assisted wins do not replace your practice best. Add time is not enabled in this preview. This sample is practice: saved completions do not unlock campaign levels.</p><p id="save-status" role="status"></p><form method="dialog"><button autofocus>Back to board</button></form></dialog>
+  <dialog id="details"><h2>Workshop preview</h2><p>Drag blocks along a row or column. Drag through a matching colored gate and release just past the board edge to remove a block. The timer starts with the first grab and pauses when the app is hidden. Clear every block before time runs out. Restart resets this puzzle. Power-up badges show your saved inventory. During play, tap Freeze to pause the timer briefly if you have one available. Blocks remain movable; the timer resumes automatically. Tap Hammer during play, then tap and release a block to destroy it. Tap Hammer again to cancel before committing. Hammer-assisted wins do not replace your practice best. Tap Add time during play to spend one hourglass and restore the configured seconds, even while frozen. This sample is practice: saved completions do not unlock campaign levels.</p><p id="save-status" role="status"></p><form method="dialog"><button autofocus>Back to board</button></form></dialog>
 </body></html>

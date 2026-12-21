@@ -1,0 +1,30 @@
+:root {
+  --sand-gold:#ffbd4b;
+  --sand-light:#fff2bb;
+  --sand-glow:#ffcd66;
+  --sand-flight-shadow:drop-shadow(3px 8px 5px #0009);
+  --sand-flight-scale:1.25;
+}
+#sand-flight {
+  position:fixed;left:0;top:0;width:0;height:0;z-index:7;
+  pointer-events:none;visibility:hidden;
+}
+#sand-flight[data-active="true"] {visibility:visible;}
+#sand-flight-icon {
+  display:block;width:100%;height:100%;object-fit:contain;
+  filter:var(--sand-flight-shadow);pointer-events:none;
+}
+#sand-stream {
+  position:fixed;inset:0;width:100%;height:100%;z-index:6;
+  visibility:hidden;pointer-events:none;overflow:hidden;
+}
+#sand-stream[data-active="true"] {visibility:visible;}
+.workshop[data-sand-flight="true"] #sand .tool-icon {visibility:hidden;}
+#sand-bonus {
+  position:absolute;z-index:3;top:1%;left:13%;
+  color:var(--sand-light);background:#30250bed;
+  border:1px solid var(--sand-gold);box-shadow:0 0 9px var(--sand-glow);
+  border-radius:999px;padding:2px 6px;white-space:nowrap;
+  font-weight:850;font-size:clamp(.5rem,2.2vw,.82rem);line-height:1.2;pointer-events:none;
+}
+#sand-bonus:empty {opacity:0;border:0;padding:0;}

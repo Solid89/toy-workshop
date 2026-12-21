@@ -29,3 +29,9 @@ test('hammer inventory: exactly one latest stock, no writes at zero, failed prim
  const write=storage.setItem;storage.setItem=(k,v)=>{if(k===key)throw Error('quota');write(k,v);};assert.throws(()=>saves.consumeHammer(api));assert.equal(api.load().state.inventory.hammer,1);
  storage.setItem=write;next=saves.consumeHammer(api);assert.equal(next.inventory.hammer,0);const before=[...storage.m];assert.equal(saves.consumeHammer(api),null);assert.deepEqual([...storage.m],before);
 });
+test('sand inventory: latest revision consumes one, preserves other fields, zero or failed write never spends',()=>{
+ const storage=store(),api=saves.open(storage);let s=api.load().state;s.inventory={freeze:2,hammer:8,sand:2};s.coins=20;s.completedThrough=4;s.practiceBestMoves={'workshop-003':9};s=api.commit(s);
+ let next=saves.consumeSand(api);assert.deepEqual(next,{...s,revision:s.revision+1,inventory:{...s.inventory,sand:1}});
+ const write=storage.setItem;storage.setItem=(k,v)=>{if(k===key)throw Error('quota');write(k,v);};assert.throws(()=>saves.consumeSand(api));assert.equal(api.load().state.inventory.sand,1);
+ storage.setItem=write;next=saves.consumeSand(api);assert.equal(next.inventory.sand,0);const before=[...storage.m];assert.equal(saves.consumeSand(api),null);assert.deepEqual([...storage.m],before);
+});

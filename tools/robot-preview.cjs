@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),cp=require('node:child_process
 const style=vm.runInNewContext(fs.readFileSync('settings/robot.js','utf8')+'\nworkshopRobotStyle');
 const art=Object.fromEntries(JSON.parse(fs.readFileSync('content/catalog.json')).artwork.map(a=>[a.id,a.file]));
 const frozen=process.argv.includes('--frozen');
-const source=cp.execFileSync(process.execPath,['tools/timer-preview.cjs',frozen?'18':'40',...(frozen?['--frozen']:[])],{maxBuffer:10*1024*1024}).toString().trim().replace(/<rect width="1897" height="829" fill="[^"]+"\/>/,'');
+const source=cp.execFileSync(process.execPath,['tools/timer-preview.cjs',frozen?'18':process.argv.includes('--sand')?'50':'40',...(frozen?['--frozen']:[])],{maxBuffer:10*1024*1024}).toString().trim().replace(/<rect width="1897" height="829" fill="[^"]+"\/>/,'');
 const add=(parent,tag,attrs={})=>{const n={tag,attrs,children:[],setAttribute(k,v){this.attrs[k]=v;}};if(parent)parent.children.push(n);return n;};
 const serialize=n=>'<'+n.tag+' '+Object.entries(n.attrs).map(([k,v])=>`${k==='href'?'xlink:href':k}="${v}"`).join(' ')+'>'+n.children.map(serialize).join('')+'</'+n.tag+'>';
 const back=add(null,'g'),front=add(null,'g'),scene={style:{setProperty(){}}};

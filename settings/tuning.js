@@ -19,6 +19,7 @@ const workshopGameplay = {
   edgeExitOnRelease: true,
   freezePauseSeconds: 5,
   sandBonusSeconds: 10,
+  sandReuseDelayMs: 600, // duplicate-tap guard, independent of motion preference
 };
 
 function motionDurationMs(durationMs) {
