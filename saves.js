@@ -43,7 +43,7 @@ const workshopSaves = (() => {
     current.practiceBestMoves={...current.practiceBestMoves,[levelId]:round.moves};
     return api.commit(current);
   }
-  // Only Freeze is enabled in this checkpoint. Load the newest saved balance,
+  // Load the newest saved balance,
   // preserve all other fields, and spend exactly one via the revision-checked API.
   function consumeFreeze(api) {
     const current=api.load().state;
@@ -51,6 +51,12 @@ const workshopSaves = (() => {
     current.inventory.freeze--;
     return api.commit(current);
   }
-  return {open,defaults,recordPracticeWin,consumeFreeze};
+  function consumeHammer(api){
+    const current=api.load().state;
+    if(current.inventory.hammer===0)return null;
+    current.inventory.hammer--;
+    return api.commit(current);
+  }
+  return {open,defaults,recordPracticeWin,consumeFreeze,consumeHammer};
 })();
 if(typeof module !== 'undefined') module.exports=workshopSaves;

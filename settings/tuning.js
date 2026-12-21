@@ -7,6 +7,7 @@ const workshopMotion = {
   freezeFrostInMs: 350,
   freezeThawMs: 480,
   hammerSwingMs: 420,
+  hammerImpactMs: 260,
   sandTransferMs: 600,
   restartRewindMs: 550,
 };

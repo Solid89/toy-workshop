@@ -12,6 +12,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
     querySelector(){return this.digit??=new Node();}
     addEventListener(k,f){this.events[k]=f;}
     emit(k,e={}){this.events[k]?.(e);}
+    getBoundingClientRect(){return {x:100,y:650,width:60,height:60};}
     getScreenCTM(){return {inverse(){return this;}};}
     setPointerCapture(p){this.captured=p;}
     hasPointerCapture(p){return this.captured===p;}
@@ -33,7 +34,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -314,4 +315,79 @@ test('winter controller: reduced motion is instant; victory clears winter and no
  beginRound(b);b.get('#freeze').emit('click');a.equal(root.style['--freeze-transition-ms'],'0ms');a.equal(root.dataset.winter,'true');
  win(b);a.equal(root.dataset.winter,'false');a.equal(root.style['--freeze-transition-ms'],'0ms');
  const empty=boot();beginRound(empty);empty.get('#freeze').emit('click');a.equal(empty.get('.workshop').dataset.winter,'false');
+});
+
+function stockedHammer(n=2){const store=stockedFreeze();const s=JSON.parse(store.getItem('toy-workshop.save'));s.inventory.hammer=n;store.setItem('toy-workshop.save',JSON.stringify(s));return store;}
+const hammerStock=store=>JSON.parse(store.getItem('toy-workshop.save')).inventory.hammer;
+function targetHammer(b,id){b.get('#hammer').emit('click');b.gesture(id,0,0);}
+test('hammer controller: both bundles consume exactly one on release, never on arming, preserve touch and gate rules',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  const store=stockedHammer(),b=boot(store,file,{animated:true}),button=b.get('#hammer');
+  a.equal(button.disabled,true);button.emit('click');a.equal(hammerStock(store),2);
+  beginRound(b);a.equal(button.disabled,false);button.emit('click');a.equal(button.attrs['aria-pressed'],'true');a.equal(hammerStock(store),2);
+  b.deck.emit('pointerdown',b.event(2.5,1.5));a.equal(hammerStock(store),2);
+  b.deck.emit('pointerup',b.event(2.5,1.5));a.equal(hammerStock(store),1);
+  a.equal(b.read('boardEngine.snapshot().length'),4);a.equal(b.read('boardEngine.at(2,1)'),null);
+  a.equal(b.read('session.snapshot().moves'),1);a.equal(b.read('departures.size'),0);a.equal(b.get('#pieces').children.length,5);
+  a.equal(b.get('#hammer-flight').dataset.active,'true');a.equal(button.disabled,true);
+  button.emit('click');b.deck.emit('pointerup',b.event(2.5,1.5));a.equal(hammerStock(store),1);
+  b.advance(430);a.equal(b.get('#hammer-impact').children.length>1,true);a.equal(b.get('#hammer-flight').dataset.active,'false');
+  b.advance(260);a.equal(b.get('#hammer-impact').children.length,0);a.equal(b.get('#pieces').children.length,4);a.equal(button.disabled,false);
+  a.equal(b.read("gateRenderer.records.get('yellow-left-exit').state"),'active');
+  a.equal(boot(store,file).get('#hammer').children[1].textContent,'1');
+ }
+});
+test('hammer controller: empty space, off-target release, cancel, Escape, second tap, hidden and restart do not spend',()=>{
+ const store=stockedHammer(),b=boot(store),btn=b.get('#hammer');beginRound(b);
+ btn.emit('click');b.deck.emit('pointerdown',b.event(.5,.5));b.deck.emit('pointerup',b.event(.5,.5));a.equal(hammerStock(store),2);
+ b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointerup',b.event(.5,.5));a.equal(hammerStock(store),2);
+ b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointercancel',b.event(2.5,1.5));a.equal(b.read('hammerArmed'),true);
+ b.doc.emit('keydown',{key:'Escape'});a.equal(b.read('hammerArmed'),false);
+ btn.emit('click');btn.emit('click');a.equal(b.read('hammerArmed'),false);
+ btn.emit('click');b.deck.emit('pointerdown',b.event(2.5,1.5));b.doc.hidden=true;b.doc.emit('visibilitychange');b.deck.emit('pointerup',b.event(2.5,1.5));a.equal(b.read('hammerArmed'),false);
+ b.doc.hidden=false;b.doc.emit('visibilitychange');btn.emit('click');b.get('#restart').emit('click');
+ a.equal(hammerStock(store),2);a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(b.read('hammerArmed'),false);
+});
+test('hammer controller: stale stock, failed save and expired release cannot destroy or charge',()=>{
+ const store=stockedHammer(1),b=boot(store),btn=b.get('#hammer');beginRound(b);btn.emit('click');
+ const write=store.setItem;store.setItem=(k,v)=>{if(k==='toy-workshop.save')throw Error('quota');write(k,v);};
+ b.gesture('red-square',0,0);a.equal(hammerStock(store),1);a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(b.get('#round-status').textContent,'HAMMER NOT SAVED');
+ store.setItem=write;btn.emit('click');const s=JSON.parse(store.getItem('toy-workshop.save'));s.inventory.hammer=0;s.revision++;store.setItem('toy-workshop.save',JSON.stringify(s));
+ b.gesture('red-square',0,0);a.equal(hammerStock(store),0);a.equal(b.read('boardEngine.snapshot().length'),5);
+ s.inventory.hammer=1;s.revision++;store.setItem('toy-workshop.save',JSON.stringify(s));b.emitWindow('storage',{key:'toy-workshop.save'});
+ btn.emit('click');b.deck.emit('pointerdown',b.event(.5,4.5));b.elapse(41000);b.deck.emit('pointerup',b.event(.5,4.5));
+ a.equal(b.read('session.snapshot().state'),'failed');a.equal(hammerStock(store),1);a.equal(b.read('boardEngine.snapshot().length'),5);
+});
+test('hammer controller: restart/background/resize/new touch finalize only committed visuals; no refunds or stale frames',()=>{
+ for(const action of ['restart','hidden','resize','touch']){
+  const store=stockedHammer(),b=boot(store,null,{animated:true});beginRound(b);targetHammer(b,'red-square');
+  a.equal(b.frameCount(),1);a.equal(hammerStock(store),1);
+  if(action==='restart')b.get('#restart').emit('click');
+  if(action==='hidden'){b.doc.hidden=true;b.doc.emit('visibilitychange');}
+  if(action==='resize')b.emitWindow('resize');
+  if(action==='touch'){b.deck.emit('pointerdown',b.event(.5,.5));b.deck.emit('pointercancel',b.event(.5,.5));}
+  a.equal(b.read('hammerBusy'),false);a.equal(b.frameCount(),0);b.advance(1000);
+  a.equal(b.read('boardEngine.snapshot().length'),action==='restart'?5:4);a.equal(hammerStock(store),1);
+  a.equal(b.get('#hammer-flight').dataset.active,'false');a.equal(b.get('#hammer-impact').children.length,0);
+ }
+});
+test('hammer controller: assisted win differs from exit and never overwrites verified practice best; reduced motion and freeze coexist',()=>{
+ const store=stockedHammer(5),b=boot(store,null,{animated:true,reduced:true});beginRound(b);b.get('#freeze').emit('click');
+ for(const id of ['yellow-left','yellow-bar','yellow-right','orange-bar','red-square']){
+  targetHammer(b,id);a.equal(b.frameCount(),0);a.equal(b.read('departures.size'),0);
+ }
+ a.equal(hammerStock(store),0);a.equal(b.read('session.snapshot().state'),'won');a.equal(b.read('session.snapshot().moves'),5);
+ a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#round-status').textContent,'COMPLETE · HAMMER USED');
+ a.deepEqual(JSON.parse(store.getItem('toy-workshop.save')).practiceBestMoves,{});a.equal(b.get('#pieces').children.length,0);
+ a.ok(b.read("[...gateRenderer.records.values()].every(r=>r.state==='complete')"));
+ b.get('#restart').emit('click');win(b);a.equal(JSON.parse(store.getItem('toy-workshop.save')).practiceBestMoves['workshop-003'],9);
+});
+test('hammer controller: single captured target, lost capture free, duplicate finger cannot commit, previous best preserved',()=>{
+ const store=stockedHammer(5),s=JSON.parse(store.getItem('toy-workshop.save'));s.practiceBestMoves={'workshop-003':9};store.setItem('toy-workshop.save',JSON.stringify(s));
+ const b=boot(store),button=b.get('#hammer');beginRound(b);button.emit('click');
+ b.deck.emit('pointerdown',b.event(.5,4.5));b.deck.emit('lostpointercapture',b.event(.5,4.5));a.equal(hammerStock(store),5);
+ b.deck.emit('pointerdown',b.event(.5,4.5));b.deck.emit('pointerdown',{...b.event(2.5,1.5),pointerId:2});b.deck.emit('pointerup',{...b.event(2.5,1.5),pointerId:2});a.equal(hammerStock(store),5);
+ b.deck.emit('pointerup',b.event(.5,4.5));a.equal(hammerStock(store),4);
+ for(const id of ['yellow-left','yellow-bar','yellow-right','orange-bar'])targetHammer(b,id);
+ a.equal(b.read('session.snapshot().state'),'won');a.equal(JSON.parse(store.getItem('toy-workshop.save')).practiceBestMoves['workshop-003'],9);
 });

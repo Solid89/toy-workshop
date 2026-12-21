@@ -62,7 +62,7 @@ const timerView=workshopTimerRenderer.mount({defs:document.getElementById('timer
 const session=workshopSession.create({seconds});
 const status=document.getElementById('round-status');
 const saveStatus=document.getElementById('save-status');
-let roundSaved=null;
+let roundSaved=null,hammerAssisted=false;
 function refreshPracticeStatus(){
   try {
     const loaded=workshopSaves.open(globalThis.localStorage).load();
@@ -80,6 +80,7 @@ globalThis.addEventListener?.('storage',e=>{
   if(e.key===null||e.key==='toy-workshop.save'||e.key==='toy-workshop.save.backup')refreshToolInventory();
 });
 function savePracticeWin(round){
+  if(hammerAssisted)return;
   try{
     workshopSaves.recordPracticeWin(workshopSaves.open(globalThis.localStorage),level.id,round);
     roundSaved=true;refreshPracticeStatus();
@@ -96,10 +97,12 @@ function renderSession(){
   const timerLabel=`Time remaining, ${s.seconds} seconds${s.frozen?', frozen':''}`;
   if(lastTimerLabel!==timerLabel){timer.setAttribute('aria-label',timerLabel);lastTimerLabel=timerLabel;}
   toolbarView.setFreezeState(s);
+  toolbarView.setHammerState({armed:hammerArmed,busy:hammerBusy});
+  if(deck.dataset.hammerArmed!==String(hammerArmed))deck.dataset.hammerArmed=String(hammerArmed);
   lastRendered=s;
   const movesText='Moves '+s.moves;
   if(movesNode.textContent!==movesText)movesNode.textContent=movesText;
-  const message=s.state==='won'?(roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':s.frozen?'TIMER FROZEN':freezeNotice;
+  const message=s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice|| (s.frozen?'TIMER FROZEN':freezeNotice);
   if(status.textContent!==message)status.textContent=message;
   if(deck.dataset.state!==s.state)deck.dataset.state=s.state;
   if(deck.dataset.frozen!==String(s.frozen))deck.dataset.frozen=String(s.frozen);
@@ -109,6 +112,7 @@ document.querySelector('meta[name="theme-color"]').content =
 
 const details = document.getElementById('details');
 document.getElementById('about').addEventListener('click', () => {
+  cancelHammerSelection();finishHammer();renderSession();
   details.showModal();
   const duration = motionDurationMs(workshopMotion.dialogRevealMs);
   if (duration > 0) details.animate([{opacity: 0}, {opacity: 1}], {duration, easing: 'ease-out'});
@@ -119,6 +123,64 @@ const deck=document.getElementById('deck');
 let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
 let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
+let hammerArmed=false,hammerPress=null,hammerBusy=false,hammerFinish=null,hammerNotice='';
+const hammerButton=document.getElementById('hammer');
+function hammerStock(){
+  try{return workshopSaves.open(globalThis.localStorage).load().state.inventory.hammer>0;}catch(_){return false;}
+}
+function cancelHammerPress(){
+  if(!hammerPress)return;
+  const {pointerId,id}=hammerPress;hammerPress=null;
+  pieceNodes.get(id)?.wrapper.setAttribute('data-hammer-target','false');
+  if(deck.hasPointerCapture(pointerId))deck.releasePointerCapture(pointerId);
+}
+function cancelHammerSelection(){cancelHammerPress();hammerArmed=false;hammerNotice='';}
+function finishHammer(){hammerFinish?.();}
+function hammerDown(e,id){
+  if(!session.canCommit()){cancelHammerSelection();renderSession();return;}
+  if(!boardEngine.canDestroy(id))return;
+  hammerPress={id,pointerId:e.pointerId};pieceNodes.get(id).wrapper.setAttribute('data-hammer-target','true');
+  deck.setPointerCapture(e.pointerId);e.preventDefault();
+}
+function hammerUp(e,commit){
+  if(!hammerPress||e.pointerId!==hammerPress.pointerId)return;
+  const {id}=hammerPress;cancelHammerPress();
+  if(!commit)return;
+  const [x,y]=cellPoint(e);
+  if(boardEngine.at(Math.floor(x),Math.floor(y))!==id)return;
+  cancelHammerSelection();
+  const piece=boardEngine.snapshot().find(p=>p.id===id);
+  if(!piece){renderSession();return;}
+  let result;
+  try{result=workshopHammer.commit({engine:boardEngine,id,session,consume:()=>workshopSaves.consumeHammer(workshopSaves.open(globalThis.localStorage))!==null});}
+  catch(_){hammerNotice='HAMMER NOT SAVED';}
+  if(!result?.ok){
+    if(!hammerNotice)hammerNotice=result?.reason==='no-stock'?'NO HAMMER AVAILABLE':'';
+    refreshToolInventory();renderSession();return;
+  }
+  hammerAssisted=true;hammerNotice='';freezeNotice='';
+  session.record(result,boardEngine.snapshot().length);
+  // Occupancy has already been cleared. Keep only the visual wrapper until impact.
+  const node=pieceNodes.get(id);pieceNodes.delete(id);
+  const palette=data.colors[piece.color],color=`var(${piece.variant?palette.variants[piece.variant]:palette.paint})`;
+  hammerBusy=true;
+  let doneCalled=false;
+  const done=()=>{if(doneCalled)return;doneCalled=true;node.wrapper.remove();hammerBusy=false;hammerFinish=null;syncGates();renderSession();};
+  try{
+    const finish=workshopHammer.animate({root:document.querySelector('.workshop'),flight:document.getElementById('hammer-flight'),
+      icon:document.getElementById('hammer-flight-icon'),button:hammerButton,deck,impact:document.getElementById('hammer-impact'),
+      wrapper:node.wrapper,point:[(Math.floor(x)+.5)*100,(Math.floor(y)+.5)*100],cells:workshopGeometry.occupiedCells(piece,data.shapes),color,add:addShape,
+      swingMs:motionDurationMs(workshopMotion.hammerSwingMs),impactMs:motionDurationMs(workshopMotion.hammerImpactMs),
+      scale:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hammer-flight-scale'))||1.35,
+      raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now(),done});
+    if(!doneCalled)hammerFinish=finish;
+  }catch(_){
+    document.getElementById('hammer-impact').replaceChildren();
+    document.getElementById('hammer-flight').dataset.active='false';document.querySelector('.workshop').dataset.hammerFlight='false';done();
+  }
+  refreshToolInventory();renderSession();
+}
+
 function cellPoint(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(deck.getScreenCTM().inverse());return [p.x/100,p.y/100];}
 function translation(id,dx,dy){const start=originalPositions.get(id),current=boardEngine.snapshot().find(p=>p.id===id);return [(current.column-start.column+dx)*100,(current.row-start.row+dy)*100];}
 // Paint only changed attributes. Preserve every pointer sample for axis locking and
@@ -161,11 +223,12 @@ function animateDeparture(result,from,base,color){
     raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now()});
 }
 deck.addEventListener('pointerdown',e=>{
-  if(pointer!==null || e.button!==0)return;
-  finishDepartures();
+  if(pointer!==null || hammerPress!==null || e.button!==0)return;
+  finishHammer();finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
+  if(hammerArmed){hammerDown(e,id);return;}
   if(!id || !session.start() || !drag.begin(id,x,y))return;
-  freezeNotice='';renderSession();
+  freezeNotice='';hammerNotice='';renderSession();
   pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
 });
 deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)queueDragPaint(d);});
@@ -191,20 +254,29 @@ function endDrag(e,commit){
   if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);
   renderSession();
 }
-deck.addEventListener('pointerup',e=>endDrag(e,true));
-deck.addEventListener('pointercancel',e=>endDrag(e,false));
-deck.addEventListener('lostpointercapture',e=>endDrag(e,false));
+deck.addEventListener('pointerup',e=>hammerPress?hammerUp(e,true):endDrag(e,true));
+deck.addEventListener('pointercancel',e=>hammerPress?hammerUp(e,false):endDrag(e,false));
+deck.addEventListener('lostpointercapture',e=>hammerPress?hammerUp(e,false):endDrag(e,false));
 
 function restartRound(){
-  cancelDrag();finishDepartures();
+  cancelHammerSelection();finishHammer();cancelDrag();finishDepartures();
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
-  session.restart();robotView.reset();roundSaved=null;freezeNotice='';refreshPracticeStatus();
+  session.restart();robotView.reset();roundSaved=null;hammerAssisted=false;freezeNotice='';refreshPracticeStatus();
   if(document.hidden)session.suspend();
   renderPieces();renderSession();
 }
 document.getElementById('restart').addEventListener('click',restartRound);
+hammerButton.addEventListener('click',()=>{
+  if(hammerArmed){cancelHammerSelection();renderSession();return;}
+  if(document.hidden||hammerBusy||!session.canCommit()||!hammerStock()){if(session.snapshot().state==='failed'){cancelHammerSelection();finishHammer();cancelDrag();}refreshToolInventory();renderSession();return;}
+  cancelDrag();finishDepartures();hammerNotice='';freezeNotice='';hammerArmed=true;renderSession();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&hammerArmed){cancelHammerSelection();renderSession();}
+});
+globalThis.addEventListener?.('resize',finishHammer);
 document.getElementById('freeze').addEventListener('click',()=>{
   if(document.hidden)return;
   freezeNotice='';
@@ -215,11 +287,11 @@ document.getElementById('freeze').addEventListener('click',()=>{
     });
   }catch(_){freezeNotice='FREEZE NOT SAVED';}
   refreshToolInventory();
-  if(session.snapshot().state==='failed')cancelDrag();
+  if(session.snapshot().state==='failed'){cancelHammerSelection();finishHammer();cancelDrag();}
   renderSession();
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){cancelDrag();finishDepartures();session.suspend();}
+  if(document.hidden){cancelHammerSelection();finishHammer();cancelDrag();finishDepartures();session.suspend();}
   else {session.resume();refreshToolInventory();}
   renderSession();
 });
@@ -228,7 +300,7 @@ setInterval(()=>{
   // Compare with the last paint, not the last input tick (which may have
   // crossed the freeze or second boundary while handling a drag).
   if(!lastRendered||lastRendered.state!==current.state||lastRendered.seconds!==current.seconds||lastRendered.frozen!==current.frozen){
-    if(current.state==='failed')cancelDrag();
+    if(current.state==='failed'){cancelHammerSelection();finishHammer();cancelDrag();}
     renderSession();
   }
 },100);

@@ -41,7 +41,7 @@ const workshopSession = (() => {
     function canCommit(){return tick().state==='playing'&&!suspended;}
     // Call synchronously after a successful, pre-authorized drag commit.
     function record(result, remainingPieces){
-      if(state!=='playing'||suspended||!result?.ok||!(result.exited||result.dx||result.dy))return snapshot();
+      if(state!=='playing'||suspended||!result?.ok||!(result.exited||result.destroyed||result.dx||result.dy))return snapshot();
       moves++;
       if(remainingPieces===0){state='won';startedAt=null;freezeRemaining=0;}
       return snapshot();

@@ -1,5 +1,5 @@
 /* Read-only toolbar presentation. It neither grants nor consumes inventory.
-   The controller supplies round availability for Freeze; future tools stay disabled. */
+   The controller supplies round availability for Freeze and Hammer. */
 const workshopToolbar=(()=>{
   const order=Object.freeze(['freeze','hammer','sand','restart']);
   const validCount=n=>Number.isSafeInteger(n)&&n>=0;
@@ -9,7 +9,7 @@ const workshopToolbar=(()=>{
   }
   function mount({root,tools,artwork,create}){
     const buttons=new Map(),badges=new Map();
-    let inventory=null,freezeState={state:'ready',suspended:false,frozen:false};
+    let inventory=null,freezeState={state:'ready',suspended:false,frozen:false},hammerState={armed:false,busy:false};
     for(const id of order){
       const tool=tools[id],button=create('button');
       button.id=id;
@@ -21,7 +21,7 @@ const workshopToolbar=(()=>{
       button.append(image);
       if(id!=='restart'){
         button.disabled=true;
-        if(id!=='freeze')button.setAttribute('data-preview','true');
+        if(id==='sand')button.setAttribute('data-preview','true');
         const badge=create('span');badge.setAttribute('class','tool-badge');badge.setAttribute('aria-hidden','true');
         const description=create('span');description.id='tool-description-'+id;description.setAttribute('class','visually-hidden');
         button.setAttribute('aria-describedby',description.id);
@@ -48,14 +48,26 @@ const workshopToolbar=(()=>{
             freezeState.state==='ready'?'Start the puzzle first.':
             freezeState.state!=='playing'?'Round ended.':'Pause the countdown temporarily.';
         }
+        if(id==='hammer'){
+          const button=buttons.get(id),available=validCount(inventory?.hammer)&&inventory.hammer>0;
+          const enabled=freezeState.state==='playing'&&!freezeState.suspended&&!hammerState.busy&&(available||hammerState.armed);
+          if(button.disabled!==!enabled)button.disabled=!enabled;
+          const pressed=String(hammerState.armed);
+          if(button.lastPressed!==pressed){button.setAttribute('aria-pressed',pressed);button.lastPressed=pressed;}
+          hint=hammerState.busy?'Hammer striking.':hammerState.armed?'Select a block, or tap Hammer again to cancel.':
+            !validCount(inventory?.hammer)?'Cannot verify hammer stock.':!available?'No hammer available.':
+            freezeState.suspended?'Game paused.':freezeState.state==='ready'?'Start the puzzle first.':
+            freezeState.state!=='playing'?'Round ended.':'Select a block to destroy.';
+        }
         const text=value.description+'. '+hint;
         if(description.textContent!==text)description.textContent=text;
       }
     }
     function setInventory(next){inventory=next;update();}
     function setFreezeState(next){freezeState=next;update();}
+    function setHammerState(next){hammerState=next;update();}
     setInventory(null);
-    return Object.freeze({setInventory,setFreezeState});
+    return Object.freeze({setInventory,setFreezeState,setHammerState});
   }
   return Object.freeze({order,badgeValue,mount});
 })();

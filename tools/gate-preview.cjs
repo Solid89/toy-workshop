@@ -9,11 +9,11 @@ const defsSource=fs.readFileSync('index.html','utf8').match(/<defs id="deck-defs
 const make=(parent,tag,attrs={})=>{const n={tag,attrs,children:[],setAttribute(k,v){this.attrs[k]=v;}};parent?.children.push(n);return n;};
 const serialize=n=>'<'+n.tag+' '+Object.entries(n.attrs).map(([k,v])=>`${k}="${v}"`).join(' ')+'>'+n.children.map(serialize).join('')+'</'+n.tag+'>';
 const defs=make(null,'defs'),ramps=make(null,'g'),lips=make(null,'g'),pieces=make(null,'g');
-const actual=process.argv.includes('--actual'),transparent=process.argv.includes('--transparent');
+const actual=process.argv.includes('--actual'),transparent=process.argv.includes('--transparent'),hammerRemoved=process.argv.includes('--hammer-removed');
 const fixture=actual?level:{...level,gates:[...level.gates,{id:'right-demo',side:'right',start:2,span:2,color:'yellow'},{id:'bottom-demo',side:'bottom',start:2,span:1,color:'orange'},{id:'adjacent-demo',side:'bottom',start:3,span:1,color:'red'}]};
 const renderer=gates.mount({level:fixture,colors,rimFraction:Number(vars['--rim-fraction']),defs,ramps,lips,pieces,add:make});
 const width=level.columns*100,height=level.rows*100,depth=renderer.depthFor('yellow-left-exit');
-for(const part of level.pieces.filter(p=>actual||p.color!=='red')){
+for(const part of level.pieces.filter(p=>(actual||p.color!=='red')&&(!hammerRemoved||p.id!=='red-square'))){
  const paint=part.variant?colors[part.color].variants[part.variant]:colors[part.color].paint;
  const cells=shapes[part.shape].map(([x,y])=>[x+part.column,y+part.row]);
  // Show yellow elbow halfway through its left gate, as a visual-only fixture.

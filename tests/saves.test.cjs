@@ -23,3 +23,9 @@ test('freeze inventory: primary write failure and unsupported save do not spend'
  assert.throws(()=>saves.consumeFreeze(api));assert.equal(api.load().state.inventory.freeze,1);
  storage.setItem=write;storage.setItem(key,'{"version":2}');assert.throws(()=>saves.consumeFreeze(api));assert.equal(storage.getItem(key),'{"version":2}');
 });
+test('hammer inventory: exactly one latest stock, no writes at zero, failed primary write preserves stock',()=>{
+ const storage=store(),api=saves.open(storage);let s=api.load().state;s.inventory={freeze:2,hammer:2,sand:3};s.coins=20;s.practiceBestMoves={'workshop-003':9};s=api.commit(s);
+ let next=saves.consumeHammer(api);assert.deepEqual(next,{...s,revision:s.revision+1,inventory:{...s.inventory,hammer:1}});
+ const write=storage.setItem;storage.setItem=(k,v)=>{if(k===key)throw Error('quota');write(k,v);};assert.throws(()=>saves.consumeHammer(api));assert.equal(api.load().state.inventory.hammer,1);
+ storage.setItem=write;next=saves.consumeHammer(api);assert.equal(next.inventory.hammer,0);const before=[...storage.m];assert.equal(saves.consumeHammer(api),null);assert.deepEqual([...storage.m],before);
+});

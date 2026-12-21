@@ -63,12 +63,26 @@ const workshopGeometry = (() => {
       }
       return {gateId:gate.id,distance};
     }
-    function exit(id,dx,dy){
-      const path=exitPath(id,dx,dy);
-      if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
+    // Destruction is not a gate traversal. Only ordinary pieces are eligible;
+    // future mechanic-bearing pieces require an explicit policy decision.
+    function canDestroy(id){
+      const p=pieces.get(id);
+      return !!p&&Object.keys(p).every(k=>['id','shape','color','variant','column','row'].includes(k));
+    }
+    function remove(id){
       const p=pieces.get(id);
       for(const [x,y] of masks.get(id))occupancy.delete(key(p.column+x,p.row+y));
       pieces.delete(id);masks.delete(id);
+    }
+    function destroy(id){
+      if(!canDestroy(id))return {ok:false,reason:'ineligible-target'};
+      remove(id);
+      return {ok:true,destroyed:true,id};
+    }
+    function exit(id,dx,dy){
+      const path=exitPath(id,dx,dy);
+      if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
+      remove(id);
       return {ok:true,exited:true,gateId:path.gateId};
     }
     function move(id,dx,dy) {
@@ -80,7 +94,7 @@ const workshopGeometry = (() => {
       for(const [x,y] of mask) occupancy.set(key(p.column+x,p.row+y),id);
       return result;
     }
-    return Object.freeze({columns,rows,snapshot,at,inspect,move,exitPath,exit});
+    return Object.freeze({columns,rows,snapshot,at,inspect,move,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();
