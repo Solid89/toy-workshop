@@ -1,6 +1,6 @@
 # Toy Workshop
 
-Checkpoint 3 protects the runnable layout from Checkpoint 2. The board and tools are a static layout fixture. The info dialog is interactive.
+Checkpoint 4 adds editable settings to the runnable layout from Checkpoint 2. The board and tools are a static layout fixture. The info dialog is interactive.
 
 ## Build and check
 
@@ -13,6 +13,21 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open http://127.0.0.1:8000/dist/ to see the standalone build. It can also be opened directly as a file. For the browser smoke check, visit http://127.0.0.1:8000/tools/smoke.html and wait for both PASS lines. The test uses a same-origin HTTP server and checks the sample pieces, artwork, viewport fit, info dialog and idle board position at phone and iPad sizes.
 
+## Tune the baseline
+
+Edit a source setting and reload index.html. Run the build again to refresh dist/index.html.
+
+| Change | Source setting | Units or behavior |
+|---|---|---|
+| Recolor yellow pieces, leather, canvas, thread or pegs | settings/theme.css, e.g. --block-yellow or --stitch-color | CSS color |
+| Change board, placard, rim or toolbar size | settings/theme.css, e.g. --timer-width | CSS length or percentage; timer width is relative to layout width |
+| Change the modeled light or depth | settings/theme.css, e.g. --light-angle or --rim-shadow | Degrees or CSS shadows; baked PNG highlights belong to the artwork |
+| Change the starting time shown on the placard | settings/tuning.js, workshopGameplay.startingTimeSeconds | Non-negative whole seconds; 95 displays as 1:35 |
+| Change the info dialog reveal | settings/tuning.js, workshopMotion.dialogRevealMs | Non-negative milliseconds |
+| Choose reduced motion | settings/tuning.js, workshopMotion.preference | system follows the OS; reduced skips optional animation; full uses the configured timing |
+
+Freeze, Hammer, Sand Timer and Restart have separate presentation settings reserved in workshopMotion. The proposed freezePauseSeconds and sandBonusSeconds are gameplay defaults for the later tool checkpoints. A gameplay duration is independent of how long its visual plays. This checkpoint still uses a static board.
+
 ## Restore history
 
 Extract the checkpoint ZIP. In the extracted directory, run:
@@ -20,7 +35,7 @@ Extract the checkpoint ZIP. In the extracted directory, run:
 ```sh
 git clone Toy_Workshop.bundle workshop-restored
 cd workshop-restored
-git switch --detach checkpoint-03
+git switch --detach checkpoint-04
 python3 tools/build.py
 ```
 

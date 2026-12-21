@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#103a40">
+  <meta name="theme-color" content="">
   <title>Toy Workshop</title>
+  <link rel="stylesheet" href="./settings/theme.css">
   <link rel="stylesheet" href="./workshop.css">
+  <script defer src="./settings/tuning.js"></script>
   <script defer src="./workshop.js"></script>
 </head>
 <body>
@@ -14,16 +16,16 @@
       <div class="titleplate"><span>Toy Workshop</span><h1>Level 3</h1></div>
       <button id="about" class="info" aria-label="About this preview">i</button>
     </header>
-    <div class="timer" aria-label="Timer preview, 40 seconds">
+    <div class="timer" role="timer" aria-live="off">
       <img src="./assets/Workshop_Placard_Charcoal_Teal.png" alt="">
-      <b aria-hidden="true">0:40</b>
+      <b aria-hidden="true"></b>
     </div>
     <section class="board" aria-label="Level 3 board layout sample">
       <svg viewBox="0 0 500 500" aria-hidden="true" id="deck">
         <defs>
           <pattern id="pegs" width="100" height="100" patternUnits="userSpaceOnUse">
-            <rect width="100" height="100" fill="#103d42" stroke="#0b3034" stroke-width="2"/>
-            <g fill="#1e5559" stroke="#286165"><circle cx="25" cy="25" r="10"/><circle cx="75" cy="25" r="10"/><circle cx="25" cy="75" r="10"/><circle cx="75" cy="75" r="10"/></g>
+            <rect width="100" height="100" fill="var(--deck)" stroke="var(--deck-seam)" stroke-width="2"/>
+            <g fill="var(--peg)" stroke="var(--peg-edge)"><circle cx="25" cy="25" r="10"/><circle cx="75" cy="25" r="10"/><circle cx="25" cy="75" r="10"/><circle cx="75" cy="75" r="10"/></g>
           </pattern>
         </defs>
         <rect width="500" height="500" fill="url(#pegs)"/>

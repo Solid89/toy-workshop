@@ -1,0 +1,63 @@
+/* Edit the values here, then rebuild. CSS lengths carry their own units. */
+:root {
+  --ink: #fff1cf;
+  --accent: #ffd47b;
+  --focus-ring: #ffce78;
+
+  /* Canvas threads, leather and satin plastic */
+  --canvas-base: #103a40;
+  --canvas-lit: #24565b;
+  --canvas-shade: #0b2f34;
+  --yarn-horizontal: #132e331c;
+  --yarn-vertical: #72a0a00c;
+  --leather-lit: #2f666a;
+  --leather-shade: #133d42;
+  --stitch-color: #c8b794;
+  --stitch-width: 1px;
+  --deck: #103d42;
+  --deck-seam: #0b3034;
+  --peg: #1e5559;
+  --peg-edge: #286165;
+  --block-yellow: #eeba38;
+  --block-light-yellow: #efbf43;
+  --block-orange: #df8736;
+  --block-red: #d8515e;
+
+  /* Screen-space light and depth; board drawing uses a 500-unit viewBox. */
+  --light-angle: 145deg;
+  --canvas-light-origin: 35% 20%;
+  --rim-highlight: inset 1px 2px 1px #69908c;
+  --rim-shadow: 0 5px 8px #06212582;
+  --tool-highlight: inset 1px 2px 1px #6a8d89;
+  --tool-shadow: 0 3px 5px #052125a0;
+  --stud-shadow-color: #000;
+  --stud-shadow-opacity: 0.19;
+  --stud-edge-color: #fff;
+  --stud-edge-opacity: 0.25;
+
+  /* Responsive layout */
+  --screen-max-width: 600px;
+  --screen-height-limit: 67svh;
+  --section-gap: clamp(12px, 2.2svh, 28px);
+  --timer-width: 65%;
+  --rim-width: 5.5%;
+  --rim-radius: 7%;
+  --stitch-inset: 2.4%;
+  --toolbar-width: 90%;
+  --tool-gap: 3.5%;
+
+  /* Hardware and controls */
+  --plaque: #0b3237;
+  --plaque-edge: #426769;
+  --plaque-shadow: #031d22;
+  --info-face: #18464c;
+  --info-edge: #608084;
+  --deck-outline: #0d3338;
+  --tool-lit: #24565b;
+  --tool-shade: #10363c;
+  --dialog-face: #123d42;
+  --dialog-edge: #648083;
+  --dialog-button: #ffcf7c;
+  --dialog-button-ink: #283534;
+  --dialog-backdrop: #041b20bd;
+}

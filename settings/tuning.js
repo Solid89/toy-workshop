@@ -1,0 +1,23 @@
+// Motion values are presentation time in milliseconds.
+// Preference may be "system", "reduced" or "full".
+const workshopMotion = {
+  preference: 'system',
+  dialogRevealMs: 120,
+  freezeFrostInMs: 350,
+  hammerSwingMs: 420,
+  sandTransferMs: 600,
+  restartRewindMs: 550,
+};
+
+// Gameplay values use whole seconds. Tool values are starting design defaults.
+const workshopGameplay = {
+  startingTimeSeconds: 40,
+  freezePauseSeconds: 5,
+  sandBonusSeconds: 10,
+};
+
+function motionDurationMs(durationMs) {
+  const reduce = workshopMotion.preference === 'reduced' ||
+    (workshopMotion.preference === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return reduce ? 0 : durationMs;
+}

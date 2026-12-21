@@ -8,22 +8,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def game_html():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "workshop.css").read_text(encoding="utf-8")
-    script = (ROOT / "workshop.js").read_text(encoding="utf-8")
-    stylesheet = '<link rel="stylesheet" href="./workshop.css">'
-    script_tag = '<script defer src="./workshop.js"></script>'
-    for marker in (stylesheet, script_tag, "</body>"):
-        if html.count(marker) != 1:
-            raise ValueError(f"Expected exactly one {marker} in index.html")
-    html = html.replace(stylesheet, "<style>" + css + "</style>")
-    html = html.replace(script_tag, "")
-    html = html.replace("</body>", "<script>" + script + "</script>\n</body>")
+
+    def embed_css(match):
+        return "<style>" + (ROOT / match[1]).read_text(encoding="utf-8") + "</style>"
+
+    scripts = []
+    def collect_deferred_script(match):
+        scripts.append((ROOT / match[1]).read_text(encoding="utf-8"))
+        return ""
 
     def embed_png(match):
         data = (ROOT / "assets" / match[1]).read_bytes()
         return 'src="data:image/png;base64,' + base64.b64encode(data).decode("ascii") + '"'
 
-    return re.sub(r'src="\./assets/([\w.-]+\.png)"', embed_png, html)
+    html = re.sub(r'<link rel="stylesheet" href="\./([\w./-]+\.css)">', embed_css, html)
+    html = re.sub(r'<script defer src="\./([\w./-]+\.js)"></script>', collect_deferred_script, html)
+    html = re.sub(r'src="\./assets/([\w.-]+\.png)"', embed_png, html)
+    if not scripts or html.count("</body>") != 1 or re.search(r'(src|href)="\./', html):
+        raise ValueError("Standalone build contains a missing entry point or an unresolved local reference")
+    inline_scripts = "\n".join("<script>" + script + "</script>" for script in scripts)
+    return html.replace("</body>", inline_scripts + "\n</body>")
 
 
 if __name__ == "__main__":
