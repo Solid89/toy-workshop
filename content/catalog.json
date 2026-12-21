@@ -2,31 +2,142 @@
   "schemaVersion": 1,
   "previewLevelId": "workshop-003",
   "worlds": [
-    {"id": "toy-workshop", "name": "Toy Workshop", "placardArt": "charcoal-placard"}
+    {
+      "id": "toy-workshop",
+      "name": "Toy Workshop",
+      "placardArt": "charcoal-placard"
+    }
   ],
   "shapes": [
-    {"id": "single", "rows": ["X"]},
-    {"id": "bar-horizontal-2", "rows": ["XX"]},
-    {"id": "bar-vertical-2", "rows": ["X", "X"]},
-    {"id": "elbow-left", "rows": ["X.", "XX"]},
-    {"id": "elbow-right", "rows": [".X", "XX"]}
+    {
+      "id": "single",
+      "rows": [
+        "X"
+      ]
+    },
+    {
+      "id": "bar-horizontal-2",
+      "rows": [
+        "XX"
+      ]
+    },
+    {
+      "id": "bar-vertical-2",
+      "rows": [
+        "X",
+        "X"
+      ]
+    },
+    {
+      "id": "elbow-left",
+      "rows": [
+        "X.",
+        "XX"
+      ]
+    },
+    {
+      "id": "elbow-right",
+      "rows": [
+        ".X",
+        "XX"
+      ]
+    }
   ],
   "colors": [
-    {"id": "yellow", "paint": "--block-yellow", "variants": {"light": "--block-light-yellow"}},
-    {"id": "orange", "paint": "--block-orange"},
-    {"id": "red", "paint": "--block-red"}
+    {
+      "id": "yellow",
+      "paint": "--block-yellow",
+      "variants": {
+        "light": "--block-light-yellow"
+      }
+    },
+    {
+      "id": "orange",
+      "paint": "--block-orange"
+    },
+    {
+      "id": "red",
+      "paint": "--block-red"
+    }
   ],
   "tools": [
-    {"id": "freeze", "label": "Freeze timer", "art": "freeze-icon"},
-    {"id": "hammer", "label": "Hammer", "art": "hammer-icon"},
-    {"id": "sand", "label": "Add time", "art": "sand-icon"},
-    {"id": "restart", "label": "Restart", "art": "restart-icon"}
+    {
+      "id": "freeze",
+      "label": "Freeze timer",
+      "art": "freeze-icon"
+    },
+    {
+      "id": "hammer",
+      "label": "Hammer",
+      "art": "hammer-icon"
+    },
+    {
+      "id": "sand",
+      "label": "Add time",
+      "art": "sand-icon"
+    },
+    {
+      "id": "restart",
+      "label": "Restart",
+      "art": "restart-icon"
+    }
   ],
   "artwork": [
-    {"id": "charcoal-placard", "file": "Workshop_Placard_Charcoal_Teal.png"},
-    {"id": "freeze-icon", "file": "Freeze_Timer.png"},
-    {"id": "hammer-icon", "file": "Hammer.png"},
-    {"id": "sand-icon", "file": "Sand_Timer.png"},
-    {"id": "restart-icon", "file": "Restart.png"}
+    {
+      "id": "charcoal-placard",
+      "file": "Workshop_Placard_Charcoal_Teal.png"
+    },
+    {
+      "id": "freeze-icon",
+      "file": "Freeze_Timer.png"
+    },
+    {
+      "id": "hammer-icon",
+      "file": "Hammer.png"
+    },
+    {
+      "id": "sand-icon",
+      "file": "Sand_Timer.png"
+    },
+    {
+      "id": "restart-icon",
+      "file": "Restart.png"
+    },
+    {
+      "id": "robot-body",
+      "file": "Robot_Body.png"
+    },
+    {
+      "id": "robot-eye-left",
+      "file": "Robot_Eye_Left.png"
+    },
+    {
+      "id": "robot-eye-right",
+      "file": "Robot_Eye_Right.png"
+    },
+    {
+      "id": "robot-brow-left",
+      "file": "Robot_Brow_Left.png"
+    },
+    {
+      "id": "robot-brow-right",
+      "file": "Robot_Brow_Right.png"
+    },
+    {
+      "id": "robot-grip-top",
+      "file": "Robot_Grip_Top.png"
+    },
+    {
+      "id": "robot-grip-side",
+      "file": "Robot_Grip_Side.png"
+    },
+    {
+      "id": "robot-finger-left",
+      "file": "Robot_Finger_Left.png"
+    },
+    {
+      "id": "robot-finger-right",
+      "file": "Robot_Finger_Right.png"
+    }
   ]
 }

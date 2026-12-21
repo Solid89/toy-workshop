@@ -1,0 +1,2 @@
+Robot_Reference_Approved.png: the previously approved full-screen Clockwork Atelier mockup, used as the dimensional character reference.
+Robot_Sprite_Atlas.png: newly generated transparent layered character atlas based on that mockup; the exact atlas source is retained for future artwork revisions. Runtime PNGs in assets/ are non-resampled sprite crops, with a polygon alpha mask to isolate the body from neighboring sprites. The new atlas and pose are subject to user visual approval; existing approved PNGs were not altered.

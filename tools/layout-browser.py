@@ -34,7 +34,7 @@ try:
                   for(const id of ['gate-ramps','pieces','gate-lips'])document.getElementById(id).style.display='none';
                   const rect=s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height}};
                   const matrix=svg.getScreenCTM();
-                  return {head:rect('header'),title:rect('.titleplate'),info:rect('.info'),timer:rect('.timer'),board:rect('.board'),
+                  return {head:rect('header'),title:rect('.titleplate'),info:rect('.info'),timer:rect('.timer-scene'),board:rect('.board'),
                     deck:rect('#deck'),tools:rect('.tools'),restart:rect('#restart'),scrollWidth:document.documentElement.scrollWidth,
                     scrollHeight:document.documentElement.scrollHeight,scaleX:matrix.a,scaleY:matrix.d}
                 }""",[cols,rows])

@@ -19,6 +19,8 @@
   <script defer src="./gates.js"></script>
   <script defer src="./settings/timer.js"></script>
   <script defer src="./timer.js"></script>
+  <script defer src="./settings/robot.js"></script>
+  <script defer src="./robot.js"></script>
   <script defer src="./workshop.js"></script>
   <script defer src="./stitches.js"></script>
 </head>
@@ -28,6 +30,8 @@
       <div class="titleplate"><span></span><h1></h1><div id="moves">Moves 0</div></div>
       <button id="about" class="info" aria-label="About this preview">i</button>
     </header>
+    <div class="timer-scene">
+      <svg id="robot-back" aria-hidden="true" focusable="false"></svg>
     <div class="timer" role="timer" aria-live="off">
       <img id="placard" width="1897" height="829" alt="">
       <svg id="timer-overlay" viewBox="0 0 1897 829" aria-hidden="true" focusable="false">
@@ -40,6 +44,8 @@
         <g id="timer-digits"></g>
       </svg>
       <div id="round-status" role="status"></div>
+    </div>
+      <svg id="robot-front" aria-hidden="true" focusable="false"></svg>
     </div>
     <div class="board-slot">
     <section class="board">

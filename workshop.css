@@ -18,7 +18,11 @@ h1 { font-size: clamp(1.15rem,3svh,1.65rem); margin: 1px 0 0; line-height: 1.15;
 button { font: inherit; cursor: pointer; color: inherit; }
 .info { grid-column:3; width: var(--header-control-size); height: var(--header-control-size); border-radius: 50%; background: var(--info-face); border: 1px solid var(--info-edge); font-family: Georgia, serif; font-weight: bold; }
 button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
-.timer { width: min(var(--timer-width), var(--timer-height-budget)); position: relative; display: grid; place-items: center; }
+.timer-scene { position:relative; isolation:isolate; width:min(100%,calc(var(--timer-width)*var(--robot-scene-factor,1.253)),calc(var(--timer-height-budget)*var(--robot-scene-factor,1.253))); aspect-ratio:var(--robot-scene-ratio,2377/1259); flex:none; }
+.timer { width:var(--robot-housing-width,79.8%); left:var(--robot-housing-left,10.1%); bottom:0; position:absolute; z-index:1; display:grid; place-items:center; }
+#robot-back,#robot-front { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; overflow:hidden; }
+#robot-back { z-index:0; }
+#robot-front { z-index:2; }
 .timer img { width: 100%; height: auto; display: block; }
 #timer-overlay { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; overflow:hidden; }
 .board-slot { width:100%; padding:var(--gate-clearance-block) var(--gate-clearance-inline); display:grid; place-items:center; min-width:0; }
@@ -70,11 +74,11 @@ dialog::backdrop { background:var(--dialog-backdrop); }
   .workshop { height:auto; grid-template-rows:auto; }
   .board-slot { container-type:normal; }
   .board { --board-size:100%; width:100%; height:auto; padding:calc(100% * var(--rim-fraction)); }
-  .timer { width:min(var(--timer-width), 260px); }
+  .timer-scene { width:min(100%,calc(var(--timer-width)*var(--robot-scene-factor,1.253)),calc(260px * var(--robot-scene-factor,1.253))); }
   .tools { width:min(var(--toolbar-width), 340px); }
 }
 /* Older browsers without small viewport units still get a scrollable layout. */
 @supports not (height: 100svh) {
-  .timer { width:var(--timer-width); }
+  .timer-scene { width:min(100%,calc(var(--timer-width)*var(--robot-scene-factor,1.253))); }
   .tools { width:var(--toolbar-width); }
 }

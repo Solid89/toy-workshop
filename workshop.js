@@ -16,6 +16,7 @@ function setArtwork(image, id) {
   image.src = workshopArtwork[data.artwork[id].file];
 }
 setArtwork(document.querySelector('#placard'), world.placardArt);
+const robotView=workshopRobotRenderer.mount({scene:document.querySelector('.timer-scene'),back:document.getElementById('robot-back'),front:document.getElementById('robot-front'),style:workshopRobotStyle,artwork:id=>workshopArtwork[data.artwork[id].file],add:addShape});
 for (const tool of Object.values(data.tools)) {
   const image = document.createElement('img');
   image.alt = tool.label;
@@ -165,7 +166,7 @@ function restartRound(){
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
-  session.restart();roundSaved=null;refreshPracticeStatus();
+  session.restart();robotView.reset();roundSaved=null;refreshPracticeStatus();
   if(document.hidden)session.suspend();
   renderPieces();renderSession();
 }

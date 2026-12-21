@@ -33,7 +33,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -174,4 +174,14 @@ test('timer controller: victory freezes the display and restart restores its ini
  a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'0:18');
  a.equal(b.get('#timer-lenses').children.filter(n=>n.attrs['data-lit']==='true').length,3);
  b.get('#restart').emit('click');a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'0:40');
+});
+
+test('robot controller: posing never affects session, digits, pieces or saves; restart resets pose',()=>{
+ const store=storage(),b=boot(store,'dist/offline/index.html'),back=b.get('#robot-back').children[0],front=b.get('#robot-front').children[0];
+ const before=b.read('JSON.stringify(session.snapshot())'),pieces=b.read('JSON.stringify(boardEngine.snapshot())'),scene=b.get('.timer-scene').style['--robot-scene-ratio'],neutral=back.attrs.transform;
+ b.read("robotView.setPose({body:{x:-15,y:45},eyeLeft:{scaleY:.35},topGrip:{angle:8},fingerRight:{opacity:1}})");
+ a.equal(b.read('JSON.stringify(session.snapshot())'),before);a.equal(b.read('JSON.stringify(boardEngine.snapshot())'),pieces);a.equal(store.getItem('toy-workshop.save'),null);a.equal(front.attrs.transform,back.attrs.transform);a.equal(b.get('.timer-scene').style['--robot-scene-ratio'],scene);
+ a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'0:40');
+ win(b);a.equal(b.read('session.snapshot().state'),'won');
+ b.get('#restart').emit('click');a.equal(back.attrs.transform,neutral);a.equal(front.attrs.transform,neutral);a.equal(b.read('session.snapshot().state'),'ready');
 });
