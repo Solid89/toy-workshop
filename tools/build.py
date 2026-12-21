@@ -13,7 +13,15 @@ def game_html(content):
     html = (ROOT / "index.html").read_text(encoding="utf-8")
 
     def embed_css(match):
-        return "<style>" + (ROOT / match[1]).read_text(encoding="utf-8") + "</style>"
+        source = ROOT / match[1]
+        css = source.read_text(encoding="utf-8")
+        def embed_asset(asset):
+            path = (source.parent / asset[1]).resolve()
+            if path.parent != ROOT / "assets" or path.suffix != ".png":
+                raise ValueError("Unsupported stylesheet asset: " + asset[1])
+            return 'url("data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode("ascii") + '")'
+        css = re.sub(r'url\("([.\w/-]+\.png)"\)', embed_asset, css)
+        return "<style>" + css + "</style>"
 
     scripts = []
     def collect_deferred_script(match):

@@ -5,15 +5,21 @@
   --focus-ring: #ffce78;
 
   /* Canvas threads, leather and satin plastic */
-  --canvas-base: #103a40;
-  --canvas-lit: #24565b;
-  --canvas-shade: #0b2f34;
-  --yarn-horizontal: #132e331c;
-  --yarn-vertical: #72a0a00c;
-  --leather-lit: #2f666a;
-  --leather-shade: #133d42;
-  --stitch-color: #c8b794;
-  --stitch-width: 1px;
+  --canvas-base: #103238;
+  --canvas-lit: #1a4247;
+  --canvas-shade: #071e23;
+  --canvas-weave-size: 128px;
+  --leather-lit: #33767a;
+  --leather-mid: #175457;
+  --leather-shade: #0b3035;
+  --leather-grain-size: 128px;
+  --stitch-color: #e0cba7;
+  --stitch-highlight: #fff0d6;
+  --stitch-shadow: #062023;
+  --stitch-width: 1.65px;
+  --stitch-length: 5.5px;
+  --stitch-gap: 2.8px;
+  --stitch-inset-fraction: 0.47;
   --deck: #103d42;
   --deck-seam: #0b3034;
   --peg: #1e5559;
@@ -26,8 +32,10 @@
   /* Screen-space light and depth; board drawing uses a 500-unit viewBox. */
   --light-angle: 145deg;
   --canvas-light-origin: 35% 20%;
-  --rim-highlight: inset 1px 2px 1px #69908c;
-  --rim-shadow: 0 5px 8px #06212582;
+  --rim-highlight: inset 0 1.5px 1px #80b2ad, inset 2px 3px 5px #59999870, inset -2px -3px 4px #041e258c;
+  --rim-shadow: 0 4px 0 #072b30, 0 7px 0 #061f25, 0 10px 13px #031418b0;
+  --rim-inner-dark: #03181bd9;
+  --rim-inner-light: #619c9c99;
   --tool-highlight: inset 1px 2px 1px #6a8d89;
   --tool-shadow: 0 3px 5px #052125a0;
   --stud-shadow-color: #000;
@@ -51,7 +59,6 @@
   --timer-width: 65%;
   --rim-fraction: 0.055; /* Uniform rim as a fraction of outer board width. */
   --rim-radius: 7%;
-  --stitch-inset: 2.4%;
   --toolbar-width: 90%;
   --tool-gap: 3.5%;
 

@@ -7,7 +7,7 @@ body {
   --safe-left: max(var(--safe-gutter), env(safe-area-inset-left, 0px));
   margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: repeating-linear-gradient(0deg, transparent 0 3px, var(--yarn-horizontal) 3px 4px), repeating-linear-gradient(90deg, transparent 0 2px, var(--yarn-vertical) 2px 3px), radial-gradient(ellipse at var(--canvas-light-origin), var(--canvas-lit), var(--canvas-shade) 80%); }
+  background: var(--canvas-base); }
 /* Natural-flow fallback, enhanced by stable small-viewport sizing below.
    The center board has its own size budget, so timer changes cannot move it. */
 .workshop { width: min(100%, var(--screen-max-width)); display: grid; justify-items: center; gap: 12px; gap: var(--section-gap); min-width: 0; }
@@ -25,8 +25,7 @@ button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px
 .board {
   /* CSS ratio uses the actual rows/columns and an equal rim on all sides. */
   --board-height-factor: calc(2 * var(--rim-fraction) + (1 - 2 * var(--rim-fraction)) * var(--board-row-ratio, 1));
-  position: relative; width:100%; aspect-ratio: calc(1 / var(--board-height-factor)); border-radius: var(--rim-radius); padding: calc(100% * var(--rim-fraction)); background: linear-gradient(var(--light-angle),var(--leather-lit),var(--leather-shade) 65%); box-shadow: var(--rim-highlight), var(--rim-shadow); }
-.board::before { content:''; position:absolute; inset: var(--stitch-inset); border: var(--stitch-width) dashed var(--stitch-color); border-radius: 5.5%; pointer-events:none; }
+  position: relative; width:100%; aspect-ratio: calc(1 / var(--board-height-factor)); border-radius: var(--rim-radius); padding: calc(100% * var(--rim-fraction)); background: var(--leather-shade); }
 #deck { width: 100%; height: 100%; display:block; border-radius: 3%; box-shadow: 0 0 0 2px var(--deck-outline); }
 .tools { width: min(var(--toolbar-width), var(--toolbar-height-budget)); margin-top: var(--badge-clearance); display:grid; grid-template-columns: repeat(4,1fr); gap: var(--tool-gap); }
 .tools img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 20%; padding: 10%; background: linear-gradient(var(--light-angle),var(--tool-lit),var(--tool-shade)); box-shadow: var(--tool-highlight), var(--tool-shadow); }
