@@ -25,3 +25,11 @@ body {
 #deck {
   box-shadow:0 0 0 1px var(--deck-outline),0 -2px 5px var(--rim-inner-dark),0 1px 2px var(--rim-inner-light);
 }
+
+/* The buttons use the same leather relief and upper-left light as the rim. */
+.tool-button {
+  background-image:url("../assets/Leather_Grain.png"),linear-gradient(var(--light-angle),var(--tool-lit),var(--tool-shade) 82%);
+  background-size:var(--leather-grain-size) var(--leather-grain-size),100% 100%;
+  background-repeat:repeat,no-repeat;
+  background-blend-mode:soft-light,normal;
+}

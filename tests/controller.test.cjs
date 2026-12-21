@@ -22,8 +22,8 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   doc.hidden=false;
   // restart is created by controller; register on append.
   const tools=get('.tools');tools.append=function(n){Node.prototype.append.call(this,n);if(n.id)nodes.set('#'+n.id,n);};
-  let clock=0,runInterval;
-  const c=vm.createContext({localStorage,document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
+  let clock=0,runInterval;const windowEvents={};
+  const c=vm.createContext({localStorage,addEventListener:(name,fn)=>{windowEvents[name]=fn;},document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
   const frames=new Map();let nextFrame=0;
   if(options.animated){
     c.requestAnimationFrame=fn=>{frames.set(++nextFrame,fn);return nextFrame;};
@@ -33,11 +33,11 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
-  return {get,doc,deck,read,gesture,event,advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
+  return {get,doc,deck,read,gesture,event,emitWindow:(name,e)=>windowEvents[name]?.(e),advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
 }
 test('controller: real drag engine wins sample, updates moves, restart restores all pieces',()=>{
   const b=boot();b.advance(90000);a.equal(b.read('session.snapshot().state'),'ready');
@@ -184,4 +184,22 @@ test('robot controller: posing never affects session, digits, pieces or saves; r
  a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'0:40');
  win(b);a.equal(b.read('session.snapshot().state'),'won');
  b.get('#restart').emit('click');a.equal(back.attrs.transform,neutral);a.equal(front.attrs.transform,neutral);a.equal(b.read('session.snapshot().state'),'ready');
+});
+
+test('toolbar controller: fresh inventory is zero; existing saved stock survives disabled tool taps, win and restart',()=>{
+ const empty=boot();a.deepEqual(['freeze','hammer','sand'].map(k=>empty.get('#'+k).children[1].textContent),['0','0','0']);
+ const store=storage(),save=require('../saves.js').defaults();save.inventory={freeze:6,hammer:8,sand:3};store.setItem('toy-workshop.save',JSON.stringify(save));
+ const b=boot(store,'dist/offline/index.html'),counts=()=>['freeze','hammer','sand'].map(k=>b.get('#'+k).children[1].textContent);
+ const before=b.read('JSON.stringify(session.snapshot())'),persisted=store.getItem('toy-workshop.save');
+ a.deepEqual(counts(),['6','8','3']);
+ for(const id of ['freeze','hammer','sand']){a.equal(b.get('#'+id).disabled,true);b.get('#'+id).emit('click');}
+ a.equal(b.read('JSON.stringify(session.snapshot())'),before);a.equal(store.getItem('toy-workshop.save'),persisted);
+ win(b);a.deepEqual(counts(),['6','8','3']);a.deepEqual(JSON.parse(store.getItem('toy-workshop.save')).inventory,save.inventory);
+ b.get('#restart').emit('click');a.deepEqual(counts(),['6','8','3']);
+ const next=JSON.parse(store.getItem('toy-workshop.save'));next.inventory.sand=12;next.revision++;store.setItem('toy-workshop.save',JSON.stringify(next));b.emitWindow('storage',{key:'toy-workshop.save'});a.deepEqual(counts(),['6','8','12']);
+});
+test('toolbar controller: invalid save shows unknown inventory, never writes or resets it',()=>{
+ const store=storage();store.setItem('toy-workshop.save','{"version":2}');const b=boot(store);
+ for(const id of ['freeze','hammer','sand']){a.equal(b.get('#'+id).children[1].textContent,'—');a.match(b.get('#'+id).children[2].textContent,/Inventory unavailable/);}
+ b.get('#restart').emit('click');a.equal(store.getItem('toy-workshop.save'),'{"version":2}');
 });

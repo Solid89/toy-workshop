@@ -38,8 +38,8 @@
   --rim-shadow: 0 4px 0 #072b30, 0 7px 0 #061f25, 0 10px 13px #031418b0;
   --rim-inner-dark: #03181bd9;
   --rim-inner-light: #619c9c99;
-  --tool-highlight: inset 1px 2px 1px #6a8d89;
-  --tool-shadow: 0 3px 5px #052125a0;
+  --tool-highlight: inset 0 1.5px 1px #80b2ad, inset 2px 3px 5px #59999850, inset -2px -3px 4px #041e258c;
+  --tool-shadow: 0 3px 0 #072b30, 0 5px 0 #061f25, 0 8px 10px #031418b0;
   --stud-shadow-color: #000;
   --stud-shadow-opacity: 0.48;
   --plastic-contact-color: #03171a;
@@ -71,6 +71,14 @@
   --rim-radius: 7%;
   --toolbar-width: 90%;
   --tool-gap: 3.5%;
+  --toolbar-min-width: 220px;
+  --tool-target-min: 44px;
+  --tool-radius: 20%;
+  --tool-icon-padding: 10%;
+  --badge-overhang: 6px;
+  --badge-diameter: clamp(24px, 4.8vw, 34px);
+  --badge-font: clamp(13px, 2.7vw, 20px);
+  --badge-compact-font: clamp(10px, 2.1vw, 15px);
 
   /* Hardware and controls */
   --plaque: #0b3237;
@@ -100,6 +108,13 @@
   --timer-lens-reflection: .36;
   --tool-lit: #24565b;
   --tool-shade: #10363c;
+  --tool-pressed-shadow: inset 0 2px 4px #071c20, 0 1px 0 #071c20;
+  --badge-light: #fff2b1;
+  --badge-mid: #ffd15a;
+  --badge-shade: #b87a20;
+  --badge-edge: #c88b30;
+  --badge-ink: #26301e;
+  --badge-shadow: inset 0 1px 1px #fff7c7, inset 0 -2px 2px #96541455, 0 2px 0 #84501c, 0 4px 5px #04171ab0;
   --dialog-face: #123d42;
   --dialog-edge: #648083;
   --dialog-button: #ffcf7c;

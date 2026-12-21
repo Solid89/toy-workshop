@@ -17,14 +17,7 @@ function setArtwork(image, id) {
 }
 setArtwork(document.querySelector('#placard'), world.placardArt);
 const robotView=workshopRobotRenderer.mount({scene:document.querySelector('.timer-scene'),back:document.getElementById('robot-back'),front:document.getElementById('robot-front'),style:workshopRobotStyle,artwork:id=>workshopArtwork[data.artwork[id].file],add:addShape});
-for (const tool of Object.values(data.tools)) {
-  const image = document.createElement('img');
-  image.alt = tool.label;
-  setArtwork(image, tool.art);
-  if(tool.id==='restart'){
-    const button=document.createElement('button');button.id='restart';button.type='button';button.setAttribute('aria-label',tool.label);image.alt='';button.append(image);document.querySelector('.tools').append(button);
-  }else document.querySelector('.tools').append(image);
-}
+const toolbarView=workshopToolbar.mount({root:document.querySelector('.tools'),tools:data.tools,artwork:id=>workshopArtwork[data.artwork[id].file],create:tag=>document.createElement(tag)});
 
 const width = level.columns * 100;
 const height = level.rows * 100;
@@ -72,11 +65,19 @@ let roundSaved=null;
 function refreshPracticeStatus(){
   try {
     const loaded=workshopSaves.open(globalThis.localStorage).load();
+    toolbarView.setInventory(loaded.state.inventory);
     const best=loaded.state.practiceBestMoves[level.id];
     saveStatus.textContent=(typeof best==='number'?`Saved practice best: ${best} moves.`:'No saved practice completion yet.')+
       (loaded.recovered?' An earlier backup was recovered.':'');
-  }catch(_){saveStatus.textContent='Local progress unavailable. Your existing save has not been reset.';}
+  }catch(_){toolbarView.setInventory(null);saveStatus.textContent='Local progress unavailable. Your existing save has not been reset.';}
 }
+function refreshToolInventory(){
+  try{toolbarView.setInventory(workshopSaves.open(globalThis.localStorage).load().state.inventory);}
+  catch(_){toolbarView.setInventory(null);}
+}
+globalThis.addEventListener?.('storage',e=>{
+  if(e.key===null||e.key==='toy-workshop.save'||e.key==='toy-workshop.save.backup')refreshToolInventory();
+});
 function savePracticeWin(round){
   try{
     workshopSaves.recordPracticeWin(workshopSaves.open(globalThis.localStorage),level.id,round);
@@ -173,7 +174,7 @@ function restartRound(){
 document.getElementById('restart').addEventListener('click',restartRound);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){cancelDrag();finishDepartures();session.suspend();}
-  else session.resume();
+  else {session.resume();refreshToolInventory();}
   renderSession();
 });
 setInterval(()=>{
