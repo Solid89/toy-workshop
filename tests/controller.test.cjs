@@ -3,12 +3,12 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 function storage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};}
 function boot(localStorage=storage(), builtFile=null, options={}){
   class Node {
-    constructor(){this.children=[];this.attrs={};this.dataset={};this.style={setProperty(k,v){this[k]=v;}};this.events={};this.textContent='';this.captured=null;}
+    constructor(){this.children=[];this.attrs={};this.writes={};this.dataset={};this.style={setProperty(k,v){this[k]=v;}};this.events={};this.textContent='';this.captured=null;}
     append(n){this.children.push(n);n.parent=this;}
     before(){}
     replaceChildren(){this.children=[];}
     remove(){this.parent.children=this.parent.children.filter(n=>n!==this);}
-    setAttribute(k,v){this.attrs[k]=String(v);}
+    setAttribute(k,v){this.writes[k]=(this.writes[k]||0)+1;this.attrs[k]=String(v);}
     querySelector(){return this.digit??=new Node();}
     addEventListener(k,f){this.events[k]=f;}
     emit(k,e={}){this.events[k]?.(e);}
@@ -37,7 +37,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
-  return {get,doc,deck,read,gesture,event,emitWindow:(name,e)=>windowEvents[name]?.(e),advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
+  return {get,doc,deck,read,gesture,event,frameCount:()=>frames.size,emitWindow:(name,e)=>windowEvents[name]?.(e),advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
 }
 test('controller: real drag engine wins sample, updates moves, restart restores all pieces',()=>{
   const b=boot();b.advance(90000);a.equal(b.read('session.snapshot().state'),'ready');
@@ -202,4 +202,46 @@ test('toolbar controller: invalid save shows unknown inventory, never writes or 
  const store=storage();store.setItem('toy-workshop.save','{"version":2}');const b=boot(store);
  for(const id of ['freeze','hammer','sand']){a.equal(b.get('#'+id).children[1].textContent,'—');a.match(b.get('#'+id).children[2].textContent,/Inventory unavailable/);}
  b.get('#restart').emit('click');a.equal(store.getItem('toy-workshop.save'),'{"version":2}');
+});
+
+test('review: idle and countdown do not write piece transforms or queue frames',()=>{
+ const b=boot(storage(),null,{animated:true}),w=b.get('#pieces').children[0],g=w.children[0];
+ b.advance(1000);a.equal(b.frameCount(),0);a.equal(g.writes.transform,undefined);
+ b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointercancel',b.event(2.5,1.5));
+ const n=g.writes.transform,clip=w.writes['clip-path'],labels=b.get('.timer').writes['aria-label'];
+ b.advance(2000);a.equal(b.frameCount(),0);a.equal(g.writes.transform,n);a.equal(w.writes['clip-path'],clip);
+ a.equal(b.get('.timer').writes['aria-label'],labels+1);
+});
+test('review: 100 samples coalesce into one paint and repeated collision clamp does not repaint',()=>{
+ const b=boot(storage(),null,{animated:true}),w=b.get('#pieces').children.find(n=>n.dataset.piece==='yellow-left'),g=w.children[0];
+ b.deck.emit('pointerdown',b.event(2.5,1.5));
+ for(let i=1;i<=100;i++)b.deck.emit('pointermove',b.event(2.5-i/100,1.5));
+ a.equal(b.frameCount(),1);a.equal(g.writes.transform,undefined);
+ b.advance(16);a.equal(g.writes.transform,1);a.equal(g.attrs.transform,'translate(-100 0)');
+ for(let i=0;i<100;i++)b.deck.emit('pointermove',b.event(3.5,1.5));
+ b.advance(16);a.equal(g.attrs.transform,'translate(0 0)');const n=g.writes.transform,clip=w.writes['clip-path'];
+ for(let i=0;i<100;i++)b.deck.emit('pointermove',b.event(3.5,1.5));
+ b.advance(16);a.equal(g.writes.transform,n);a.equal(w.writes['clip-path'],clip);a.equal(b.frameCount(),0);
+ b.deck.emit('pointercancel',b.event(3.5,1.5));
+});
+test('review: axis samples are processed before paint and release uses latest actual coordinate',()=>{
+ const b=boot(storage(),null,{animated:true}),g=b.get('#pieces').children[0].children[0];
+ b.deck.emit('pointerdown',b.event(2.5,1.5));
+ b.deck.emit('pointermove',b.event(2,1.5));b.deck.emit('pointermove',b.event(1.5,4.5));
+ b.advance(16);a.equal(g.attrs.transform,'translate(-100 0)');
+ b.deck.emit('pointermove',b.event(1.5,1.5));a.equal(b.frameCount(),1);
+ b.deck.emit('pointerup',b.event(-1.5,1.5));a.equal(b.read('boardEngine.snapshot().length'),4);
+ a.equal(b.read('departures.size'),1);a.equal(b.frameCount(),1);b.advance(250);a.equal(b.frameCount(),0);
+});
+test('review: cancellation, restart, visibility and timeout discard queued drag paint',()=>{
+ for(const action of ['cancel','restart','hidden','timeout']){
+  const b=boot(storage(),null,{animated:true}),g=b.get('#pieces').children[0].children[0];
+  b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointermove',b.event(1.5,1.5));a.equal(b.frameCount(),1);
+  if(action==='cancel')b.deck.emit('pointercancel',b.event(1.5,1.5));
+  if(action==='restart')b.get('#restart').emit('click');
+  if(action==='hidden'){b.doc.hidden=true;b.doc.emit('visibilitychange');}
+  if(action==='timeout')b.advance(41000);
+  a.equal(b.frameCount(),0);b.advance(16);a.equal(g.attrs.transform,'translate(0 0)');
+  a.equal(b.read('boardEngine.snapshot().length'),5);
+ }
 });

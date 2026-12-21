@@ -5,9 +5,9 @@
   --focus-ring: #ffce78;
 
   /* Canvas threads, leather and satin plastic */
-  --canvas-base: #103238;
-  --canvas-lit: #1a4247;
-  --canvas-shade: #071e23;
+  --canvas-base: #0d2c32;
+  --canvas-lit: #163a40;
+  --canvas-shade: #061c22;
   --canvas-weave-size: 128px;
   --leather-lit: #33767a;
   --leather-mid: #175457;
@@ -63,9 +63,9 @@
   --gate-clearance-inline: 6px;
   --gate-clearance-block: 12px;
   --badge-clearance: 12px;
-  --timer-height-budget: 31svh;
-  --toolbar-height-budget: 42svh;
-  --section-gap: clamp(12px, 2.2svh, 28px);
+  --timer-height-budget: 33svh;
+  --toolbar-height-budget: 50svh;
+  --section-gap: clamp(12px, 1.6svh, 22px);
   --timer-width: 65%;
   --rim-fraction: 0.055; /* Uniform rim as a fraction of outer board width. */
   --rim-radius: 7%;

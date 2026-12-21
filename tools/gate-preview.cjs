@@ -5,22 +5,23 @@ const shapes=Object.fromEntries(catalog.shapes.map(s=>[s.id,s.rows.flatMap((row,
 const colors=Object.fromEntries(catalog.colors.map(c=>[c.id,c]));
 const config=vm.runInNewContext(fs.readFileSync('settings/plastic.js','utf8')+'\nworkshopPlastic');
 const vars=Object.fromEntries([...fs.readFileSync('settings/theme.css','utf8').matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
-const defsSource=fs.readFileSync('index.html','utf8').match(/<defs(?:\s[^>]*)?>[\s\S]+?<\/defs>/)[0];
+const defsSource=fs.readFileSync('index.html','utf8').match(/<defs id="deck-defs">[\s\S]+?<\/defs>/)[0];
 const make=(parent,tag,attrs={})=>{const n={tag,attrs,children:[],setAttribute(k,v){this.attrs[k]=v;}};parent?.children.push(n);return n;};
 const serialize=n=>'<'+n.tag+' '+Object.entries(n.attrs).map(([k,v])=>`${k}="${v}"`).join(' ')+'>'+n.children.map(serialize).join('')+'</'+n.tag+'>';
 const defs=make(null,'defs'),ramps=make(null,'g'),lips=make(null,'g'),pieces=make(null,'g');
-const fixture={...level,gates:[...level.gates,{id:'right-demo',side:'right',start:2,span:2,color:'yellow'},{id:'bottom-demo',side:'bottom',start:2,span:1,color:'orange'},{id:'adjacent-demo',side:'bottom',start:3,span:1,color:'red'}]};
-const renderer=gates.mount({level:fixture,colors,rimFraction:.055,defs,ramps,lips,pieces,add:make});
+const actual=process.argv.includes('--actual'),transparent=process.argv.includes('--transparent');
+const fixture=actual?level:{...level,gates:[...level.gates,{id:'right-demo',side:'right',start:2,span:2,color:'yellow'},{id:'bottom-demo',side:'bottom',start:2,span:1,color:'orange'},{id:'adjacent-demo',side:'bottom',start:3,span:1,color:'red'}]};
+const renderer=gates.mount({level:fixture,colors,rimFraction:Number(vars['--rim-fraction']),defs,ramps,lips,pieces,add:make});
 const width=level.columns*100,height=level.rows*100,depth=renderer.depthFor('yellow-left-exit');
-for(const part of level.pieces.filter(p=>p.color!=='red')){
+for(const part of level.pieces.filter(p=>actual||p.color!=='red')){
  const paint=part.variant?colors[part.color].variants[part.variant]:colors[part.color].paint;
  const cells=shapes[part.shape].map(([x,y])=>[x+part.column,y+part.row]);
  // Show yellow elbow halfway through its left gate, as a visual-only fixture.
- const exiting=part.id==='yellow-left',wrapper=make(pieces,'g',{'clip-path':renderer.clipFor(exiting?'yellow-left-exit':null)});
+ const exiting=!actual&&part.id==='yellow-left',wrapper=make(pieces,'g',{'clip-path':renderer.clipFor(exiting?'yellow-left-exit':null)});
  const group=make(wrapper,'g',exiting?{transform:'translate(-242 0)'}:{});
  plastic.draw(group,cells,'var('+paint+')',config,make);
 }
-renderer.sync(level.pieces.filter(p=>p.color!=='red'));
+renderer.sync(level.pieces.filter(p=>actual||p.color!=='red'));
 const outer=width+depth*2,margin=14;
 for(const record of renderer.records.values()){
  if(record.state==='complete'){
@@ -31,7 +32,7 @@ for(const record of renderer.records.values()){
 }
 // Draw the same stitch perimeter + gate masks in a static SVG for visual inspection.
 // The live game uses its existing Canvas painter rather than this export path.
-const outerH=height+depth*2,stitchScale=1.6;
+const outerH=height+depth*2,stitchScale=Number(process.argv.find(a=>a.startsWith('--scale='))?.split('=')[1])||1.6;
 const stitch=stitches.geometry(outer,outerH,depth,outer*.07,outerH*.07,{
  inset:Number(vars['--stitch-inset-fraction']),thickness:parseFloat(vars['--stitch-width'])*stitchScale,
  length:parseFloat(vars['--stitch-length'])*stitchScale,gap:parseFloat(vars['--stitch-gap'])*stitchScale});
@@ -40,5 +41,5 @@ stitches.trace({beginPath(){},moveTo(x,y){d+=`M${x} ${y}`;},lineTo(x,y){d+=`L${x
  ellipse(cx,cy,rx,ry,_,start,end){d+=`A${rx} ${ry} 0 0 1 ${cx+rx*Math.cos(end)} ${cy+ry*Math.sin(end)}`;},closePath(){d+='Z';}},stitch);
 const mask=stitches.gateMasks(outer,outerH,depth,level.columns,level.rows,fixture.gates,stitch.length/2+stitch.thickness);
 const stitchMarkup=`<defs><mask id="fixture-stitch-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="${outer}" height="${outerH}"><rect width="${outer}" height="${outerH}" fill="white"/>${mask.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="black"/>`).join('')}</mask></defs><g transform="translate(${-depth} ${-depth})" mask="url(#fixture-stitch-cut)" fill="none" stroke-linecap="round" stroke-dasharray="${stitch.length} ${stitch.gap}" stroke-dashoffset="${-stitch.gap/2}"><path d="${d}" stroke="var(--stitch-shadow)" stroke-width="${stitch.thickness*1.3}" transform="translate(0 ${stitch.thickness*.28})"/><path d="${d}" stroke="var(--stitch-color)" stroke-width="${stitch.thickness}"/></g>`;
-const prefix=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${outer+2*margin}" height="${height+2*depth+2*margin}" viewBox="${-depth-margin} ${-depth-margin} ${outer+2*margin} ${height+2*depth+2*margin}">${defsSource}${serialize(defs)}<defs><linearGradient id="fixture-leather" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="var(--leather-lit)"/><stop offset="1" stop-color="var(--leather-shade)"/></linearGradient></defs><rect x="${-depth-margin}" y="${-depth-margin}" width="${outer+2*margin}" height="${height+2*depth+2*margin}" fill="var(--canvas-base)"/><rect x="${-depth}" y="${-depth}" width="${outer}" height="${height+2*depth}" rx="${outer*.07}" fill="url(#fixture-leather)"/><rect width="${width}" height="${height}" rx="12" fill="url(#pegs)"/>`;
+const prefix=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${outer+2*margin}" height="${height+2*depth+2*margin}" viewBox="${-depth-margin} ${-depth-margin} ${outer+2*margin} ${height+2*depth+2*margin}">${defsSource}${serialize(defs)}<defs><linearGradient id="fixture-leather" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="var(--leather-lit)"/><stop offset="1" stop-color="var(--leather-shade)"/></linearGradient></defs>${transparent?'':`<rect x="${-depth-margin}" y="${-depth-margin}" width="${outer+2*margin}" height="${height+2*depth+2*margin}" fill="var(--canvas-base)"/>`}<rect x="${-depth}" y="${-depth+6}" width="${outer}" height="${height+depth*2}" rx="${outer*.07}" fill="#071e23"/><rect x="${-depth}" y="${-depth}" width="${outer}" height="${height+2*depth}" rx="${outer*.07}" fill="url(#fixture-leather)"/><rect x="${-depth}" y="${-depth}" width="${outer}" height="${height+2*depth}" rx="${outer*.07}" fill="none" stroke="#438987" stroke-width="2"/><rect width="${width}" height="${height}" rx="12" fill="url(#pegs)" stroke="#071f24" stroke-width="2"/>`;
 console.log((prefix+serialize(ramps)+serialize(pieces)+serialize(lips)+stitchMarkup+'</svg>').replace(/var\((--[\w-]+)\)/g,(_,k)=>{if(!vars[k])throw Error('Missing '+k);return vars[k];}).replace(/\bhref=/g,'xlink:href='));

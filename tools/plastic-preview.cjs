@@ -7,7 +7,7 @@ const shapes=Object.fromEntries(catalog.shapes.map(s=>[s.id,s.rows.flatMap((row,
 const colors=Object.fromEntries(catalog.colors.map(c=>[c.id,c]));
 const config=vm.runInNewContext(fs.readFileSync('settings/plastic.js','utf8')+'\nworkshopPlastic');
 const css=fs.readFileSync('settings/theme.css','utf8'),values=Object.fromEntries([...css.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
-const defs=fs.readFileSync('index.html','utf8').match(/<defs(?:\s[^>]*)?>[\s\S]+?<\/defs>/)[0];
+const defs=fs.readFileSync('index.html','utf8').match(/<defs id="deck-defs">[\s\S]+?<\/defs>/)[0];
 const width=level.columns*100,height=level.rows*100;
 let markup=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defs}<rect width="${width}" height="${height}" fill="url(#pegs)"/>`;
 for(const part of level.pieces){

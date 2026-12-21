@@ -46,7 +46,7 @@ function renderPieces(){
   const wrapper=addShape(pieces,'g',{'clip-path':gateRenderer.clipFor(null)});
   wrapper.dataset.piece=piece.id;
   const group=addShape(wrapper,'g',{'data-piece-motion':'true'});
-  pieceNodes.set(piece.id,{wrapper,group});
+  pieceNodes.set(piece.id,{wrapper,group,lastClip:gateRenderer.clipFor(null),lastTransform:null});
   const palette = data.colors[piece.color];
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
@@ -86,14 +86,17 @@ function savePracticeWin(round){
     roundSaved=false;saveStatus.textContent='Completion could not be saved. Your existing progress has not been reset.';
   }
 }
+const movesNode=document.getElementById('moves');
+let lastTimerSeconds=null;
 function renderSession(){
   const s=session.snapshot();
   timerView.render(s);
-  timer.setAttribute('aria-label',`Time remaining, ${s.seconds} seconds`);
-  document.getElementById('moves').textContent='Moves '+s.moves;
+  if(lastTimerSeconds!==s.seconds){timer.setAttribute('aria-label',`Time remaining, ${s.seconds} seconds`);lastTimerSeconds=s.seconds;}
+  const movesText='Moves '+s.moves;
+  if(movesNode.textContent!==movesText)movesNode.textContent=movesText;
   const message=s.state==='won'?(roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':'';
   if(status.textContent!==message)status.textContent=message;
-  deck.dataset.state=s.state;
+  if(deck.dataset.state!==s.state)deck.dataset.state=s.state;
 }
 document.querySelector('meta[name="theme-color"]').content =
   getComputedStyle(document.documentElement).getPropertyValue('--canvas-base').trim();
@@ -112,16 +115,38 @@ let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
 function cellPoint(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(deck.getScreenCTM().inverse());return [p.x/100,p.y/100];}
 function translation(id,dx,dy){const start=originalPositions.get(id),current=boardEngine.snapshot().find(p=>p.id===id);return [(current.column-start.column+dx)*100,(current.row-start.row+dy)*100];}
-function translatePiece(node,p){node.group.setAttribute('transform',`translate(${p[0]} ${p[1]})`);}
+// Paint only changed attributes. Preserve every pointer sample for axis locking and
+// collision math; only presentation is coalesced to the display refresh.
+function translatePiece(node,p){
+  const value=`translate(${p[0]} ${p[1]})`;
+  if(node.lastTransform!==value){node.group.setAttribute('transform',value);node.lastTransform=value;}
+}
+function writeClip(node,value){
+  if(node.lastClip!==value){node.wrapper.setAttribute('clip-path',value);node.lastClip=value;}
+}
+let pendingDragFrame=null,pendingDragVisual=null;
+function clearDragPaint(){
+  if(pendingDragFrame!==null)globalThis.cancelAnimationFrame?.(pendingDragFrame);
+  pendingDragFrame=null;pendingDragVisual=null;
+}
+function queueDragPaint(d){
+  if(!globalThis.requestAnimationFrame){drawOffset(d.id,d.dx,d.dy);return;}
+  pendingDragVisual=d;
+  if(pendingDragFrame!==null)return;
+  pendingDragFrame=globalThis.requestAnimationFrame(()=>{
+    pendingDragFrame=null;const next=pendingDragVisual;pendingDragVisual=null;
+    if(next&&pointer!==null&&next.id===selected)drawOffset(next.id,next.dx,next.dy);
+  });
+}
 function drawOffset(id,dx,dy){
   const node=pieceNodes.get(id),path=boardEngine.exitPath(id,Math.sign(dx),Math.sign(dy));
-  node.wrapper.setAttribute('clip-path',gateRenderer.clipFor(path?.gateId));
+  writeClip(node,gateRenderer.clipFor(path?.gateId));
   translatePiece(node,translation(id,dx,dy));
 }
 function animateDeparture(result,from,base,color){
   const node=pieceNodes.get(result.id);
   pieceNodes.delete(result.id);
-  node.wrapper.setAttribute('clip-path',gateRenderer.clipFor(result.gateId));
+  writeClip(node,gateRenderer.clipFor(result.gateId));
   const depth=gateRenderer.depthFor(result.gateId)+10;
   const to=[base[0]+result.dx*100+Math.sign(result.dx)*depth,base[1]+result.dy*100+Math.sign(result.dy)*depth];
   const entry={color,finish:()=>{}};departures.set(result.id,entry);
@@ -137,8 +162,9 @@ deck.addEventListener('pointerdown',e=>{
   renderSession();
   pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
 });
-deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);});
+deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)queueDragPaint(d);});
 function cancelDrag(){
+  clearDragPaint();
   if(pointer===null)return;
   const old=pointer,result=drag.finish(false);pointer=null;selected=null;
   if(result)drawOffset(result.id,0,0);
@@ -147,6 +173,7 @@ function cancelDrag(){
 function endDrag(e,commit){
   if(e.pointerId!==pointer)return;
   if(!commit||!session.canCommit()){cancelDrag();renderSession();return;}
+  clearDragPaint();
   const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);
   const from=translation(selected,d?.dx||0,d?.dy||0),base=translation(selected,0,0);
   const color=boardEngine.snapshot().find(p=>p.id===selected).color;

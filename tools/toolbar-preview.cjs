@@ -8,7 +8,7 @@ const image=file=>'data:image/png;base64,'+fs.readFileSync('assets/'+file).toStr
 const vars=Object.fromEntries([...fs.readFileSync('settings/theme.css','utf8').matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
 const create=tag=>({tag,attrs:{},children:[],textContent:'',append(n){this.children.push(n);},setAttribute(k,v){this.attrs[k]=v;}});
 const root=create('div'),view=toolbar.mount({root,tools,artwork:id=>image(files[id]),create});
-const c=k=>vars['--'+k],w=840,h=402,button=174,gap=26,start=33;
+const single=process.argv.includes('--single'),c=k=>vars['--'+k],w=840,h=single?202:402,button=174,gap=26,start=33;
 const radius=button*parseFloat(c('tool-radius'))/100,pad=button*parseFloat(c('tool-icon-padding'))/100;
 let output=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
 <defs>
@@ -18,8 +18,8 @@ let output=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.o
 <radialGradient id="gold" cx=".31" cy=".21" r=".84"><stop stop-color="${c('badge-light')}"/><stop offset=".53" stop-color="${c('badge-mid')}"/><stop offset="1" stop-color="${c('badge-shade')}"/></radialGradient>
 <pattern id="grain" width="128" height="128" patternUnits="userSpaceOnUse"><image xlink:href="${image('Leather_Grain.png')}" width="128" height="128" opacity=".13"/></pattern>
 <pattern id="fabric" width="128" height="128" patternUnits="userSpaceOnUse"><image xlink:href="${image('Canvas_Weave.png')}" width="128" height="128" opacity=".14"/></pattern>
-</defs><rect width="${w}" height="${h}" fill="url(#canvas)"/><rect width="${w}" height="${h}" fill="url(#fabric)"/>`;
-for(const [row,inventory] of [[0,{freeze:6,hammer:8,sand:3}],[1,{freeze:0,hammer:0,sand:0}]]){
+</defs>${process.argv.includes('--transparent')?'':`<rect width="${w}" height="${h}" fill="url(#canvas)"/><rect width="${w}" height="${h}" fill="url(#fabric)"/>`}`;
+for(const [row,inventory] of (single?[[0,{freeze:0,hammer:0,sand:0}]]:[[0,{freeze:6,hammer:8,sand:3}],[1,{freeze:0,hammer:0,sand:0}]])){
  view.setInventory(inventory);
  root.children.forEach((n,i)=>{
   const x=start+i*(button+gap),y=18+row*196,badge=n.children.find(n=>n.attrs.class==='tool-badge');

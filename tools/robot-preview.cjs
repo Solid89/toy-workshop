@@ -9,4 +9,4 @@ const back=add(null,'g'),front=add(null,'g'),scene={style:{setProperty(){}}};
 const view=robot.mount({scene,back,front,style,artwork:id=>'data:image/png;base64,'+fs.readFileSync('assets/'+art[id]).toString('base64'),add});
 if(process.argv[2]==='expression')view.setPose({browLeft:{y:-18,angle:-10},browRight:{y:-8,angle:13},eyeLeft:{scaleY:.85},eyeRight:{scaleY:.85},topGrip:{angle:-3,y:-5},sideGrip:{angle:3}});
 const {x,y,width,height}=style.scene;
-console.log(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}"><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#102f35"/>${serialize(back)}${source}${serialize(front)}</svg>`);
+console.log(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}">${process.argv.includes('--transparent')?'':`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#102f35"/>`}${serialize(back)}${source}${serialize(front)}</svg>`);
