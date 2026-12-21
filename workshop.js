@@ -17,6 +17,7 @@ function setArtwork(image, id) {
 }
 setArtwork(document.querySelector('#placard'), world.placardArt);
 const robotView=workshopRobotRenderer.mount({scene:document.querySelector('.timer-scene'),back:document.getElementById('robot-back'),front:document.getElementById('robot-front'),style:workshopRobotStyle,artwork:id=>workshopArtwork[data.artwork[id].file],add:addShape});
+const freezeView=workshopFreezeRenderer.mount({root:document.querySelector('.workshop'),robot:robotView,style:workshopFreezeStyle,motion:workshopMotion,duration:motionDurationMs});
 const toolbarView=workshopToolbar.mount({root:document.querySelector('.tools'),tools:data.tools,artwork:id=>workshopArtwork[data.artwork[id].file],create:tag=>document.createElement(tag)});
 
 const width = level.columns * 100;
@@ -91,6 +92,7 @@ let lastTimerLabel=null,lastRendered=null,freezeNotice='';
 function renderSession(){
   const s=session.snapshot();
   timerView.render(s);
+  freezeView.render(s);
   const timerLabel=`Time remaining, ${s.seconds} seconds${s.frozen?', frozen':''}`;
   if(lastTimerLabel!==timerLabel){timer.setAttribute('aria-label',timerLabel);lastTimerLabel=timerLabel;}
   toolbarView.setFreezeState(s);

@@ -5,6 +5,7 @@ const workshopMotion = {
   dialogRevealMs: 120,
   gateExitMs: 250,
   freezeFrostInMs: 350,
+  freezeThawMs: 480,
   hammerSwingMs: 420,
   sandTransferMs: 600,
   restartRewindMs: 550,

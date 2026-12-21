@@ -33,7 +33,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -293,4 +293,25 @@ test('freeze controller: boundary crossed by pointer input still updates next in
  b.deck.emit('pointermove',b.event(1.5,1.5));a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#deck').dataset.frozen,'true');
  b.advance(0);a.equal(b.get('#deck').dataset.frozen,'false');a.equal(b.get('#freeze').disabled,false);
  b.deck.emit('pointerup',b.event(1.5,1.5));a.equal(b.read('session.snapshot().moves'),1);
+});
+
+test('winter controller: both bundles apply and clear cold pose, retain frozen movement and avoid repeated animation work',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  const store=stockedFreeze(),b=boot(store,file,{animated:true}),root=b.get('.workshop'),back=b.get('#robot-back').children[0],front=b.get('#robot-front').children[0],neutral=back.attrs.transform;
+  a.equal(root.dataset.winter,'false');beginRound(b);b.get('#freeze').emit('click');
+  a.equal(root.dataset.winter,'true');a.equal(root.style['--freeze-transition-ms'],'350ms');a.notEqual(back.attrs.transform,neutral);a.equal(front.attrs.transform,back.attrs.transform);
+  const writes=back.writes.transform;
+  b.advance(1000);a.equal(b.frameCount(),0);a.equal(back.writes.transform,writes);
+  b.doc.hidden=true;b.doc.emit('visibilitychange');b.advance(30000);a.equal(root.dataset.winter,'true');
+  b.doc.hidden=false;b.doc.emit('visibilitychange');b.gesture('yellow-left',-4,0);a.equal(b.read('boardEngine.snapshot().length'),4);a.equal(root.dataset.winter,'true');
+  b.advance(4000);a.equal(root.dataset.winter,'false');a.equal(root.style['--freeze-transition-ms'],'480ms');a.equal(back.attrs.transform,neutral);a.equal(front.attrs.transform,neutral);
+  b.get('#freeze').emit('click');a.equal(root.dataset.winter,'true');b.get('#restart').emit('click');a.equal(root.dataset.winter,'false');a.equal(freezeStock(store),0);
+  a.equal(boot(store,file).get('.workshop').dataset.winter,'false');
+ }
+});
+test('winter controller: reduced motion is instant; victory clears winter and no-stock cannot enable it',()=>{
+ const b=boot(stockedFreeze(),null,{animated:true,reduced:true}),root=b.get('.workshop');
+ beginRound(b);b.get('#freeze').emit('click');a.equal(root.style['--freeze-transition-ms'],'0ms');a.equal(root.dataset.winter,'true');
+ win(b);a.equal(root.dataset.winter,'false');a.equal(root.style['--freeze-transition-ms'],'0ms');
+ const empty=boot();beginRound(empty);empty.get('#freeze').emit('click');a.equal(empty.get('.workshop').dataset.winter,'false');
 });

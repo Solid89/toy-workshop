@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./settings/theme.css">
   <link rel="stylesheet" href="./workshop.css">
   <link rel="stylesheet" href="./settings/materials.css">
+  <link rel="stylesheet" href="./settings/freeze.css">
   <script defer src="./settings/tuning.js"></script>
   <script defer src="./dist/content.js"></script>
   <script defer src="./saves.js"></script>
@@ -22,11 +23,14 @@
   <script defer src="./settings/robot.js"></script>
   <script defer src="./robot.js"></script>
   <script defer src="./toolbar.js"></script>
+  <script defer src="./settings/freeze.js"></script>
+  <script defer src="./freeze.js"></script>
   <script defer src="./workshop.js"></script>
   <script defer src="./stitches.js"></script>
 </head>
 <body>
   <main class="workshop" aria-label="Toy Workshop puzzle">
+    <div id="freeze-environment" aria-hidden="true"><div class="freeze-frost-edge top"></div><div class="freeze-frost-edge bottom"></div><div class="freeze-frost-edge left"></div><div class="freeze-frost-edge right"></div></div>
     <header>
       <div class="header-center"><div class="titleplate"><h1></h1><span></span></div><div id="moves">Moves 0</div></div>
       <button id="about" class="info" aria-label="About this preview">i</button>
@@ -35,6 +39,7 @@
       <svg id="robot-back" aria-hidden="true" focusable="false"></svg>
     <div class="timer" role="timer" aria-live="off">
       <img id="placard" width="1897" height="829" alt="">
+      <div class="freeze-timer-frost" aria-hidden="true"></div><div class="freeze-timer-ice" aria-hidden="true"></div>
       <svg id="timer-overlay" viewBox="0 0 1897 829" aria-hidden="true" focusable="false">
         <defs id="timer-defs">
           <linearGradient id="timer-digit-face" x1="0" y1="0" x2="0" y2="1">
