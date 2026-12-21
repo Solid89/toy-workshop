@@ -63,6 +63,7 @@ function renderPieces(){
 renderPieces();
 const seconds = level.countdownSeconds ?? workshopGameplay.startingTimeSeconds;
 const timer = document.querySelector('.timer');
+const timerView=workshopTimerRenderer.mount({defs:document.getElementById('timer-defs'),lenses:document.getElementById('timer-lenses'),digits:document.getElementById('timer-digits'),style:workshopTimerStyle,initialSeconds:seconds,add:addShape});
 const session=workshopSession.create({seconds});
 const status=document.getElementById('round-status');
 const saveStatus=document.getElementById('save-status');
@@ -84,8 +85,8 @@ function savePracticeWin(round){
   }
 }
 function renderSession(){
-  const s=session.snapshot(), time=Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0');
-  timer.querySelector('b').textContent=time;
+  const s=session.snapshot();
+  timerView.render(s);
   timer.setAttribute('aria-label',`Time remaining, ${s.seconds} seconds`);
   document.getElementById('moves').textContent='Moves '+s.moves;
   const message=s.state==='won'?(roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':'';

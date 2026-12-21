@@ -17,6 +17,8 @@
   <script defer src="./settings/plastic.js"></script>
   <script defer src="./plastic.js"></script>
   <script defer src="./gates.js"></script>
+  <script defer src="./settings/timer.js"></script>
+  <script defer src="./timer.js"></script>
   <script defer src="./workshop.js"></script>
   <script defer src="./stitches.js"></script>
 </head>
@@ -28,7 +30,15 @@
     </header>
     <div class="timer" role="timer" aria-live="off">
       <img id="placard" width="1897" height="829" alt="">
-      <b aria-hidden="true"></b>
+      <svg id="timer-overlay" viewBox="0 0 1897 829" aria-hidden="true" focusable="false">
+        <defs id="timer-defs">
+          <linearGradient id="timer-digit-face" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="var(--timer-digit-light)"/><stop offset=".48" stop-color="var(--timer-digit-mid)"/><stop offset="1" stop-color="var(--timer-digit-gold)"/>
+          </linearGradient>
+        </defs>
+        <g id="timer-lenses"></g>
+        <g id="timer-digits"></g>
+      </svg>
       <div id="round-status" role="status"></div>
     </div>
     <div class="board-slot">

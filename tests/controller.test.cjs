@@ -33,7 +33,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -155,4 +155,23 @@ test('gates controller: reduced motion clears visual departure immediately; save
   a.equal(b.read('departures.size'),0);
   a.equal(b.get('#pieces').children.length,0);
   a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE · SAVED');
+});
+
+test('timer controller: actual countdown, visibility pause, unit-stable digits, timeout and restart',()=>{
+ const b=boot(),digits=b.get('#timer-digits'),lenses=b.get('#timer-lenses');
+ const check=(display,lit,seconds)=>{a.equal(digits.children.map(n=>n.attrs['data-character']).join(''),display);a.equal(lenses.children.filter(n=>n.attrs['data-lit']==='true').length,lit);a.equal(b.get('.timer').attrs['aria-label'],'Time remaining, '+seconds+' seconds');};
+ check('0:40',8,40);const nodes=[...digits.children],transform=digits.attrs.transform;
+ b.deck.emit('pointerdown',b.event(2.5,1.5));b.advance(22000);check('0:18',3,18);
+ b.doc.hidden=true;b.doc.emit('visibilitychange');b.advance(100000);check('0:18',3,18);
+ b.doc.hidden=false;b.doc.emit('visibilitychange');b.advance(8000);check('0:10',1,10);
+ b.advance(10000);check('0:00',0,0);a.equal(digits.attrs.transform,transform);a.equal(digits.children[0],nodes[0]);
+ b.get('#restart').emit('click');check('0:40',8,40);
+});
+
+test('timer controller: victory freezes the display and restart restores its initial lamps',()=>{
+ const b=boot();b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointercancel',b.event(2.5,1.5));b.advance(22000);win(b);
+ a.equal(b.read('session.snapshot().state'),'won');b.advance(90000);
+ a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'0:18');
+ a.equal(b.get('#timer-lenses').children.filter(n=>n.attrs['data-lit']==='true').length,3);
+ b.get('#restart').emit('click');a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),'0:40');
 });

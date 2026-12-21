@@ -56,7 +56,7 @@ try:
             page.reload()
             page.evaluate("Promise.all(Array.from(document.images,img=>img.decode()))")
             before=page.locator('.board').bounding_box()
-            page.evaluate("document.querySelector('.timer b').textContent='0:01';document.querySelector('#round-status').textContent='LEVEL COMPLETE · NOT SAVED';document.querySelector('#moves').textContent='Moves 99'")
+            page.evaluate("timerView.render({seconds:1,state:'playing'});document.querySelector('#round-status').textContent='LEVEL COMPLETE · NOT SAVED';document.querySelector('#moves').textContent='Moves 99'")
             assert page.locator('.board').bounding_box()==before
             print(f'{w}x{h}: safe area, proportional fixtures, clearance, controls, stable readouts passed')
             context.close()

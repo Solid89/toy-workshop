@@ -152,6 +152,7 @@
     "14": "Safe-area responsive header, timer, proportional rectangular board and tool row; reserved gate and badge space, stable viewport and short-screen scroll fallback; layout math and regression tests passed; real rendering pending",
     "15": "Original dark multi-tone seamless woven canvas and distinct leather relief, dimensional rim and short rounded perimeter stitches; rebuild-embedded PNG tiles and resize-only stitch painter; artwork, deck and game logic unchanged; actual browser rendering pending",
     "16": "Shared occupied-cell rounded contours, shaded side walls, bevels, glossy raised studs and satin pegboard; editable plastic palette/depth and separate renderer; static board-only render inspected, browser acceptance pending; gameplay geometry preserved",
-    "17": "Simplified flush colored gates on all sides, precise logical-span independent corridors, ramp/piece/lip layering, bounded engine-approved exit animation, charcoal checked completion, stitch interruptions; static four-side fixture and regression tests passed; real browser acceptance pending"
+    "17": "Simplified flush colored gates on all sides, precise logical-span independent corridors, ramp/piece/lip layering, bounded engine-approved exit animation, charcoal checked completion, stitch interruptions; static four-side fixture and regression tests passed; real browser acceptance pending",
+    "18": "Original approved metallic PNG retained; independently configurable fixed-slot dimensional SVG digits, sixteen calibrated active lens overlays, adaptive countdown lighting, stable shared sizing; static timer fixture and live-controller regressions passed; real browser acceptance pending"
   }
 }

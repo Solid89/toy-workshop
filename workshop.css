@@ -20,7 +20,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .timer { width: min(var(--timer-width), var(--timer-height-budget)); position: relative; display: grid; place-items: center; }
 .timer img { width: 100%; height: auto; display: block; }
-.timer b { position: absolute; font-size: clamp(1.8rem,min(9vw,7svh),4rem); line-height: 1; font-variant-numeric: tabular-nums; }
+#timer-overlay { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; overflow:hidden; }
 .board-slot { width:100%; padding:var(--gate-clearance-block) var(--gate-clearance-inline); display:grid; place-items:center; min-width:0; }
 .board {
   /* CSS ratio uses the actual rows/columns and an equal rim on all sides. */
@@ -63,7 +63,6 @@ dialog::backdrop { background:var(--dialog-backdrop); }
     padding:calc(var(--board-size) * var(--rim-fraction));
   }
   .timer { container-type:inline-size; }
-  .timer b { font-size:clamp(1.25rem, 17cqw, 4rem); }
   #round-status { font-size:clamp(.5rem, 3.8cqw, .82rem); max-width:85%; text-align:center; }
 }
 /* On a shallow/landscape viewport, keep normal flow and a usable board. */

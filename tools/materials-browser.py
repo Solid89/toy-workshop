@@ -38,7 +38,7 @@ try:
             assert info['total']>0 and info['onDeck']==0,info
             assert info['hit']=='none' and 'data:image/png' in info['canvas'] and 'data:image/png' in info['leather'],info
             prior=page.evaluate("document.querySelector('#rim-stitches').toDataURL()")
-            page.evaluate("document.querySelector('.timer b').textContent='0:09'")
+            page.evaluate("timerView.render({seconds:9,state:'playing'})")
             assert page.evaluate("document.querySelector('#rim-stitches').toDataURL()")==prior
             page.set_viewport_size({'width':w+5,'height':h+10})
             page.wait_for_function("""()=>{const c=document.querySelector('#rim-stitches'),r=c.getBoundingClientRect();return c.width===Math.round(r.width*2)}""")
