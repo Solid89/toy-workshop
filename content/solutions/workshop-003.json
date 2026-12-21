@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "levelId": "workshop-003",
+  "moves": [
+    {"pieceId": "yellow-left", "dx": -4, "dy": 0, "action": "exit", "gateId": "yellow-left-exit"},
+    {"pieceId": "yellow-bar", "dx": -5, "dy": 0, "action": "exit", "gateId": "yellow-left-exit"},
+    {"pieceId": "yellow-right", "dx": 0, "dy": -1, "action": "move"},
+    {"pieceId": "yellow-right", "dx": -5, "dy": 0, "action": "exit", "gateId": "yellow-left-exit"},
+    {"pieceId": "orange-bar", "dx": 0, "dy": -2, "action": "move"},
+    {"pieceId": "orange-bar", "dx": -2, "dy": 0, "action": "move"},
+    {"pieceId": "orange-bar", "dx": 0, "dy": -3, "action": "exit", "gateId": "orange-top"},
+    {"pieceId": "red-square", "dx": 2, "dy": 0, "action": "move"},
+    {"pieceId": "red-square", "dx": 0, "dy": -5, "action": "exit", "gateId": "red-top"}
+  ]
+}

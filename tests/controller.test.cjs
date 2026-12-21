@@ -31,7 +31,7 @@ function boot(){
 }
 test('controller: real drag engine wins sample, updates moves, restart restores all pieces',()=>{
   const b=boot();b.advance(90000);a.equal(b.read('session.snapshot().state'),'ready');
-  for(const move of [['yellow-left',-4,0],['yellow-bar',-5,0],['yellow-right',0,-1],['yellow-right',-5,0],['orange-bar',0,-2],['orange-bar',-2,0],['orange-bar',0,-3],['red-square',2,0],['red-square',0,-5]])b.gesture(...move);
+  for(const {pieceId,dx,dy} of require('../content/solutions/workshop-003.json').moves)b.gesture(pieceId,dx,dy);
   a.equal(b.read('boardEngine.snapshot().length'),0);a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('#moves').textContent,'Moves 9');
   b.advance(90000);a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE');
   b.get('#restart').emit('click');a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(b.get('#pieces').children.length,5);a.equal(b.get('#moves').textContent,'Moves 0');
