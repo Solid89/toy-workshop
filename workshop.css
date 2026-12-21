@@ -24,3 +24,5 @@ dialog button { background:var(--dialog-button); color:var(--dialog-button-ink);
 dialog::backdrop { background:var(--dialog-backdrop); }
 
 #deck { touch-action: none; user-select: none; }
+
+#deck { overflow: hidden; }

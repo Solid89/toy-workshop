@@ -67,6 +67,16 @@ document.querySelector('#board-surface').setAttribute('height', height);
 document.querySelector('.board').style.aspectRatio = `${level.columns} / ${level.rows}`;
 
 const pieces = document.getElementById('pieces');
+// Temporary gate indicators; dimensional ramps and completion styling are later checkpoints.
+const gates = document.createElementNS(svgNS,'g');
+gates.setAttribute('pointer-events','none');
+pieces.before(gates);
+for(const gate of level.gates){
+  const horizontal=gate.side==='top'||gate.side==='bottom';
+  const x=horizontal?gate.start*100:gate.side==='left'?0:width-12;
+  const y=horizontal?(gate.side==='top'?0:height-12):gate.start*100;
+  addShape(gates,'rect',{x,y,width:horizontal?gate.span*100:12,height:horizontal?12:gate.span*100,fill:`var(${data.colors[gate.color].paint})`});
+}
 const boardEngine = workshopGeometry.create(level, data.shapes);
 const pieceNodes = new Map();
 for (const piece of boardEngine.snapshot()) {
@@ -116,7 +126,7 @@ deck.addEventListener('pointerdown',e=>{
   pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
 });
 deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);});
-function endDrag(e,commit){if(e.pointerId!==pointer)return; if(commit){const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);}const result=drag.finish(commit);pointer=null;selected=null;drawOffset(result.id,0,0);if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);}
+function endDrag(e,commit){if(e.pointerId!==pointer)return; if(commit){const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);}const result=drag.finish(commit);pointer=null;selected=null;if(result.exited){pieceNodes.get(result.id).remove();pieceNodes.delete(result.id);}else drawOffset(result.id,0,0);if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);}
 deck.addEventListener('pointerup',e=>endDrag(e,true));
 deck.addEventListener('pointercancel',e=>endDrag(e,false));
 deck.addEventListener('lostpointercapture',e=>endDrag(e,false));

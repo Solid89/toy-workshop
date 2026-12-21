@@ -47,6 +47,30 @@ const workshopGeometry = (() => {
       }
       return {ok:true,clearSteps:distance};
     }
+    // An exit is a straight swept path through one matching gate. No partial removal.
+    function exitPath(id,dx,dy) {
+      if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
+      const p=pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
+      const side=sx<0?'left':sx>0?'right':sy<0?'top':'bottom';
+      const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
+      const cross=cells.map(([x,y])=>sx?y:x);
+      const gate=(level.gates??[]).find(g=>g.side===side && g.color===p.color && cross.every(v=>v>=g.start&&v<g.start+g.span));
+      if(!gate)return null;
+      const distance=Math.max(...cells.map(([x,y])=>sx<0?x+1:sx>0?columns-x:sy<0?y+1:rows-y));
+      for(let step=1;step<=distance;step++)for(const [x,y] of cells){
+        const col=x+sx*step,row=y+sy*step;
+        if(inside(col,row)&&at(col,row)!==null&&at(col,row)!==id)return null;
+      }
+      return {gateId:gate.id,distance};
+    }
+    function exit(id,dx,dy){
+      const path=exitPath(id,dx,dy);
+      if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
+      const p=pieces.get(id);
+      for(const [x,y] of masks.get(id))occupancy.delete(key(p.column+x,p.row+y));
+      pieces.delete(id);masks.delete(id);
+      return {ok:true,exited:true,gateId:path.gateId};
+    }
     function move(id,dx,dy) {
       const result=inspect(id,dx,dy);
       if(!result.ok) return result;
@@ -56,7 +80,7 @@ const workshopGeometry = (() => {
       for(const [x,y] of mask) occupancy.set(key(p.column+x,p.row+y),id);
       return result;
     }
-    return Object.freeze({columns,rows,snapshot,at,inspect,move});
+    return Object.freeze({columns,rows,snapshot,at,inspect,move,exitPath,exit});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();
