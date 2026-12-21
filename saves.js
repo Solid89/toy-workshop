@@ -1,15 +1,19 @@
-// Local campaign persistence. No preview actions award progress or spend tools.
+// Local campaign persistence. Practice records never unlock campaign levels or spend tools.
 const workshopSaves = (() => {
   const key = 'toy-workshop.save';
   const backup = key + '.backup';
-  const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true}});
+  const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true},practiceBestMoves:{}});
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function decode(raw) {
     if (raw == null) return null;
     let s = JSON.parse(raw);
     if (s.version === 0) s = {...defaults(), revision:s.revision ?? 0, completedThrough:s.completedThrough, coins:s.coins, inventory:s.inventory, settings:{...defaults().settings,...s.settings}};
     if (s.version !== 1 || !integer(s.revision) || !integer(s.completedThrough) || !integer(s.coins) || !['freeze','hammer','sand'].every(k=>integer(s.inventory?.[k])) || !['system','reduced','full'].includes(s.settings?.motion) || typeof s.settings.sound !== 'boolean' || typeof s.settings.haptics !== 'boolean') throw Error('Unsupported or invalid save');
-    return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics}};
+    // Additive version-1 field: older valid saves omit practiceBestMoves.
+    const practice=s.practiceBestMoves === undefined ? {} : s.practiceBestMoves;
+    if (!practice || typeof practice!=='object' || Array.isArray(practice) ||
+        !Object.entries(practice).every(([id,moves])=>/^[a-z][a-z0-9-]*$/.test(id)&&integer(moves)&&moves>0)) throw Error('Invalid practice progress');
+    return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics},practiceBestMoves:Object.fromEntries(Object.entries(practice))};
   }
   function open(storage) {
     function inspect() {
@@ -31,6 +35,14 @@ const workshopSaves = (() => {
     }
     return {load:inspect,commit};
   }
-  return {open,defaults};
+  function recordPracticeWin(api, levelId, round) {
+    if(typeof levelId!=='string'||! /^[a-z][a-z0-9-]*$/.test(levelId)||round?.state!=='won'||!integer(round.moves)||round.moves===0) throw Error('Only a completed practice round can be recorded');
+    const current=api.load().state;
+    const previous=Object.hasOwn(current.practiceBestMoves,levelId)?current.practiceBestMoves[levelId]:null;
+    if(previous!==null&&previous<=round.moves)return current;
+    current.practiceBestMoves={...current.practiceBestMoves,[levelId]:round.moves};
+    return api.commit(current);
+  }
+  return {open,defaults,recordPracticeWin};
 })();
 if(typeof module !== 'undefined') module.exports=workshopSaves;

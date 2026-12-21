@@ -1,6 +1,7 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 // Minimal DOM/event adapter, exercising the actual bundled controller without a browser.
-function boot(){
+function storage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};}
+function boot(localStorage=storage()){
   class Node {
     constructor(){this.children=[];this.attrs={};this.dataset={};this.style={};this.events={};this.textContent='';this.captured=null;}
     append(n){this.children.push(n);n.parent=this;}
@@ -22,8 +23,8 @@ function boot(){
   // restart is created by controller; register on append.
   const tools=get('.tools');tools.append=function(n){Node.prototype.append.call(this,n);if(n.id)nodes.set('#'+n.id,n);};
   let clock=0,runInterval;
-  const c=vm.createContext({document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
-  for(const name of ['settings/tuning.js','dist/content.js','geometry.js','drag.js','session.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  const c=vm.createContext({localStorage,document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
+  for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -33,7 +34,7 @@ test('controller: real drag engine wins sample, updates moves, restart restores 
   const b=boot();b.advance(90000);a.equal(b.read('session.snapshot().state'),'ready');
   for(const {pieceId,dx,dy} of require('../content/solutions/workshop-003.json').moves)b.gesture(pieceId,dx,dy);
   a.equal(b.read('boardEngine.snapshot().length'),0);a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('#moves').textContent,'Moves 9');
-  b.advance(90000);a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE');
+  b.advance(90000);a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE · SAVED');
   b.get('#restart').emit('click');a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(b.get('#pieces').children.length,5);a.equal(b.get('#moves').textContent,'Moves 0');
 });
 test('controller: timeout cancels active drag and rejects late release; restart works',()=>{
@@ -42,4 +43,32 @@ test('controller: timeout cancels active drag and rejects late release; restart 
 });
 test('controller: visibility cancellation leaves block and remaining time intact',()=>{
   const b=boot();b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointermove',b.event(-1.5,1.5));b.advance(1000);b.doc.hidden=true;b.doc.emit('visibilitychange');b.advance(80000);a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(b.read('session.snapshot().seconds'),39);b.doc.hidden=false;b.doc.emit('visibilitychange');b.gesture('yellow-left',-4,0);a.equal(b.read('boardEngine.snapshot().length'),4);
+});
+
+function win(b){for(const {pieceId,dx,dy} of require('../content/solutions/workshop-003.json').moves)b.gesture(pieceId,dx,dy);}
+test('controller: reload retains practice best only; no campaign skip, coins or tool changes',()=>{
+  const store=storage();const first=boot(store);win(first);
+  const state=JSON.parse(store.getItem('toy-workshop.save'));a.equal(state.practiceBestMoves['workshop-003'],9);a.equal(state.completedThrough,0);a.equal(state.coins,0);
+  const again=boot(store);a.equal(again.read('boardEngine.snapshot().length'),5);a.equal(again.get('#save-status').textContent,'Saved practice best: 9 moves.');
+  win(again);a.equal(JSON.parse(store.getItem('toy-workshop.save')).revision,state.revision);
+  again.get('#restart').emit('click');a.equal(again.get('#save-status').textContent,'Saved practice best: 9 moves.');
+});
+test('controller: blocked movement and timeout do not write progress',()=>{
+  const store=storage(),b=boot(store);b.gesture('yellow-left',1,0);
+  a.equal(b.get('#moves').textContent,'Moves 0');b.advance(41000);a.equal(b.get('#round-status').textContent,'TIME UP');a.equal(store.getItem('toy-workshop.save'),null);
+});
+test('controller: save failure is visible and does not prevent restart',()=>{
+  const store=storage();store.setItem=()=>{throw Error('storage denied');};const b=boot(store);win(b);
+  a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE · NOT SAVED');a.match(b.get('#save-status').textContent,/could not be saved/);
+  b.get('#restart').emit('click');a.equal(b.read('boardEngine.snapshot().length'),5);
+});
+test('controller: full sample can be won by releasing just past physical board edge',()=>{
+ const b=boot();
+ for(const m of require('../content/solutions/workshop-003.json').moves){
+   const [x,y]=b.read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(m.pieceId)+'),data.shapes)[0]');
+   let dx=m.dx,dy=m.dy;
+   if(m.action==='exit'){if(dx<0)dx=-0.02-(x+.5);if(dy<0)dy=-0.02-(y+.5);if(dx>0)dx=5.02-(x+.5);if(dy>0)dy=5.02-(y+.5);}
+   b.gesture(m.pieceId,dx,dy);
+ }
+ a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('#moves').textContent,'Moves 9');
 });

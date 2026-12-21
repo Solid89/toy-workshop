@@ -13,6 +13,7 @@ const workshopMotion = {
 const workshopGameplay = {
   startingTimeSeconds: 40,
   dragAxisThresholdCells: 0.08,
+  edgeExitOnRelease: true,
   freezePauseSeconds: 5,
   sandBonusSeconds: 10,
 };

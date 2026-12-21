@@ -74,7 +74,7 @@ function loadCampaign(projectRoot=root){
 }
 function loadDragOptions(projectRoot=root){
   const source=fs.readFileSync(path.join(projectRoot,'settings','tuning.js'),'utf8');
-  return {axisThresholdCells:vm.runInNewContext(source+'\nworkshopGameplay.dragAxisThresholdCells')};
+  return vm.runInNewContext(source+'\n({axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease})');
 }
 function verifyCampaign(catalog, directory, dragOptions=loadDragOptions()){
   const ids=new Set(Object.keys(catalog.levels));

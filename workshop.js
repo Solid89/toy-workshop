@@ -108,12 +108,30 @@ const seconds = level.countdownSeconds ?? workshopGameplay.startingTimeSeconds;
 const timer = document.querySelector('.timer');
 const session=workshopSession.create({seconds});
 const status=document.getElementById('round-status');
+const saveStatus=document.getElementById('save-status');
+let roundSaved=null;
+function refreshPracticeStatus(){
+  try {
+    const loaded=workshopSaves.open(globalThis.localStorage).load();
+    const best=loaded.state.practiceBestMoves[level.id];
+    saveStatus.textContent=(typeof best==='number'?`Saved practice best: ${best} moves.`:'No saved practice completion yet.')+
+      (loaded.recovered?' An earlier backup was recovered.':'');
+  }catch(_){saveStatus.textContent='Local progress unavailable. Your existing save has not been reset.';}
+}
+function savePracticeWin(round){
+  try{
+    workshopSaves.recordPracticeWin(workshopSaves.open(globalThis.localStorage),level.id,round);
+    roundSaved=true;refreshPracticeStatus();
+  }catch(_){
+    roundSaved=false;saveStatus.textContent='Completion could not be saved. Your existing progress has not been reset.';
+  }
+}
 function renderSession(){
   const s=session.snapshot(), time=Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0');
   timer.querySelector('b').textContent=time;
   timer.setAttribute('aria-label',`Time remaining, ${s.seconds} seconds`);
   document.getElementById('moves').textContent='Moves '+s.moves;
-  const message=s.state==='won'?'LEVEL COMPLETE':s.state==='failed'?'TIME UP':'';
+  const message=s.state==='won'?(roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':'';
   if(status.textContent!==message)status.textContent=message;
   deck.dataset.state=s.state;
 }
@@ -129,7 +147,7 @@ document.getElementById('about').addEventListener('click', () => {
 
 // Pointer coordinates use the actual SVG transform, including rectangular letterboxing.
 const deck=document.getElementById('deck');
-let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells});
+let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
 let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
 function cellPoint(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(deck.getScreenCTM().inverse());return [p.x/100,p.y/100];}
@@ -155,7 +173,8 @@ function endDrag(e,commit){
   const result=drag.finish(true);pointer=null;selected=null;
   if(result.exited){pieceNodes.get(result.id).remove();pieceNodes.delete(result.id);}
   else drawOffset(result.id,0,0);
-  session.record(result,boardEngine.snapshot().length);
+  const round=session.record(result,boardEngine.snapshot().length);
+  if(round.state==='won')savePracticeWin(round);
   if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);
   renderSession();
 }
@@ -166,9 +185,9 @@ deck.addEventListener('lostpointercapture',e=>endDrag(e,false));
 function restartRound(){
   cancelDrag();
   boardEngine=workshopGeometry.create(level,data.shapes);
-  drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells});
+  drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
-  session.restart();
+  session.restart();roundSaved=null;refreshPracticeStatus();
   if(document.hidden)session.suspend();
   renderPieces();renderSession();
 }
@@ -187,4 +206,4 @@ setInterval(()=>{
   }
 },100);
 if(document.hidden)session.suspend();
-renderSession();
+refreshPracticeStatus();renderSession();

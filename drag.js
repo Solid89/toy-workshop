@@ -1,13 +1,14 @@
 /* One axis per gesture; continuous rendering is bounded by the shared swept engine. */
 const workshopDrag = (() => {
-  function create(engine, {axisThresholdCells=0.08}={}) {
+  function create(engine, {axisThresholdCells=0.08,edgeExitOnRelease=false}={}) {
     let active=null;
     function begin(id,x,y) {
       if(active || !engine.snapshot().some(p=>p.id===id) || ![x,y].every(Number.isFinite)) return false;
-      active={id,x,y,axis:null,offset:0}; return true;
+      active={id,x,y,lastX:x,lastY:y,axis:null,offset:0}; return true;
     }
     function update(x,y) {
       if(!active || ![x,y].every(Number.isFinite)) return null;
+      active.lastX=x;active.lastY=y;
       const dx=x-active.x,dy=y-active.y;
       if(!active.axis && Math.max(Math.abs(dx),Math.abs(dy))>=axisThresholdCells) active.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
       if(active.axis){
@@ -21,10 +22,22 @@ const workshopDrag = (() => {
     }
     function finish(commit=true){
       if(!active)return null;
-      const {id,axis,offset}=active; active=null;
+      const {id,axis,offset,lastX,lastY}=active; active=null;
       const n=Math.sign(offset)*Math.round(Math.abs(offset));
-      const dx=commit&&axis==='x'?n:0,dy=commit&&axis==='y'?n:0;
-      const path=engine.exitPath(id,dx,dy);
+      let dx=commit&&axis==='x'?n:0,dy=commit&&axis==='y'?n:0;
+      let path=engine.exitPath(id,dx,dy);
+      // On narrow touchscreens the finger cannot travel a full long-piece width
+      // beyond the board. Releasing across the inner wall requests a full exit;
+      // the shared engine must still verify the entire swept path and gate.
+      if(commit&&edgeExitOnRelease&&axis&&offset!==0){
+        const sign=Math.sign(offset);
+        const crossed=axis==='x'?(sign<0?lastX<=0:lastX>=engine.columns):(sign<0?lastY<=0:lastY>=engine.rows);
+        const valid=crossed&&engine.exitPath(id,axis==='x'?sign:0,axis==='y'?sign:0);
+        if(valid){
+          dx=axis==='x'?sign*valid.distance:0;dy=axis==='y'?sign*valid.distance:0;
+          return {id,dx,dy,...engine.exit(id,dx,dy)};
+        }
+      }
       const result=commit&&path&&Math.abs(offset)>=path.distance-0.000001?engine.exit(id,dx,dy):engine.move(id,dx,dy);
       if(result.exited)return {id,dx,dy,...result};
       if(!result.ok&&path){const safe=engine.inspect(id,dx,dy).clearSteps??0;const x=Math.sign(dx)*safe,y=Math.sign(dy)*safe;const fallback=engine.move(id,x,y);return {id,dx:x,dy:y,ok:fallback.ok};}
