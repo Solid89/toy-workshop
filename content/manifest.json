@@ -141,6 +141,7 @@
     "40\u201342": "Level 51, difficulty rubric, staged mechanic teaching and human playtesting",
     "43\u201354": "Use size progression as guidance; require strategic variety and verified solutions",
     "55\u201358": "Accessibility, maximum-size device testing, and release verification",
-    "6": "Versioned local campaign save API, backup recovery and migration; campaign integration deferred"
+    "6": "Versioned local campaign save API, backup recovery and migration; campaign integration deferred",
+    "7": "Pure rectangular geometry and atomic swept cell collision engine; preview uses shared geometry; touch and exits deferred"
   }
 }

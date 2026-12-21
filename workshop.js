@@ -67,10 +67,11 @@ document.querySelector('#board-surface').setAttribute('height', height);
 document.querySelector('.board').style.aspectRatio = `${level.columns} / ${level.rows}`;
 
 const pieces = document.getElementById('pieces');
-for (const piece of level.pieces) {
+const boardEngine = workshopGeometry.create(level, data.shapes);
+for (const piece of boardEngine.snapshot()) {
   const palette = data.colors[piece.color];
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
-  const cells = data.shapes[piece.shape].cells.map(([x,y]) => [x+piece.column, y+piece.row]);
+  const cells = workshopGeometry.occupiedCells(piece, data.shapes);
   addShape(pieces,'path',{d:pieceOutline(cells),fill:color,stroke:color,'stroke-width':5,'stroke-linejoin':'round','fill-rule':'evenodd'});
   for (const [col,row] of cells) {
     for (const dx of [25,75]) {

@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const g=require('../geometry.js');
+const shapes={single:{cells:[[0,0]]},L:{cells:[[0,0],[0,1],[1,1]]},bar:{cells:[[0,0],[1,0],[2,0]]},ring:{cells:[[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]]}};
+const p=(id,shape,column,row)=>({id,shape,column,row});
+const board=(pieces,columns=6,rows=6)=>g.create({pieces,columns,rows},shapes);
+test('all 81 rectangular dimensions accepted; invalid dimensions rejected',()=>{for(let x=1;x<=9;x++)for(let y=1;y<=9;y++)assert.equal(board([],x,y).rows,y);for(const n of [0,10,-1,1.5,NaN]){assert.throws(()=>board([],n,5));assert.throws(()=>board([],5,n));}});
+test('L elbow is empty and usable',()=>{const b=board([p('l','L',1,1),p('s','single',3,1)]);assert.equal(b.at(2,1),null);assert.equal(b.move('s',-1,0).ok,true);assert.equal(b.at(2,1),'s');assert.equal(b.move('s',0,1).reason,'collision');});
+test('irregular ring hole remains unoccupied',()=>{const b=board([p('r','ring',1,1),p('s','single',2,2)]);assert.equal(b.at(2,2),'s');assert.equal(b.move('r',1,0).ok,false);});
+test('bar cannot tunnel through blocker; failed move atomic',()=>{const b=board([p('a','bar',0,0),p('b','single',3,0)],9,6);const before=b.snapshot();assert.deepEqual(b.move('a',5,0),{ok:false,reason:'collision',blocker:'b',clearSteps:0});assert.deepEqual(b.snapshot(),before);});
+test('moves update occupancy and ignore own overlapping cells',()=>{const b=board([p('a','bar',0,0)]);assert.equal(b.move('a',2,0).ok,true);assert.equal(b.at(0,0),null);assert.equal(b.at(4,0),'a');assert.equal(b.move('a',2,0).clearSteps,1);assert.equal(b.move('a',-2,0).ok,true);});
+test('four edges, invalid and diagonal moves',()=>{const b=board([p('a','single',0,0)],3,2);for(const [x,y] of [[-1,0],[0,-1],[3,0],[0,2]])assert.equal(b.move('a',x,y).reason,'boundary');for(const [x,y] of [[1,1],[0.5,0],[NaN,0]])assert.equal(b.move('a',x,y).reason,'invalid-displacement');assert.equal(b.move('missing',1,0).reason,'unknown-piece');});
+test('invalid initial layouts rejected',()=>{assert.throws(()=>board([p('a','L',5,5)]));assert.throws(()=>board([p('a','L',0,0),p('b','single',0,1)]));assert.throws(()=>board([p('a','single',0,0),p('a','single',1,0)]));});
+test('snapshots and source placements are independent',()=>{const original=p('a','single',0,0);const b=board([original]);b.snapshot()[0].column=4;b.move('a',1,0);assert.equal(original.column,0);assert.equal(b.at(1,0),'a');});
+test('compiled preview loads through actual engine',()=>{const fs=require('node:fs'),vm=require('node:vm');const c=vm.runInNewContext(fs.readFileSync('dist/content.js','utf8')+'\nworkshopContent');const level=c.levels[c.previewLevelId];const b=g.create(level,c.shapes);assert.equal(b.snapshot().length,5);for(const piece of level.pieces)for(const [x,y] of g.occupiedCells(piece,c.shapes))assert.equal(b.at(x,y),piece.id);});

@@ -41,7 +41,7 @@ Extract the checkpoint ZIP. In the extracted directory, run:
 ```sh
 git clone Toy_Workshop.bundle workshop-restored
 cd workshop-restored
-git switch --detach checkpoint-05
+git switch --detach checkpoint-07
 python3 tools/build.py
 ```
 
@@ -49,3 +49,6 @@ The checkpoint-02 tag contains the baseline source. The checkpoint-03 tag adds t
 
 ## Local saves (checkpoint 6)
 Use `workshopSaves.open(window.localStorage)` from future campaign controllers. `load()` returns `{state,recovered}`; edit a copy and call `commit(state)` to persist with revision checking. Storage failures throw and must be surfaced by the caller. No automatic writes from the static preview. The initial zero inventory/coins are placeholders; campaign rewards and starting allocations are deferred. Progress is a contiguous completed-level count; no skipping is enforced by the future campaign controller. Saves are per browser origin; private mode, clearing site data, and concurrent tabs are not guaranteed. Run `node --test tests/saves.test.cjs`.
+
+## Geometry (checkpoint 7)
+`workshopGeometry.create(level, shapes)` validates initial placement and returns a board with `snapshot()`, `at(column,row)`, `inspect(id,dx,dy)` and `move(id,dx,dy)`. Displacements are integer logical cells along one axis. Inspect is nonmutating; move commits only if the entire path is clear. Blocked moves report clearSteps for the next checkpoint's drag controller. Geometry is shared with the static renderer. Gates, directional restrictions, continuous touch motion and obstacle rules are deliberately not implemented yet. Run `python3 tools/build.py && node --test tests/*.cjs`.
