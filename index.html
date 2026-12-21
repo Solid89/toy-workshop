@@ -12,17 +12,19 @@
   <script defer src="./saves.js"></script>
   <script defer src="./geometry.js"></script>
   <script defer src="./drag.js"></script>
+  <script defer src="./session.js"></script>
   <script defer src="./workshop.js"></script>
 </head>
 <body>
-  <main class="workshop" aria-label="Toy Workshop layout preview">
+  <main class="workshop" aria-label="Toy Workshop puzzle">
     <header>
-      <div class="titleplate"><span></span><h1></h1></div>
+      <div class="titleplate"><span></span><h1></h1><div id="moves">Moves 0</div></div>
       <button id="about" class="info" aria-label="About this preview">i</button>
     </header>
     <div class="timer" role="timer" aria-live="off">
       <img id="placard" alt="">
       <b aria-hidden="true"></b>
+      <div id="round-status" role="status"></div>
     </div>
     <section class="board">
       <svg aria-hidden="true" id="deck">
@@ -40,5 +42,5 @@
 
     </div>
   </main>
-  <dialog id="details"><h2>Workshop preview</h2><p>Drag blocks along a row or column. Drag fully through a matching colored gate to remove a block. Timer and tools are still previews.</p><form method="dialog"><button autofocus>Back to board</button></form></dialog>
+  <dialog id="details"><h2>Workshop preview</h2><p>Drag blocks along a row or column. Drag fully through a matching colored gate to remove a block. The timer starts with the first grab and pauses when the app is hidden. Clear every block before time runs out. Restart resets this puzzle. Other tools are still previews.</p><form method="dialog"><button autofocus>Back to board</button></form></dialog>
 </body></html>

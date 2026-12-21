@@ -56,7 +56,9 @@ for (const tool of Object.values(data.tools)) {
   const image = document.createElement('img');
   image.alt = tool.label;
   setArtwork(image, tool.art);
-  document.querySelector('.tools').append(image);
+  if(tool.id==='restart'){
+    const button=document.createElement('button');button.id='restart';button.type='button';button.setAttribute('aria-label',tool.label);image.alt='';button.append(image);document.querySelector('.tools').append(button);
+  }else document.querySelector('.tools').append(image);
 }
 
 const width = level.columns * 100;
@@ -77,9 +79,11 @@ for(const gate of level.gates){
   const y=horizontal?(gate.side==='top'?0:height-12):gate.start*100;
   addShape(gates,'rect',{x,y,width:horizontal?gate.span*100:12,height:horizontal?12:gate.span*100,fill:`var(${data.colors[gate.color].paint})`});
 }
-const boardEngine = workshopGeometry.create(level, data.shapes);
+let boardEngine = workshopGeometry.create(level, data.shapes);
 const pieceNodes = new Map();
-for (const piece of boardEngine.snapshot()) {
+function renderPieces(){
+  pieces.replaceChildren();pieceNodes.clear();
+  for (const piece of boardEngine.snapshot()) {
   const group = document.createElementNS(svgNS, "g");
   group.dataset.piece = piece.id;
   pieces.append(group);
@@ -98,10 +102,21 @@ for (const piece of boardEngine.snapshot()) {
     }
   }
 }
+}
+renderPieces();
 const seconds = level.countdownSeconds ?? workshopGameplay.startingTimeSeconds;
 const timer = document.querySelector('.timer');
-timer.querySelector('b').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-timer.setAttribute('aria-label', `Timer preview, ${seconds} seconds`);
+const session=workshopSession.create({seconds});
+const status=document.getElementById('round-status');
+function renderSession(){
+  const s=session.snapshot(), time=Math.floor(s.seconds/60)+':'+String(s.seconds%60).padStart(2,'0');
+  timer.querySelector('b').textContent=time;
+  timer.setAttribute('aria-label',`Time remaining, ${s.seconds} seconds`);
+  document.getElementById('moves').textContent='Moves '+s.moves;
+  const message=s.state==='won'?'LEVEL COMPLETE':s.state==='failed'?'TIME UP':'';
+  if(status.textContent!==message)status.textContent=message;
+  deck.dataset.state=s.state;
+}
 document.querySelector('meta[name="theme-color"]').content =
   getComputedStyle(document.documentElement).getPropertyValue('--canvas-base').trim();
 
@@ -114,19 +129,62 @@ document.getElementById('about').addEventListener('click', () => {
 
 // Pointer coordinates use the actual SVG transform, including rectangular letterboxing.
 const deck=document.getElementById('deck');
-const drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells});
-const originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
+let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells});
+let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
 function cellPoint(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(deck.getScreenCTM().inverse());return [p.x/100,p.y/100];}
 function drawOffset(id,dx,dy){const start=originalPositions.get(id), current=boardEngine.snapshot().find(p=>p.id===id);pieceNodes.get(id).setAttribute('transform',`translate(${(current.column-start.column+dx)*100} ${(current.row-start.row+dy)*100})`);}
 deck.addEventListener('pointerdown',e=>{
   if(pointer!==null || e.button!==0)return;
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
-  if(!id || !drag.begin(id,x,y))return;
+  if(!id || !session.start() || !drag.begin(id,x,y))return;
+  renderSession();
   pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
 });
-deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);});
-function endDrag(e,commit){if(e.pointerId!==pointer)return; if(commit){const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);}const result=drag.finish(commit);pointer=null;selected=null;if(result.exited){pieceNodes.get(result.id).remove();pieceNodes.delete(result.id);}else drawOffset(result.id,0,0);if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);}
+deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);});
+function cancelDrag(){
+  if(pointer===null)return;
+  const old=pointer,result=drag.finish(false);pointer=null;selected=null;
+  if(result)drawOffset(result.id,0,0);
+  if(deck.hasPointerCapture(old))deck.releasePointerCapture(old);
+}
+function endDrag(e,commit){
+  if(e.pointerId!==pointer)return;
+  if(!commit||!session.canCommit()){cancelDrag();renderSession();return;}
+  const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);
+  const result=drag.finish(true);pointer=null;selected=null;
+  if(result.exited){pieceNodes.get(result.id).remove();pieceNodes.delete(result.id);}
+  else drawOffset(result.id,0,0);
+  session.record(result,boardEngine.snapshot().length);
+  if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);
+  renderSession();
+}
 deck.addEventListener('pointerup',e=>endDrag(e,true));
 deck.addEventListener('pointercancel',e=>endDrag(e,false));
 deck.addEventListener('lostpointercapture',e=>endDrag(e,false));
+
+function restartRound(){
+  cancelDrag();
+  boardEngine=workshopGeometry.create(level,data.shapes);
+  drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells});
+  originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
+  session.restart();
+  if(document.hidden)session.suspend();
+  renderPieces();renderSession();
+}
+document.getElementById('restart').addEventListener('click',restartRound);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelDrag();session.suspend();}
+  else session.resume();
+  renderSession();
+});
+setInterval(()=>{
+  const previous=session.snapshot();
+  const current=session.tick();
+  if(previous.state!==current.state||previous.seconds!==current.seconds){
+    if(current.state==='failed')cancelDrag();
+    renderSession();
+  }
+},100);
+if(document.hidden)session.suspend();
+renderSession();

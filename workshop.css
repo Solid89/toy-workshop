@@ -26,3 +26,8 @@ dialog::backdrop { background:var(--dialog-backdrop); }
 #deck { touch-action: none; user-select: none; }
 
 #deck { overflow: hidden; }
+/* Checkpoint 10: keep gameplay readouts in the existing hardware layout. */
+#moves { color: var(--ink); font-size: .72rem; font-weight: 650; margin-top: 2px; }
+#round-status { position:absolute; bottom: 6%; font-size: clamp(.58rem, 2vw, .82rem); font-weight: 800; color: var(--accent); pointer-events:none; }
+.tools button { border:0; padding:0; background:none; border-radius:20%; display:block; min-width:0; }
+.tools button img { display:block; }

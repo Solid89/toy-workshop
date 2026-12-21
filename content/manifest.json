@@ -144,6 +144,7 @@
     "6": "Versioned local campaign save API, backup recovery and migration; campaign integration deferred",
     "7": "Pure rectangular geometry and atomic swept cell collision engine; preview uses shared geometry; touch and exits deferred",
     "8": "Pointer capture, axis-locked fractional dragging, swept collision clamp, immediate grid snap and cancellation",
-    "9": "Matching-color full-span gates, swept exit clearance, full removal on release; temporary gate indicators; final ramp art deferred"
+    "9": "Matching-color full-span gates, swept exit clearance, full removal on release; temporary gate indicators; final ramp art deferred",
+    "10": "Session state, monotonic countdown, successful move counting, latched win/timeout, restart and hidden-page pause/cancel; campaign saves integration deferred to 12"
   }
 }
