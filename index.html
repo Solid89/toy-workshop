@@ -14,6 +14,8 @@
   <script defer src="./geometry.js"></script>
   <script defer src="./drag.js"></script>
   <script defer src="./session.js"></script>
+  <script defer src="./settings/plastic.js"></script>
+  <script defer src="./plastic.js"></script>
   <script defer src="./workshop.js"></script>
   <script defer src="./stitches.js"></script>
 </head>
@@ -32,9 +34,72 @@
     <section class="board">
       <svg aria-hidden="true" id="deck">
         <defs>
+          <!-- Shared lighting maps, independent of editable block colors. -->
+          <linearGradient id="plastic-side-shade" x1="0" y1="0" x2=".25" y2="1">
+            <stop stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="var(--plastic-side-shade)"/>
+          </linearGradient>
+          <linearGradient id="plastic-bevel-shade" x1="0" y1="0" x2=".40" y2="1">
+            <stop stop-color="#fff" stop-opacity="var(--plastic-bevel-light)"/>
+            <stop offset=".32" stop-color="#fff" stop-opacity=".08"/>
+            <stop offset=".75" stop-color="#000" stop-opacity=".15"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".30"/>
+          </linearGradient>
+          <linearGradient id="plastic-face-sheen" x1="0" y1="0" x2=".35" y2="1">
+            <stop stop-color="#fff" stop-opacity="var(--plastic-face-light)"/>
+            <stop offset=".42" stop-color="#fff" stop-opacity=".035"/>
+            <stop offset="1" stop-color="#000" stop-opacity="var(--plastic-face-shade)"/>
+          </linearGradient>
+          <linearGradient id="plastic-edge-light" x1="0" y1="0" x2=".5" y2="1">
+            <stop stop-color="#fff" stop-opacity=".72"/>
+            <stop offset=".4" stop-color="#fff" stop-opacity=".13"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".26"/>
+          </linearGradient>
+          <radialGradient id="plastic-stud-contact">
+            <stop stop-color="var(--stud-shadow-color)" stop-opacity="var(--stud-shadow-opacity)"/>
+            <stop offset=".72" stop-color="#000" stop-opacity=".25"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="plastic-stud-side" x1="0" y1="0" x2=".35" y2="1">
+            <stop stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".38"/>
+          </linearGradient>
+          <radialGradient id="plastic-stud-top" cx=".34" cy=".26" r=".82">
+            <stop stop-color="#fff" stop-opacity=".33"/>
+            <stop offset=".63" stop-color="#fff" stop-opacity=".035"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".24"/>
+          </radialGradient>
+          <filter id="plastic-contact-blur" x="-.12" y="-.12" width="1.24" height="1.24" color-interpolation-filters="sRGB">
+            <feGaussianBlur stdDeviation="1.65"/>
+          </filter>
+          <g id="plastic-stud" pointer-events="none">
+            <ellipse cx="1.8" cy="4" rx="17.8" ry="16.7" fill="url(#plastic-stud-contact)"/>
+            <circle cy="2" r="15.5" fill="currentColor"/><circle cy="2" r="15.5" fill="url(#plastic-stud-side)"/>
+            <circle r="14.8" fill="currentColor"/><circle r="14.8" fill="url(#plastic-stud-top)"/>
+            <circle r="14.5" fill="none" stroke="var(--stud-edge-color)" stroke-opacity="var(--stud-edge-opacity)" stroke-width="1"/>
+            <path d="M-10 -6 Q-7 -12 -1 -12" fill="none" stroke="#fff" stroke-opacity="var(--plastic-stud-glint)" stroke-width="2.8" stroke-linecap="round"/>
+          </g>
+          <!-- Recessed satin deck tiles and raised, deliberately less glossy board pegs. -->
+          <linearGradient id="deck-satin" x1="0" y1="0" x2=".6" y2="1">
+            <stop stop-color="#fff" stop-opacity=".045"/><stop offset="1" stop-color="#000" stop-opacity=".085"/>
+          </linearGradient>
+          <linearGradient id="peg-satin" x1="0" y1="0" x2=".55" y2="1">
+            <stop stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".14"/>
+          </linearGradient>
+          <radialGradient id="peg-contact">
+            <stop stop-color="#000" stop-opacity=".52"/><stop offset=".7" stop-color="#000" stop-opacity=".29"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+          <g id="deck-peg" pointer-events="none">
+            <ellipse cx="1.4" cy="3.6" rx="14.7" ry="14.1" fill="url(#peg-contact)"/>
+            <circle cy="1.4" r="12.4" fill="var(--peg-side)"/>
+            <circle r="12" fill="var(--peg)"/><circle r="12" fill="url(#peg-satin)"/>
+            <path d="M-9 -5 Q-5 -10 2 -10" fill="none" stroke="var(--peg-edge)" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
           <pattern id="pegs" width="100" height="100" patternUnits="userSpaceOnUse">
-            <rect width="100" height="100" fill="var(--deck)" stroke="var(--deck-seam)" stroke-width="2"/>
-            <g fill="var(--peg)" stroke="var(--peg-edge)"><circle cx="25" cy="25" r="10"/><circle cx="75" cy="25" r="10"/><circle cx="25" cy="75" r="10"/><circle cx="75" cy="75" r="10"/></g>
+            <rect width="100" height="100" fill="var(--deck)"/>
+            <rect width="100" height="100" fill="url(#deck-satin)"/>
+            <path d="M0 100V0H100" fill="none" stroke="var(--deck-seam)" stroke-width="1.8"/>
+            <path d="M1 100V1H100" fill="none" stroke="var(--deck-edge-light)" stroke-width=".7"/>
+            <use href="#deck-peg" x="25" y="25"/><use href="#deck-peg" x="75" y="25"/>
+            <use href="#deck-peg" x="25" y="75"/><use href="#deck-peg" x="75" y="75"/>
           </pattern>
         </defs>
         <rect id="board-surface" fill="url(#pegs)"/>

@@ -20,14 +20,16 @@
   --stitch-length: 5.5px;
   --stitch-gap: 2.8px;
   --stitch-inset-fraction: 0.47;
-  --deck: #103d42;
+  --deck: #09343b;
   --deck-seam: #0b3034;
-  --peg: #1e5559;
-  --peg-edge: #286165;
-  --block-yellow: #eeba38;
-  --block-light-yellow: #efbf43;
-  --block-orange: #df8736;
-  --block-red: #d8515e;
+  --peg: #175963;
+  --peg-edge: #407d80;
+  --peg-side: #092b30;
+  --deck-edge-light: #23545a;
+  --block-yellow: #f6b91f;
+  --block-light-yellow: #ffc32b;
+  --block-orange: #f28a24;
+  --block-red: #e44850;
 
   /* Screen-space light and depth; board drawing uses a 500-unit viewBox. */
   --light-angle: 145deg;
@@ -39,9 +41,17 @@
   --tool-highlight: inset 1px 2px 1px #6a8d89;
   --tool-shadow: 0 3px 5px #052125a0;
   --stud-shadow-color: #000;
-  --stud-shadow-opacity: 0.19;
+  --stud-shadow-opacity: 0.48;
+  --plastic-contact-color: #03171a;
+  --plastic-contact-opacity: 0.64;
+  --plastic-side-shade: .47;
+  --plastic-bevel-light: .52;
+  --plastic-face-light: .18;
+  --plastic-face-shade: .07;
+  --plastic-edge-width: 1.4;
+  --plastic-stud-glint: .70;
   --stud-edge-color: #fff;
-  --stud-edge-opacity: 0.25;
+  --stud-edge-opacity: 0.14;
 
   /* Responsive layout */
   --screen-max-width: 600px;

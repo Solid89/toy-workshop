@@ -4,43 +4,6 @@ function addShape(parent, tag, attrs) {
   for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
   parent.append(node);
 }
-// Trace each boundary loop clockwise around occupied cells; inset toward the plastic.
-function pieceOutline(cells) {
-  const edges = new Map();
-  for (const [x, y] of cells) {
-    const corners = [[x,y], [x+1,y], [x+1,y+1], [x,y+1]];
-    corners.forEach((start, i) => {
-      const end = corners[(i+1)%4];
-      if (!edges.delete(`${end}|${start}`)) edges.set(`${start}|${end}`, {start, end, i});
-    });
-  }
-  const paths = [];
-  while (edges.size) {
-    const first = edges.values().next().value;
-    const loop = [];
-    let edge = first;
-    do {
-      loop.push(edge);
-      edges.delete(`${edge.start}|${edge.end}`);
-      if (String(edge.end) === String(first.start)) break;
-      const end = edge.end;
-      const [x, y] = end;
-      const steps = [[1,0], [0,1], [-1,0], [0,-1]];
-      edge = [1,0,3,2].map(turn => steps[(edge.i + turn) % 4])
-        .map(([dx,dy]) => edges.get(`${end}|${x+dx},${y+dy}`)).find(Boolean);
-    } while (edge);
-    const offsets = [[0,4], [-4,0], [0,-4], [4,0]];
-    const vertices = loop.flatMap(({start: [x,y], i}, j) => {
-      const previous = loop[(j+loop.length-1)%loop.length].i;
-      if (previous === i) return [];
-      return [[x*100+offsets[i][0]+offsets[previous][0],
-        y*100+offsets[i][1]+offsets[previous][1]]];
-    });
-    paths.push('M' + vertices.map(point => point.join(' ')).join('L') + 'Z');
-  }
-  return paths.join('');
-}
-
 const data = workshopContent;
 const level = data.levels[data.previewLevelId];
 const world = data.worlds[level.world];
@@ -92,16 +55,7 @@ function renderPieces(){
   const palette = data.colors[piece.color];
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
-  addShape(group,'path',{d:pieceOutline(cells),fill:color,stroke:color,'stroke-width':5,'stroke-linejoin':'round','fill-rule':'evenodd'});
-  for (const [col,row] of cells) {
-    for (const dx of [25,75]) {
-      for (const dy of [25,75]) {
-        const cx = col*100+dx, cy = row*100+dy;
-        addShape(group,'circle',{cx,cy:cy+2,r:12,fill:'var(--stud-shadow-color)',opacity:'var(--stud-shadow-opacity)'});
-        addShape(group,'circle',{cx,cy,r:12,fill:color,stroke:'var(--stud-edge-color)','stroke-opacity':'var(--stud-edge-opacity)'});
-      }
-    }
-  }
+  workshopPlasticRenderer.draw(group,cells,color,workshopPlastic,addShape);
 }
 }
 renderPieces();

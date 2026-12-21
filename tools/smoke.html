@@ -22,7 +22,7 @@ async function verify(width, height) {
     await loaded;
     const doc = frame.contentDocument;
     check(doc.title === 'Toy Workshop', 'Build missing or incorrect title');
-    check(doc.querySelectorAll('#pieces path').length === 5, 'Five sample pieces expected');
+    check(doc.querySelectorAll('#pieces [data-piece-face]').length === 5, 'Five sample pieces expected');
     check(doc.images.length === 5, 'Five approved images expected');
     await Promise.all(Array.from(doc.images, image => image.decode()));
     const page = doc.documentElement;

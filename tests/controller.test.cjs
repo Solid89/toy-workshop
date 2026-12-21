@@ -27,7 +27,7 @@ function boot(localStorage=storage(), builtFile=null){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -88,4 +88,19 @@ test('controller: board layout ratio is set from the same data as the SVG dimens
   const b=boot();
   a.equal(b.get('.board').style['--board-row-ratio'],String(b.read('level.rows/level.columns')));
   a.equal(b.get('#deck').attrs.viewBox,b.read('0 + " " + 0 + " " + width + " " + height'));
+});
+
+test('controller: layered piece renderer shares one movable group and removes every layer on exit',()=>{
+  const b=boot();
+  const original=b.get('#pieces').children.find(n=>n.dataset.piece==='yellow-left');
+  a.equal(original.children.filter(n=>n.attrs['data-piece-face']==='true').length,1);
+  a.equal(original.children.filter(n=>n.attrs['data-piece-stud']==='true').length,12);
+  b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointermove',b.event(1.5,1.5));
+  a.match(original.attrs.transform,/translate\(-100 0\)/);
+  b.deck.emit('pointercancel',b.event(1.5,1.5));
+  a.equal(original.attrs.transform,'translate(0 0)');
+  b.gesture('yellow-left',-4,0);
+  a.ok(!b.get('#pieces').children.includes(original));
+  b.get('#restart').emit('click');a.equal(b.get('#pieces').children.length,5);
+  a.ok(b.get('#pieces').children.every(n=>n.children.some(c=>c.attrs['data-piece-face']==='true')));
 });

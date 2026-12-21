@@ -1,0 +1,84 @@
+// Presentation only: contour geometry comes from occupied logical cells.
+// No collision, hit testing, timers or saves are calculated here.
+const workshopPlasticRenderer = (() => {
+  const key = p => p.join(',');
+  const step = [[1,0],[0,1],[-1,0],[0,-1]];
+  const unit = 100;
+  function boundaryLoops(cells) {
+    const edges = new Map();
+    for (const [x,y] of cells) {
+      const corners=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+      corners.forEach((start,i)=>{
+        const end=corners[(i+1)%4];
+        if(!edges.delete(key(end)+'|'+key(start)))edges.set(key(start)+'|'+key(end),{start,end,i});
+      });
+    }
+    const loops=[];
+    while(edges.size){
+      const first=edges.values().next().value,loop=[];
+      let edge=first;
+      do {
+        loop.push(edge);edges.delete(key(edge.start)+'|'+key(edge.end));
+        if(key(edge.end)===key(first.start))break;
+        const [x,y]=edge.end;
+        edge=[1,0,3,2].map(turn=>step[(edge.i+turn)%4])
+          .map(([dx,dy])=>edges.get(key([x,y])+'|'+key([x+dx,y+dy]))).find(Boolean);
+        if(!edge)throw Error('Open plastic contour');
+      }while(true);
+      loops.push(loop);
+    }
+    return loops;
+  }
+  function corners(loops,inset,radius){
+    const offset=[[0,inset],[-inset,0],[0,-inset],[inset,0]];
+    return loops.map(loop=>{
+      const vertices=loop.flatMap(({start:[x,y],i},j)=>{
+        const previous=loop[(j+loop.length-1)%loop.length].i;
+        if(previous===i)return [];
+        return [{x:x*unit+offset[i][0]+offset[previous][0],y:y*unit+offset[i][1]+offset[previous][1],concave:(i-previous+4)%4===3}];
+      });
+      return vertices.map((v,j)=>{
+        const a=vertices[(j+vertices.length-1)%vertices.length],b=vertices[(j+1)%vertices.length];
+        const before=Math.hypot(a.x-v.x,a.y-v.y),after=Math.hypot(b.x-v.x,b.y-v.y);
+        // Limit concave rounding to the inset so empty elbows stay clear.
+        const r=Math.min(radius,before*.49,after*.49,v.concave?inset*2:Infinity);
+        return {v,enter:[v.x+(a.x-v.x)*r/before,v.y+(a.y-v.y)*r/before],leave:[v.x+(b.x-v.x)*r/after,v.y+(b.y-v.y)*r/after]};
+      });
+    });
+  }
+  const point=p=>p.map(n=>Number(n.toFixed(3))).join(' ');
+  function path(loops,inset,radius){
+    return corners(loops,inset,radius).map(loop=>
+      'M'+point(loop[0].enter)+loop.map((c,i)=>(i?'L'+point(c.enter):'')+'Q'+point([c.v.x,c.v.y])+' '+point(c.leave)).join('')+'Z'
+    ).join('');
+  }
+  function draw(group,cells,paint,config,add){
+    const loops=boundaryLoops(cells);
+    const n=(v,min,max,fallback)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
+    const inset=n(config.baseInset,3,7,4);
+    const bevel=n(config.bevelInset,inset+1,10,6);
+    const face=n(config.faceInset,bevel+1,14,10);
+    const radius=n(config.cornerRadius,4,20,14);
+    const lift=n(config.faceLift,0,inset-1,3);
+    const shadow=n(config.shadowOffset,0,5,3);
+    const side=path(loops,inset,radius),rim=path(loops,bevel,radius),top=path(loops,face,Math.max(4,radius-3));
+    const layer=(name,d,fill,attrs={})=>add(group,'path',{d,fill,'fill-rule':'evenodd','data-layer':name,...attrs});
+    // A shared, modest blur is used only for the piece contact shadow, not each stud.
+    layer('contact-shadow',side,'var(--plastic-contact-color)',{transform:`translate(1.5 ${shadow})`,filter:'url(#plastic-contact-blur)',opacity:'var(--plastic-contact-opacity)'});
+    layer('side-base',side,paint);
+    layer('side-shade',side,'url(#plastic-side-shade)');
+    layer('bevel-base',rim,paint,{transform:`translate(0 ${-lift/2})`});
+    layer('bevel-light',rim,'url(#plastic-bevel-shade)',{transform:`translate(0 ${-lift/2})`});
+    const faceTransform=`translate(0 ${-lift})`;
+    layer('face',top,paint,{transform:faceTransform,'data-piece-face':'true'});
+    layer('face-sheen',top,'url(#plastic-face-sheen)',{transform:faceTransform});
+    // Fine top lip outlines each individual silhouette, even for adjacent same colors.
+    layer('face-edge',top,'none',{transform:faceTransform,stroke:'url(#plastic-edge-light)','stroke-width':'var(--plastic-edge-width)'});
+    const scale=n(config.studScale,.7,1.08,1);
+    for(const [col,row] of cells)for(const dx of [25,75])for(const dy of [25,75]){
+      add(group,'use',{href:'#plastic-stud',transform:`translate(${col*unit+dx} ${row*unit+dy-lift}) scale(${scale})`,style:`color:${paint}`,'data-piece-stud':'true'});
+    }
+  }
+  return Object.freeze({boundaryLoops,corners,path,draw});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=workshopPlasticRenderer;

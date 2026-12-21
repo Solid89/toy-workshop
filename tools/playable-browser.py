@@ -71,13 +71,13 @@ try:
                 c=context.new_cdp_session(page)
             else:
                 page.reload()
-            assert page.locator('#pieces path').count()==5
+            assert page.locator('#pieces [data-piece-face]').count()==5
             assert page.locator('#save-status').text_content()=='Saved practice best: 9 moves.'
             gesture({'pieceId':'yellow-left','dx':1,'dy':0,'action':'move'})
             page.clock.fast_forward(41000)
             assert page.locator('#round-status').inner_text()=='TIME UP'
             page.locator('#restart').tap()
-            assert page.locator('#pieces path').count()==5
+            assert page.locator('#pieces [data-piece-face]').count()==5
             assert page.locator('#moves').inner_text()=='Moves 0'
             assert not errors,errors
             print(f'{w}x{h}: portrait fit, real touch, collision, victory, reload, timeout, restart and local save passed; offline mode: {"--offline" in sys.argv}')
