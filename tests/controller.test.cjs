@@ -35,7 +35,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','sand.js','restart.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','settings/robot-motion.js','robot-motion.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','sand.js','restart.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -518,4 +518,44 @@ test('restart controller: full win resets all gate states and keeps saved practi
   b.gesture('yellow-left',-4,0);b.advance(41000);a.equal(b.read('session.snapshot().state'),'failed');
   b.get('#restart').emit('click');b.advance(2000);a.equal(freshSignature(b),fresh);a.equal(store.getItem('toy-workshop.save'),saved);
  }
+});
+
+test('robot motion controller: both bundles follow real collision-clamped drag, release gaze, blink independently and never alter game state',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  const store=storage(),b=boot(store,file,{animated:true}),scene=b.get('.timer-scene'),eye=b.get('#robot-back').children[0].children.find(n=>n.attrs['data-robot-part']==='eyeLeft'),neutral=eye.attrs.transform;
+  b.advance(3750);a.notEqual(eye.attrs.transform,neutral);a.equal(b.read('session.snapshot().state'),'ready');a.equal(b.frameCount(),0);
+  b.advance(350);a.equal(eye.attrs.transform,neutral);
+  b.deck.emit('pointerdown',b.event(2.5,1.5));a.equal(scene.dataset.robotMood,'watching');const initial=eye.attrs.transform;
+  b.deck.emit('pointermove',b.event(1.5,1.5));b.advance(100);a.notEqual(eye.attrs.transform,initial);
+  const gazed=eye.attrs.transform;b.deck.emit('pointermove',b.event(-10,1.5));b.advance(100);a.notEqual(eye.attrs.transform,gazed);
+  b.deck.emit('pointercancel',b.event(1.5,1.5));a.equal(eye.attrs.transform,neutral);
+  a.equal(b.read('session.snapshot().moves'),0);a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(store.getItem('toy-workshop.save'),null);
+ }
+});
+test('robot motion controller: worry follows timer, freeze owns cold pose, sand relieves worry, timeout retreats and restart equals fresh',()=>{
+ const store=stockedSand(),b=boot(store,null,{animated:true}),scene=b.get('.timer-scene'),back=b.get('#robot-back').children[0],front=b.get('#robot-front').children[0],fresh=freshSignature(b);
+ beginRound(b);b.advance(26000);a.equal(scene.dataset.robotMood,'worried');
+ b.advance(9000);a.equal(scene.dataset.robotMood,'urgent');
+ b.get('#freeze').emit('click');a.equal(scene.dataset.robotMood,'cold');const frozen=back.attrs.transform;
+ b.advance(3000);a.equal(back.attrs.transform,frozen);a.equal(b.get('.workshop').dataset.winter,'true');
+ b.get('#sand').emit('click');a.equal(scene.dataset.robotMood,'cold');
+ b.advance(2000);a.equal(scene.dataset.robotMood,'worried');a.equal(b.get('.workshop').dataset.winter,'false');
+ b.advance(17000);a.equal(scene.dataset.robotMood,'failed');b.advance(400);a.equal(back.attrs.transform,front.attrs.transform);
+ a.notEqual(back.attrs.transform,back.attrs.transform.replace(/translate\([^)]*\)/,'translate(0 0)'));
+ b.advance(500);a.equal(back.attrs.opacity,'0');a.equal(front.attrs.opacity,'0');
+ const saved=store.getItem('toy-workshop.save');b.get('#restart').emit('click');a.equal(scene.dataset.robotMood,'idle');a.equal(freshSignature(b),fresh);a.equal(store.getItem('toy-workshop.save'),saved);
+});
+test('robot motion controller: victory has bounded celebration, restart during it clears state, hidden terminal does not replay',()=>{
+ const b=boot(storage(),null,{animated:true}),scene=b.get('.timer-scene'),back=b.get('#robot-back').children[0],fresh=freshSignature(b);
+ win(b);a.equal(scene.dataset.robotMood,'won');b.advance(350);const bounce=back.attrs.transform;
+ b.doc.hidden=true;b.doc.emit('visibilitychange');b.advance(90000);a.equal(back.attrs.transform,bounce);
+ b.doc.hidden=false;b.doc.emit('visibilitychange');a.equal(back.attrs.transform,bounce);
+ b.advance(1100);const end=back.attrs.transform;b.advance(5000);a.equal(back.attrs.transform,end);
+ b.get('#restart').emit('click');a.equal(scene.dataset.robotMood,'rewinding');b.advance(1500);a.equal(scene.dataset.robotMood,'idle');a.equal(freshSignature(b),fresh);
+});
+test('robot motion controller: reduced motion uses static expressions and instant retreat without layout or session changes',()=>{
+ const b=boot(storage(),null,{animated:true,reduced:true}),scene=b.get('.timer-scene'),back=b.get('#robot-back').children[0],eye=back.children.find(n=>n.attrs['data-robot-part']==='eyeLeft'),neutral=eye.attrs.transform;
+ b.advance(3750);a.equal(eye.attrs.transform,neutral);a.equal(scene.style['--robot-pose-transition'],'0ms');
+ beginRound(b);b.advance(41000);a.equal(scene.dataset.robotMood,'failed');a.equal(back.attrs.opacity,'0');a.equal(b.frameCount(),0);
+ b.get('#restart').emit('click');a.equal(back.attrs.opacity,'1');a.equal(scene.dataset.robotMood,'idle');a.equal(b.read('session.snapshot().seconds'),40);
 });

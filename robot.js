@@ -28,18 +28,23 @@ const workshopRobotRenderer=(()=>{
       add(g,'image',{href:artwork(art),x,y,width,height,preserveAspectRatio:'xMidYMid meet'});
       nodes.set(id,g);
     }
+    const attributes=new WeakMap();
+    function write(node,key,value){
+      let cached=attributes.get(node);if(!cached){cached={};attributes.set(node,cached);}
+      if(cached[key]!==value){node.setAttribute(key,value);cached[key]=value;}
+    }
     function setPose(pose={}){
       const body={...style.neutral.body,...pose.body};
       const bodyTransform=transform(body,style.bodyPivot);
       for(const group of [rearBody,frontBody]){
-        group.setAttribute('transform',bodyTransform);
-        group.setAttribute('opacity',Math.max(0,Math.min(1,number(body.opacity,1))));
+        write(group,'transform',bodyTransform);
+        write(group,'opacity',Math.max(0,Math.min(1,number(body.opacity,1))));
       }
       for(const [id,node] of nodes){
         const defaults=style.neutral[id]||{},p={...defaults,...pose[id]};
         const {rect,pivot}=style.parts[id];
-        node.setAttribute('transform',transform(p,pivot||[rect[0]+rect[2]/2,rect[1]+rect[3]/2]));
-        node.setAttribute('opacity',Math.max(0,Math.min(1,number(p.opacity,1))));
+        write(node,'transform',transform(p,pivot||[rect[0]+rect[2]/2,rect[1]+rect[3]/2]));
+        write(node,'opacity',Math.max(0,Math.min(1,number(p.opacity,1))));
       }
     }
     setPose();

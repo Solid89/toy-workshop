@@ -10,8 +10,10 @@ const workshopFreezeRenderer=(()=>{
       const ms=duration(next?motion.freezeFrostInMs:motion.freezeThawMs);
       root.style.setProperty('--freeze-transition-ms',Math.max(0,Number.isFinite(ms)?ms:0)+'ms');
       root.dataset.winter=String(next);
-      if(next)robot.setPose(style.coldPose);
-      else if(previous===true)robot.reset();
+      // Legacy standalone renderer callers may supply a robot; the live game
+      // delegates the cold pose to its single expression controller.
+      if(next)robot?.setPose(style.coldPose);
+      else if(previous===true)robot?.reset();
     }
     return Object.freeze({render});
   }

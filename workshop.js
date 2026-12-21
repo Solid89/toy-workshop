@@ -17,7 +17,7 @@ function setArtwork(image, id) {
 }
 setArtwork(document.querySelector('#placard'), world.placardArt);
 const robotView=workshopRobotRenderer.mount({scene:document.querySelector('.timer-scene'),back:document.getElementById('robot-back'),front:document.getElementById('robot-front'),style:workshopRobotStyle,artwork:id=>workshopArtwork[data.artwork[id].file],add:addShape});
-const freezeView=workshopFreezeRenderer.mount({root:document.querySelector('.workshop'),robot:robotView,style:workshopFreezeStyle,motion:workshopMotion,duration:motionDurationMs});
+const freezeView=workshopFreezeRenderer.mount({root:document.querySelector('.workshop'),style:workshopFreezeStyle,motion:workshopMotion,duration:motionDurationMs});
 const toolbarView=workshopToolbar.mount({root:document.querySelector('.tools'),tools:data.tools,artwork:id=>workshopArtwork[data.artwork[id].file],create:tag=>document.createElement(tag)});
 
 const width = level.columns * 100;
@@ -60,6 +60,9 @@ const seconds = level.countdownSeconds ?? workshopGameplay.startingTimeSeconds;
 const timer = document.querySelector('.timer');
 const timerView=workshopTimerRenderer.mount({defs:document.getElementById('timer-defs'),lenses:document.getElementById('timer-lenses'),digits:document.getElementById('timer-digits'),style:workshopTimerStyle,initialSeconds:seconds,add:addShape});
 const session=workshopSession.create({seconds});
+const robotMotionView=workshopRobotMotion.mount({robot:robotView,scene:document.querySelector('.timer-scene'),
+  style:workshopRobotMotionStyle,coldPose:workshopFreezeStyle.coldPose,initialSeconds:seconds,
+  now:()=>performance.now(),duration:motionDurationMs});
 const status=document.getElementById('round-status');
 const saveStatus=document.getElementById('save-status');
 let roundSaved=null,hammerAssisted=false;
@@ -118,6 +121,7 @@ function renderSession(){
   if(s.state!=='playing'&&(sandBusy||sandAward))clearSandRound();
   timerView.render(s);
   freezeView.render(s);
+  renderRobot(s);
   const timerLabel=`Time remaining, ${s.seconds} seconds${s.frozen?', frozen':''}`;
   if(lastTimerLabel!==timerLabel){timer.setAttribute('aria-label',timerLabel);lastTimerLabel=timerLabel;}
   toolbarView.setFreezeState(s);
@@ -152,6 +156,21 @@ const deck=document.getElementById('deck');
 let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
 let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
+let robotTarget=null,robotGrabCenter=null;
+// The gaze is computed from the selected piece's occupied cells plus the
+// collision-clamped visual offset, never from an unrelated screen touch.
+function trackRobot(id,dx=0,dy=0){
+  if(id!==null){
+    const p=boardEngine.snapshot().find(p=>p.id===id);
+    if(!p)return;
+    const cells=workshopGeometry.occupiedCells(p,data.shapes);
+    robotGrabCenter=[cells.reduce((a,c)=>a+c[0]+.5,0)/cells.length,cells.reduce((a,c)=>a+c[1]+.5,0)/cells.length];
+  }
+  if(robotGrabCenter)robotTarget={x:2*(robotGrabCenter[0]+dx)/level.columns-1,y:2*(robotGrabCenter[1]+dy)/level.rows-1};
+}
+function clearRobotTarget(){robotGrabCenter=null;robotTarget=null;}
+function renderRobot(snapshot){robotMotionView.render(snapshot,{target:robotTarget,rewinding:rewindActive,paused:document.hidden||details.open===true});}
+
 let rewindHistory=[],rewindOverflow=false,rewindActive=false,rewindFinish=null;
 document.querySelector('.workshop').dataset.rewinding='false';
 document.getElementById('restart').style.setProperty('--rewind-turn','0deg');
@@ -300,14 +319,14 @@ deck.addEventListener('pointerdown',e=>{
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(hammerArmed){hammerDown(e,id);return;}
   if(!id || !session.start() || !drag.begin(id,x,y))return;
-  freezeNotice='';hammerNotice='';sandNotice='';renderSession();
-  pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
+  freezeNotice='';hammerNotice='';sandNotice='';
+  pointer=e.pointerId;selected=id;trackRobot(id);renderSession();deck.setPointerCapture(pointer);e.preventDefault();
 });
-deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)queueDragPaint(d);});
+deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d){trackRobot(null,d.dx,d.dy);queueDragPaint(d);}});
 function cancelDrag(){
   clearDragPaint();
   if(pointer===null)return;
-  const old=pointer,result=drag.finish(false);pointer=null;selected=null;
+  const old=pointer,result=drag.finish(false);pointer=null;selected=null;clearRobotTarget();
   if(result)drawOffset(result.id,0,0);
   if(deck.hasPointerCapture(old))deck.releasePointerCapture(old);
 }
@@ -318,7 +337,7 @@ function endDrag(e,commit){
   const d=drag.update(...cellPoint(e));if(d)drawOffset(d.id,d.dx,d.dy);
   const from=translation(selected,d?.dx||0,d?.dy||0),base=translation(selected,0,0);
   const color=boardEngine.snapshot().find(p=>p.id===selected).color;
-  const result=drag.finish(true);pointer=null;selected=null;
+  const result=drag.finish(true);pointer=null;selected=null;clearRobotTarget();
   if(result.exited){animateDeparture(result,from,base,color);}
   else {
     if(result.ok&&(result.dx||result.dy))recordRewind({id:result.id,kind:'move',from:base.slice(),to:translation(result.id,0,0)});
@@ -342,7 +361,7 @@ function restartRound(){
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
-  session.restart();robotView.reset();roundSaved=null;hammerAssisted=false;freezeNotice='';refreshPracticeStatus();
+  session.restart();clearRobotTarget();robotMotionView.reset();roundSaved=null;hammerAssisted=false;freezeNotice='';refreshPracticeStatus();
   if(document.hidden)session.suspend();
   renderPieces();startRewind(plan);renderSession();
 }
@@ -402,7 +421,7 @@ setInterval(()=>{
   if(!lastRendered||lastRendered.state!==current.state||lastRendered.seconds!==current.seconds||lastRendered.frozen!==current.frozen||lastSandLocked!==sandLocked()){
     if(current.state==='failed'){cancelHammerSelection();finishHammer();cancelDrag();}
     renderSession();
-  }
+  }else renderRobot(current);
 },100);
 if(document.hidden)session.suspend();
 refreshPracticeStatus();renderSession();
