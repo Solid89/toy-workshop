@@ -66,7 +66,8 @@ const height = level.rows * 100;
 document.querySelector('#deck').setAttribute('viewBox', `0 0 ${width} ${height}`);
 document.querySelector('#board-surface').setAttribute('width', width);
 document.querySelector('#board-surface').setAttribute('height', height);
-document.querySelector('.board').style.aspectRatio = `${level.columns} / ${level.rows}`;
+// The layout uses logical cell aspect; SVG remains the sole drag coordinate system.
+document.querySelector('.board').style.setProperty('--board-row-ratio', String(level.rows / level.columns));
 
 const pieces = document.getElementById('pieces');
 // Temporary gate indicators; dimensional ramps and completion styling are later checkpoints.

@@ -37,10 +37,19 @@
 
   /* Responsive layout */
   --screen-max-width: 600px;
-  --screen-height-limit: 67svh;
+  --safe-gutter: 12px;
+  --layout-min-height: 500px;
+  --header-control-size: 44px;
+  --header-control-gap: 8px;
+  --board-min-space: 150px;
+  --gate-clearance-inline: 6px;
+  --gate-clearance-block: 12px;
+  --badge-clearance: 12px;
+  --timer-height-budget: 31svh;
+  --toolbar-height-budget: 42svh;
   --section-gap: clamp(12px, 2.2svh, 28px);
   --timer-width: 65%;
-  --rim-width: 5.5%;
+  --rim-fraction: 0.055; /* Uniform rim as a fraction of outer board width. */
   --rim-radius: 7%;
   --stitch-inset: 2.4%;
   --toolbar-width: 90%;

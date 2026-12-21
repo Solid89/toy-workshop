@@ -148,6 +148,7 @@
     "10": "Session state, monotonic countdown, successful move counting, latched win/timeout, restart and hidden-page pause/cancel; campaign saves integration deferred to 12",
     "11": "Versioned per-level solution certificates, exact drag/geometry replay, campaign coverage check and verified length classification; later mechanics must extend verifier; no optimality or timer fairness claim",
     "12": "Playable preview completion and persistent practice best, no campaign unlock or economy change; touch-reachable edge release using full-path validation; simulated DOM regression passed, portrait browser acceptance pending",
-    "13": "Private offline PWA package and standalone HTML; versioned scoped cache, offline bundle and save-recovery simulation; real browser and installed-device acceptance pending; no public deployment"
+    "13": "Private offline PWA package and standalone HTML; versioned scoped cache, offline bundle and save-recovery simulation; real browser and installed-device acceptance pending; no public deployment",
+    "14": "Safe-area responsive header, timer, proportional rectangular board and tool row; reserved gate and badge space, stable viewport and short-screen scroll fallback; layout math and regression tests passed; real rendering pending"
   }
 }

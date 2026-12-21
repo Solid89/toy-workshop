@@ -3,7 +3,7 @@ const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('no
 function storage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};}
 function boot(localStorage=storage(), builtFile=null){
   class Node {
-    constructor(){this.children=[];this.attrs={};this.dataset={};this.style={};this.events={};this.textContent='';this.captured=null;}
+    constructor(){this.children=[];this.attrs={};this.dataset={};this.style={setProperty(k,v){this[k]=v;}};this.events={};this.textContent='';this.captured=null;}
     append(n){this.children.push(n);n.parent=this;}
     before(){}
     replaceChildren(){this.children=[];}
@@ -82,4 +82,10 @@ for(const file of ['dist/index.html','dist/offline/index.html'])test('offline bu
   const again=boot(store,file);a.equal(again.get('#save-status').textContent,'Saved practice best: 9 moves.');
   a.equal(again.read('boardEngine.snapshot().length'),5);
   a.equal(again.read('session.snapshot().state'),'ready');
+});
+
+test('controller: board layout ratio is set from the same data as the SVG dimensions',()=>{
+  const b=boot();
+  a.equal(b.get('.board').style['--board-row-ratio'],String(b.read('level.rows/level.columns')));
+  a.equal(b.get('#deck').attrs.viewBox,b.read('0 + " " + 0 + " " + width + " " + height'));
 });
