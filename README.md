@@ -1,6 +1,6 @@
 # Toy Workshop
 
-Checkpoint 4 adds editable settings to the runnable layout from Checkpoint 2. The board and tools are a static layout fixture. The info dialog is interactive.
+Checkpoint 5 loads the layout and approved artwork from editable content records. The board and tools are a static layout fixture. The info dialog is interactive.
 
 ## Build and check
 
@@ -12,6 +12,12 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open http://127.0.0.1:8000/dist/ to see the standalone build. It can also be opened directly as a file. For the browser smoke check, visit http://127.0.0.1:8000/tools/smoke.html and wait for both PASS lines. The test uses a same-origin HTTP server and checks the sample pieces, artwork, viewport fit, info dialog and idle board position at phone and iPad sizes.
+
+## Edit content
+
+Edit `content/levels/003.json` for placements and gates, `content/catalog.json` for shared shapes, colors, worlds, tools and artwork, and see `content/manifest.json` for campaign constraints. IDs are stable. Coordinates and gate starts are zero-based logical cells. Shape rows use X for occupied cells and dots for empty cells. Gate spans run along their wall edge. The build validates records before compiling both the standalone preview and the content script used by the source entry. Rebuild after JSON edits.
+
+The default time comes from tuning settings. An individual level can specify `countdownSeconds`. Current validation verifies static bounds, overlaps and directional gate clearance. Runtime reachability, obstacle dependency validation and verified solutions are future engine milestones. Gate records are validated at this step; the preview keeps the prior gate-free drawing.
 
 ## Tune the baseline
 
@@ -35,7 +41,7 @@ Extract the checkpoint ZIP. In the extracted directory, run:
 ```sh
 git clone Toy_Workshop.bundle workshop-restored
 cd workshop-restored
-git switch --detach checkpoint-04
+git switch --detach checkpoint-05
 python3 tools/build.py
 ```
 

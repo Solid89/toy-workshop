@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "workshop-003",
+  "world": "toy-workshop",
+  "number": 3,
+  "columns": 5,
+  "rows": 5,
+  "pieces": [
+    {"id": "yellow-left", "shape": "elbow-left", "color": "yellow", "column": 2, "row": 1},
+    {"id": "yellow-bar", "shape": "bar-horizontal-2", "color": "yellow", "variant": "light", "column": 3, "row": 1},
+    {"id": "yellow-right", "shape": "elbow-right", "color": "yellow", "column": 3, "row": 2},
+    {"id": "orange-bar", "shape": "bar-vertical-2", "color": "orange", "column": 2, "row": 3},
+    {"id": "red-square", "shape": "single", "color": "red", "column": 0, "row": 4}
+  ],
+  "gates": [
+    {"id": "orange-top", "side": "top", "start": 0, "span": 1, "color": "orange"},
+    {"id": "red-top", "side": "top", "start": 2, "span": 1, "color": "red"},
+    {"id": "yellow-left-exit", "side": "left", "start": 1, "span": 2, "color": "yellow"}
+  ]
+}
