@@ -130,17 +130,17 @@
       "campaign solvable without optional tools",
       "no circular or exploit-based solutions",
       "human-tested countdown",
-      "9 \u00d7 9 touch and readability"
+      "9 × 9 touch and readability"
     ]
   },
   "checkpoints": {
     "5": "Versioned content and rectangular cap validation",
-    "7\u201313": "Shared geometry and movement rules, gate clearance, real-engine replay",
-    "14\u201321": "Preserve approved visuals; touch and clarity during live motion",
-    "28\u201335": "Prove sizes through 9 \u00d7 9, directional pieces, locks, ice, screws, shells and mechanic interactions in bounded substeps",
-    "40\u201342": "Level 51, difficulty rubric, staged mechanic teaching and human playtesting",
-    "43\u201354": "Use size progression as guidance; require strategic variety and verified solutions",
-    "55\u201358": "Accessibility, maximum-size device testing, and release verification",
+    "7–13": "Shared geometry and movement rules, gate clearance, real-engine replay",
+    "14–21": "Preserve approved visuals; touch and clarity during live motion",
+    "28–35": "Prove sizes through 9 × 9, directional pieces, locks, ice, screws, shells and mechanic interactions in bounded substeps",
+    "40–42": "Level 51, difficulty rubric, staged mechanic teaching and human playtesting",
+    "43–54": "Use size progression as guidance; require strategic variety and verified solutions",
+    "55–58": "Accessibility, maximum-size device testing, and release verification",
     "6": "Versioned local campaign save API, backup recovery and migration; campaign integration deferred",
     "7": "Pure rectangular geometry and atomic swept cell collision engine; preview uses shared geometry; touch and exits deferred",
     "8": "Pointer capture, axis-locked fractional dragging, swept collision clamp, immediate grid snap and cancellation",
@@ -160,6 +160,7 @@
     "22": "Freeze countdown-only logic with existing configurable five-second duration, exact elapsed-time split at expiration, foreground-only pause budget and movement enabled. Spend exactly one saved freeze via revision-checked persistence before activation; no overlapping use, zero-stock or invalid/failed-save use, no grant or refund. Terminal/restart/reload clears round-local effect, visibility preserves remaining pause. Accessible existing status/toolbar state and deck frozen flag, visual winter treatment deferred to 23. 109 regression tests including both bundled controllers passed; real Chromium and offline installed-device acceptance blocked.",
     "23": "Separate state-driven winter appearance with original transparent hoarfrost and icicle PNGs, ambient blue lighting behind gameplay, cyan amber-lens override and freeze button/rim glow, editable cold robot pose, independently tuned 350ms onset and 480ms thaw with reduced-motion support. No session, inventory, collision, existing artwork or offline source modifications. 114 regression tests and verified nine-move practice replay passed; renderer-derived frozen fixture inspected, online/offline browser acceptance blocked by missing Chromium.",
     "24": "Hammer armed target selection, valid same-piece release, revision-checked one-stock spend, atomic ordinary-piece destruction distinct from matching exit and one move, no assisted practice-best overwrite. Original dimensional icon flies from toolbar, strike face lands at touched cell and colored chips disperse; independently configurable 420ms swing and 260ms impact, reduced motion, cancellation prior to commit and presentation-only cleanup afterward. Future special pieces fail closed. 126 automated tests and 9-move no-tool replay passed; actual browser touch, animation and installed offline acceptance blocked by missing Chromium.",
-    "25": "Sand timer restores editable exact 10 seconds once after valid revision-checked stock spend in an active round, preserves fractional elapsed time and freeze budget, rejects terminal/invalid/zero-stock spends. Independent 600ms duplicate-tap guard and 600ms presentation; approved hourglass lifts, tilts, pours golden grains into metallic timer and returns, gain indicator and noninteractive layers, reduced motion and cosmetic cancellation on restart/terminal/hide/resize/scroll. No board/exit/asset/offline source changes; existing time-only practice-best and hammer-assisted policies preserved. 138 automated regressions and 9-move no-tool replay passed; rendered static fixture inspected; actual Chromium and installed-device acceptance blocked."
+    "25": "Sand timer restores editable exact 10 seconds once after valid revision-checked stock spend in an active round, preserves fractional elapsed time and freeze budget, rejects terminal/invalid/zero-stock spends. Independent 600ms duplicate-tap guard and 600ms presentation; approved hourglass lifts, tilts, pours golden grains into metallic timer and returns, gain indicator and noninteractive layers, reduced motion and cosmetic cancellation on restart/terminal/hide/resize/scroll. No board/exit/asset/offline source changes; existing time-only practice-best and hammer-assisted policies preserved. 138 automated regressions and 9-move no-tool replay passed; rendered static fixture inspected; actual Chromium and installed-device acceptance blocked.",
+    "26": "Exact fresh-round authoritative restart with no save writes or refunds, bounded round-local presentation history, reverse committed movement and full mask-clipped gate re-entry, destroyed block reappearance at last committed location, backward icon rotation and editable warm highlights. Configurable 550–1400ms rewind; repeat, new touch, escape, hide, resize, scroll and info cancel safely; reduced motion and invalid/overflow history fall back to instant reset. 147 regression tests passed, nine-move verified no-tool replay preserved, static frame inspection; online/offline Chromium acceptance remains blocked."
   }
 }

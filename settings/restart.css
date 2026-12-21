@@ -1,0 +1,20 @@
+:root {
+  --rewind-glow:#ffd58e;
+  --rewind-shadow:drop-shadow(0 0 4px #ffe2a080);
+  --rewind-ring:0 0 10px #ffce7080;
+  --rewind-turn:0deg;
+}
+.workshop[data-rewinding="true"] #restart {
+  box-shadow:var(--tool-highlight),var(--tool-shadow),var(--rewind-ring);
+}
+.workshop[data-rewinding="true"] #restart .tool-icon {
+  transform:rotate(var(--rewind-turn));
+}
+#pieces [data-rewind-focus="true"] {
+  filter:var(--rewind-shadow);
+}
+/* A thin warm outline follows the leather rim without covering the playfield. */
+.workshop[data-rewinding="true"] .board {
+  outline:1px solid var(--rewind-glow);
+  outline-offset:1px;
+}

@@ -13,12 +13,32 @@ const actual=process.argv.includes('--actual'),transparent=process.argv.includes
 const fixture=actual?level:{...level,gates:[...level.gates,{id:'right-demo',side:'right',start:2,span:2,color:'yellow'},{id:'bottom-demo',side:'bottom',start:2,span:1,color:'orange'},{id:'adjacent-demo',side:'bottom',start:3,span:1,color:'red'}]};
 const renderer=gates.mount({level:fixture,colors,rimFraction:Number(vars['--rim-fraction']),defs,ramps,lips,pieces,add:make});
 const width=level.columns*100,height=level.rows*100,depth=renderer.depthFor('yellow-left-exit');
+const phaseArg=process.argv.find(a=>a.startsWith('--rewind-phase='));
+let rewindFrame=null;
+if(actual&&phaseArg){
+ const rewind=require('../restart.js'),geo=require('../geometry.js');
+ const engine=geo.create(level,Object.fromEntries(Object.entries(shapes).map(([id,cells])=>[id,{cells}])));
+ const origin=new Map(engine.snapshot().map(p=>[p.id,p])),history=[];
+ for(const m of require('../content/solutions/workshop-003.json').moves.slice(0,3)){
+  const p=engine.snapshot().find(p=>p.id===m.pieceId),o=origin.get(p.id),base=[(p.column-o.column)*100,(p.row-o.row)*100];
+  const exit=m.action==='exit',r=exit?engine.exit(p.id,m.dx,m.dy):engine.move(p.id,m.dx,m.dy);
+  if(!r.ok)throw Error('Fixture move rejected');
+  const d=exit?renderer.depthFor(r.gateId)+10:0;
+  history.push({id:p.id,kind:exit?'exit':'move',from:base,to:[base[0]+m.dx*100+Math.sign(m.dx)*d,base[1]+m.dy*100+Math.sign(m.dy)*d],gateId:r.gateId});
+ }
+ const red=origin.get('red-square');
+ history.push({id:red.id,kind:'destroy',from:[0,0],to:[0,0]});
+ rewindFrame=rewind.sample(rewind.prepare([...origin.keys()],history),Number(phaseArg.split('=')[1]));
+}
 for(const part of level.pieces.filter(p=>(actual||p.color!=='red')&&(!hammerRemoved||p.id!=='red-square'))){
  const paint=part.variant?colors[part.color].variants[part.variant]:colors[part.color].paint;
  const cells=shapes[part.shape].map(([x,y])=>[x+part.column,y+part.row]);
  // Show yellow elbow halfway through its left gate, as a visual-only fixture.
  const exiting=!actual&&part.id==='yellow-left',wrapper=make(pieces,'g',{'clip-path':renderer.clipFor(exiting?'yellow-left-exit':null)});
- const group=make(wrapper,'g',exiting?{transform:'translate(-242 0)'}:{});
+ const state=rewindFrame?.states.get(part.id);
+ if(state){wrapper.attrs['clip-path']=renderer.clipFor(state.gateId);wrapper.attrs.opacity=state.opacity;}
+ const group=make(wrapper,'g',state?{transform:'translate('+state.offset.join(' ')+')'}:exiting?{transform:'translate(-242 0)'}:{});
+ if(rewindFrame?.focus===part.id)group.attrs.style='filter:drop-shadow(0 0 4px #ffe2a080)';
  plastic.draw(group,cells,'var('+paint+')',config,make);
 }
 renderer.sync(level.pieces.filter(p=>actual||p.color!=='red'));

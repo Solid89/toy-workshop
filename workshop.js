@@ -131,7 +131,7 @@ function renderSession(){
   lastRendered=s;
   const movesText='Moves '+s.moves;
   if(movesNode.textContent!==movesText)movesNode.textContent=movesText;
-  const message=s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice||sandNotice|| (s.frozen?'TIMER FROZEN':freezeNotice);
+  const message=rewindActive?'REWINDING':s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice||sandNotice|| (s.frozen?'TIMER FROZEN':freezeNotice);
   if(status.textContent!==message)status.textContent=message;
   if(deck.dataset.state!==s.state)deck.dataset.state=s.state;
   if(deck.dataset.frozen!==String(s.frozen))deck.dataset.frozen=String(s.frozen);
@@ -141,7 +141,7 @@ document.querySelector('meta[name="theme-color"]').content =
 
 const details = document.getElementById('details');
 document.getElementById('about').addEventListener('click', () => {
-  cancelHammerSelection();finishHammer();finishSand();renderSession();
+  finishRewind();cancelHammerSelection();finishHammer();finishSand();renderSession();
   details.showModal();
   const duration = motionDurationMs(workshopMotion.dialogRevealMs);
   if (duration > 0) details.animate([{opacity: 0}, {opacity: 1}], {duration, easing: 'ease-out'});
@@ -152,6 +152,46 @@ const deck=document.getElementById('deck');
 let drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
 let originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
 let pointer=null, selected=null;
+let rewindHistory=[],rewindOverflow=false,rewindActive=false,rewindFinish=null;
+document.querySelector('.workshop').dataset.rewinding='false';
+document.getElementById('restart').style.setProperty('--rewind-turn','0deg');
+function recordRewind(step){
+  if(rewindOverflow)return;
+  if(rewindHistory.length>=workshopRestart.MAX_HISTORY){rewindHistory=[];rewindOverflow=true;return;}
+  rewindHistory.push(step);
+}
+function finishRewind(){rewindFinish?.();}
+function startRewind(plan){
+  const duration=motionDurationMs(workshopRestart.duration(plan?.reverse.length??0,workshopMotion.restartRewindMs,workshopMotion.restartStepMs,workshopMotion.restartMaxMs));
+  if(!plan||document.hidden||!globalThis.requestAnimationFrame||!Number.isFinite(duration)||duration<=0)return;
+  const root=document.querySelector('.workshop'),button=document.getElementById('restart');
+  rewindActive=true;root.dataset.rewinding='true';
+  function paint(frame){
+    for(const [id,state] of frame.states){
+      const node=pieceNodes.get(id);
+      translatePiece(node,state.offset);writeClip(node,gateRenderer.clipFor(state.gateId));
+      if(node.rewindOpacity!==state.opacity){node.wrapper.setAttribute('opacity',state.opacity);node.rewindOpacity=state.opacity;}
+      const focus=id===frame.focus;
+      if(node.rewindFocus!==focus){node.wrapper.setAttribute('data-rewind-focus',String(focus));node.rewindFocus=focus;}
+    }
+    button.style.setProperty('--rewind-turn',frame.turn+'deg');
+  }
+  let doneCalled=false;
+  function done(){
+    if(doneCalled)return;doneCalled=true;rewindActive=false;rewindFinish=null;
+    for(const node of pieceNodes.values()){
+      // Exact fresh presentation, not a lingering zero offset/hidden wrapper.
+      node.group.removeAttribute('transform');node.lastTransform=null;
+      node.wrapper.removeAttribute('opacity');node.wrapper.removeAttribute('data-rewind-focus');
+      delete node.rewindOpacity;delete node.rewindFocus;writeClip(node,gateRenderer.clipFor(null));
+    }
+    button.style.setProperty('--rewind-turn','0deg');root.dataset.rewinding='false';renderSession();
+  }
+  try{
+    const finish=workshopRestart.animate({plan,duration,paint,done,raf:globalThis.requestAnimationFrame.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now()});
+    if(!doneCalled)rewindFinish=finish;
+  }catch(_){done();}
+}
 let hammerArmed=false,hammerPress=null,hammerBusy=false,hammerFinish=null,hammerNotice='';
 const hammerButton=document.getElementById('hammer');
 function hammerStock(){
@@ -180,6 +220,7 @@ function hammerUp(e,commit){
   cancelHammerSelection();
   const piece=boardEngine.snapshot().find(p=>p.id===id);
   if(!piece){renderSession();return;}
+  const rewindOffset=translation(id,0,0);
   let result;
   try{result=workshopHammer.commit({engine:boardEngine,id,session,consume:()=>workshopSaves.consumeHammer(workshopSaves.open(globalThis.localStorage))!==null});}
   catch(_){hammerNotice='HAMMER NOT SAVED';}
@@ -187,6 +228,7 @@ function hammerUp(e,commit){
     if(!hammerNotice)hammerNotice=result?.reason==='no-stock'?'NO HAMMER AVAILABLE':'';
     refreshToolInventory();renderSession();return;
   }
+  recordRewind({id,kind:'destroy',from:rewindOffset,to:rewindOffset.slice()});
   hammerAssisted=true;hammerNotice='';freezeNotice='';sandNotice='';
   session.record(result,boardEngine.snapshot().length);
   // Occupancy has already been cleared. Keep only the visual wrapper until impact.
@@ -247,13 +289,14 @@ function animateDeparture(result,from,base,color){
   const depth=gateRenderer.depthFor(result.gateId)+10;
   const to=[base[0]+result.dx*100+Math.sign(result.dx)*depth,base[1]+result.dy*100+Math.sign(result.dy)*depth];
   const entry={color,finish:()=>{}};departures.set(result.id,entry);
+  recordRewind({id:result.id,kind:'exit',from:base.slice(),to:to.slice(),gateId:result.gateId});
   entry.finish=workshopGateRenderer.animate({from,to,duration:motionDurationMs(workshopMotion.gateExitMs),
     draw:p=>translatePiece(node,p),done:()=>{node.wrapper.remove();departures.delete(result.id);syncGates();},
     raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now()});
 }
 deck.addEventListener('pointerdown',e=>{
   if(pointer!==null || hammerPress!==null || e.button!==0)return;
-  finishHammer();finishDepartures();
+  finishRewind();finishHammer();finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(hammerArmed){hammerDown(e,id);return;}
   if(!id || !session.start() || !drag.begin(id,x,y))return;
@@ -277,7 +320,10 @@ function endDrag(e,commit){
   const color=boardEngine.snapshot().find(p=>p.id===selected).color;
   const result=drag.finish(true);pointer=null;selected=null;
   if(result.exited){animateDeparture(result,from,base,color);}
-  else drawOffset(result.id,0,0);
+  else {
+    if(result.ok&&(result.dx||result.dy))recordRewind({id:result.id,kind:'move',from:base.slice(),to:translation(result.id,0,0)});
+    drawOffset(result.id,0,0);
+  }
   const round=session.record(result,boardEngine.snapshot().length);
   if(round.state==='won')savePracticeWin(round);
   if(deck.hasPointerCapture(e.pointerId))deck.releasePointerCapture(e.pointerId);
@@ -288,13 +334,17 @@ deck.addEventListener('pointercancel',e=>hammerPress?hammerUp(e,false):endDrag(e
 deck.addEventListener('lostpointercapture',e=>hammerPress?hammerUp(e,false):endDrag(e,false));
 
 function restartRound(){
+  if(rewindActive){finishRewind();return;}
+  let plan=rewindOverflow?null:workshopRestart.prepare([...originalPositions.keys()],rewindHistory);
+  if(!workshopRestart.matches(plan,boardEngine.snapshot(),originalPositions))plan=null;
+  rewindHistory=[];rewindOverflow=false;
   clearSandRound();cancelHammerSelection();finishHammer();cancelDrag();finishDepartures();
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
   session.restart();robotView.reset();roundSaved=null;hammerAssisted=false;freezeNotice='';refreshPracticeStatus();
   if(document.hidden)session.suspend();
-  renderPieces();renderSession();
+  renderPieces();startRewind(plan);renderSession();
 }
 document.getElementById('restart').addEventListener('click',restartRound);
 hammerButton.addEventListener('click',()=>{
@@ -303,10 +353,11 @@ hammerButton.addEventListener('click',()=>{
   cancelDrag();finishDepartures();hammerNotice='';freezeNotice='';hammerArmed=true;renderSession();
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&rewindActive){finishRewind();return;}
   if(e.key==='Escape'&&hammerArmed){cancelHammerSelection();renderSession();}
 });
-globalThis.addEventListener?.('resize',()=>{finishHammer();finishSand();});
-globalThis.addEventListener?.('scroll',finishSand);
+globalThis.addEventListener?.('resize',()=>{finishRewind();finishHammer();finishSand();});
+globalThis.addEventListener?.('scroll',()=>{finishRewind();finishSand();});
 sandButton.addEventListener('click',()=>{
   if(document.hidden||sandLocked())return;
   sandNotice='';freezeNotice='';
@@ -340,7 +391,7 @@ document.getElementById('freeze').addEventListener('click',()=>{
   renderSession();
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){cancelHammerSelection();finishHammer();finishSand();cancelDrag();finishDepartures();session.suspend();}
+  if(document.hidden){finishRewind();cancelHammerSelection();finishHammer();finishSand();cancelDrag();finishDepartures();session.suspend();}
   else {session.resume();refreshToolInventory();}
   renderSession();
 });

@@ -10,6 +10,8 @@ const workshopMotion = {
   hammerImpactMs: 260,
   sandTransferMs: 600,
   restartRewindMs: 550,
+  restartStepMs: 100,
+  restartMaxMs: 1400,
 };
 
 // Gameplay values use whole seconds. Tool values are starting design defaults.

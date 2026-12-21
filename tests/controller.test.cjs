@@ -8,6 +8,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
     before(){}
     replaceChildren(){this.children=[];}
     remove(){this.parent.children=this.parent.children.filter(n=>n!==this);}
+    removeAttribute(k){delete this.attrs[k];}
     setAttribute(k,v){this.writes[k]=(this.writes[k]||0)+1;this.attrs[k]=String(v);}
     querySelector(){return this.digit??=new Node();}
     addEventListener(k,f){this.events[k]=f;}
@@ -34,7 +35,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   if(builtFile){
     const html=fs.readFileSync(builtFile,'utf8');
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
-  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','sand.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
+  }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','sand.js','restart.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
@@ -366,7 +367,7 @@ test('hammer controller: restart/background/resize/new touch finalize only commi
   if(action==='hidden'){b.doc.hidden=true;b.doc.emit('visibilitychange');}
   if(action==='resize')b.emitWindow('resize');
   if(action==='touch'){b.deck.emit('pointerdown',b.event(.5,.5));b.deck.emit('pointercancel',b.event(.5,.5));}
-  a.equal(b.read('hammerBusy'),false);a.equal(b.frameCount(),0);b.advance(1000);
+  a.equal(b.read('hammerBusy'),false);a.equal(b.frameCount(),action==='restart'?1:0);b.advance(1000);a.equal(b.frameCount(),0);
   a.equal(b.read('boardEngine.snapshot().length'),action==='restart'?5:4);a.equal(hammerStock(store),1);
   a.equal(b.get('#hammer-flight').dataset.active,'false');a.equal(b.get('#hammer-impact').children.length,0);
  }
@@ -450,4 +451,71 @@ test('sand controller: ordinary victory cancels transfer, preserves prior time-o
  a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('#sand-flight').dataset.active,'false');a.equal(b.get('#sand-bonus').textContent,'');
  a.equal(JSON.parse(store.getItem('toy-workshop.save')).practiceBestMoves['workshop-003'],9);
  b.get('#sand').emit('click');a.equal(sandStock(store),2);b.advance(5000);a.equal(b.read('session.snapshot().seconds'),50);
+});
+
+function freshSignature(b){
+ return b.read(`JSON.stringify({board:boardEngine.snapshot(),session:session.snapshot(),
+   nodes:[...pieceNodes].map(([id,n])=>[id,n.wrapper.attrs,n.group.attrs]),
+   gates:[...gateRenderer.records].map(([id,n])=>[id,n.state]),
+   digits:document.getElementById('timer-digits').children.map(n=>n.attrs['data-character']),
+   lenses:document.getElementById('timer-lenses').children.map(n=>[n.attrs['data-lit'],n.attrs.opacity]),
+   robot:document.getElementById('robot-back').children[0].attrs.transform,
+   winter:document.querySelector('.workshop').dataset.winter,
+   history:rewindHistory.length,pointer,hammerArmed,hammerBusy,sandBusy,rewindActive,
+   countdown:document.querySelector('.timer').attrs['aria-label'],
+   moves:document.getElementById('moves').textContent,status:document.getElementById('round-status').textContent})`);
+}
+test('restart controller: both bundles rewind real exit, translation and destruction, restore exact fresh state without changing saved bytes',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  const store=stockedHammer(2),b=boot(store,file,{animated:true}),fresh=freshSignature(b);
+  b.gesture('yellow-left',-4,0);b.gesture('yellow-bar',-5,0);b.gesture('yellow-right',0,-1);
+  b.get('#freeze').emit('click');b.get('#sand').emit('click');targetHammer(b,'red-square');
+  a.equal(b.read('rewindHistory.length'),4);
+  const saved=store.getItem('toy-workshop.save'),backup=store.getItem('toy-workshop.save.backup');
+  b.get('#restart').emit('click');
+  a.equal(b.read('session.snapshot().state'),'ready');a.equal(b.read('session.snapshot().seconds'),40);a.equal(b.read('session.snapshot().moves'),0);
+  a.equal(b.read('boardEngine.snapshot().length'),5);a.equal(b.read('rewindActive'),true);a.equal(b.frameCount(),1);
+  a.equal(b.get('#round-status').textContent,'REWINDING');
+  a.equal(b.read("pieceNodes.get('red-square').wrapper.attrs.opacity"),'0');
+  a.equal(b.read("pieceNodes.get('yellow-bar').wrapper.attrs.opacity"),'0');
+  a.equal(b.get('#hammer-flight').dataset.active,'false');a.equal(b.get('#sand-flight').dataset.active,'false');
+  a.equal(b.get('.workshop').dataset.winter,'false');
+  b.advance(75);a.ok(Number(b.read("pieceNodes.get('red-square').wrapper.attrs.opacity"))>0);
+  b.advance(200);a.equal(b.read("pieceNodes.get('yellow-bar').wrapper.attrs['clip-path']"),b.read("gateRenderer.clipFor('yellow-left-exit')"));
+  b.advance(275);a.equal(b.read('rewindActive'),false);a.equal(b.frameCount(),0);
+  a.equal(freshSignature(b),fresh);a.equal(store.getItem('toy-workshop.save'),saved);a.equal(store.getItem('toy-workshop.save.backup'),backup);
+  a.equal(b.get('#freeze').children[1].textContent,'1');a.equal(b.get('#hammer').children[1].textContent,'1');a.equal(b.get('#sand').children[1].textContent,'2');
+  b.advance(100000);a.equal(b.read('session.snapshot().seconds'),40);
+ }
+});
+test('restart controller: repeated restart, Escape, resize, scroll and visibility finish current rewind without stale frames or writes',()=>{
+ for(const action of ['restart','Escape','resize','scroll','hidden']){
+  const store=stockedHammer(),b=boot(store,null,{animated:true}),fresh=freshSignature(b);
+  b.gesture('yellow-left',-4,0);b.get('#restart').emit('click');a.equal(b.frameCount(),1);
+  b.advance(100);a.equal(b.read('rewindActive'),true);
+  if(action==='restart')b.get('#restart').emit('click');
+  if(action==='Escape')b.doc.emit('keydown',{key:'Escape'});
+  if(action==='resize'||action==='scroll')b.emitWindow(action);
+  if(action==='hidden'){b.doc.hidden=true;b.doc.emit('visibilitychange');b.doc.hidden=false;b.doc.emit('visibilitychange');}
+  a.equal(b.read('rewindActive'),false);a.equal(b.frameCount(),0);b.advance(1000);a.equal(freshSignature(b),fresh);a.equal(hammerStock(store),2);
+ }
+});
+test('restart controller: new touch skips visual sequence and begins from exact fresh board; late release cannot commit',()=>{
+ const b=boot(storage(),null,{animated:true});
+ b.gesture('yellow-left',-4,0);b.gesture('yellow-bar',-5,0);
+ b.deck.emit('pointerdown',b.event(3.5,2.5));b.deck.emit('pointermove',b.event(3.5,1.5));
+ b.get('#restart').emit('click');a.equal(b.read('rewindActive'),true);
+ b.deck.emit('pointerup',b.event(3.5,1.5));a.equal(b.read('session.snapshot().moves'),0);
+ b.gesture('yellow-left',-4,0);a.equal(b.read('rewindActive'),false);a.equal(b.read('session.snapshot().moves'),1);a.equal(b.read('boardEngine.snapshot().length'),4);
+ b.advance(600);a.equal(b.read('boardEngine.snapshot().length'),4);
+});
+test('restart controller: full win resets all gate states and keeps saved practice, reduced motion and timeout reset exact fresh state',()=>{
+ for(const reduced of [true,false]){
+  const store=storage(),b=boot(store,null,{animated:true,reduced}),fresh=freshSignature(b);win(b);
+  const saved=store.getItem('toy-workshop.save');b.get('#restart').emit('click');
+  a.equal(b.read('rewindActive'),!reduced);a.equal(b.read('boardEngine.snapshot().length'),5);
+  b.advance(2000);a.equal(freshSignature(b),fresh);a.equal(store.getItem('toy-workshop.save'),saved);
+  b.gesture('yellow-left',-4,0);b.advance(41000);a.equal(b.read('session.snapshot().state'),'failed');
+  b.get('#restart').emit('click');b.advance(2000);a.equal(freshSignature(b),fresh);a.equal(store.getItem('toy-workshop.save'),saved);
+ }
 });
