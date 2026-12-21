@@ -37,7 +37,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
   const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
-  return {get,doc,deck,read,gesture,event,frameCount:()=>frames.size,emitWindow:(name,e)=>windowEvents[name]?.(e),advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
+  return {get,doc,deck,read,gesture,event,frameCount:()=>frames.size,elapse:ms=>{clock+=ms;},emitWindow:(name,e)=>windowEvents[name]?.(e),advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
 }
 test('controller: real drag engine wins sample, updates moves, restart restores all pieces',()=>{
   const b=boot();b.advance(90000);a.equal(b.read('session.snapshot().state'),'ready');
@@ -244,4 +244,53 @@ test('review: cancellation, restart, visibility and timeout discard queued drag 
   a.equal(b.frameCount(),0);b.advance(16);a.equal(g.attrs.transform,'translate(0 0)');
   a.equal(b.read('boardEngine.snapshot().length'),5);
  }
+});
+
+function stockedFreeze(count=2){const store=storage(),save=require('../saves.js').defaults();save.inventory={freeze:count,hammer:8,sand:3};store.setItem('toy-workshop.save',JSON.stringify(save));return store;}
+function beginRound(b){b.deck.emit('pointerdown',b.event(2.5,1.5));b.deck.emit('pointercancel',b.event(2.5,1.5));}
+const freezeStock=store=>JSON.parse(store.getItem('toy-workshop.save')).inventory.freeze;
+test('freeze controller: real toolbar consumes exactly one, locks duplicate clicks, clock and lamps hold, collision and exits still work',()=>{
+ const store=stockedFreeze(),b=boot(store),button=b.get('#freeze');a.equal(button.disabled,true);
+ button.emit('click');a.equal(freezeStock(store),2);beginRound(b);a.equal(button.disabled,false);
+ b.advance(1750);button.emit('click');a.equal(freezeStock(store),1);a.equal(button.children[1].textContent,'1');a.equal(button.disabled,true);
+ a.equal(b.get('#deck').dataset.frozen,'true');a.equal(b.get('#round-status').textContent,'TIMER FROZEN');
+ const digits=b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),lights=b.get('#timer-lenses').children.filter(n=>n.attrs['data-lit']==='true').length;
+ for(let i=0;i<10;i++)button.emit('click');a.equal(freezeStock(store),1);
+ b.gesture('yellow-left',1,0);a.equal(b.read('session.snapshot().moves'),0);
+ b.gesture('yellow-left',-4,0);a.equal(b.read('boardEngine.snapshot().length'),4);a.equal(b.read('session.snapshot().moves'),1);
+ b.advance(4999);a.equal(b.get('#timer-digits').children.map(n=>n.attrs['data-character']).join(''),digits);a.equal(b.get('#timer-lenses').children.filter(n=>n.attrs['data-lit']==='true').length,lights);
+ b.advance(1);a.equal(b.get('#deck').dataset.frozen,'false');a.equal(b.get('#round-status').textContent,'');a.equal(button.disabled,false);
+ b.advance(1000);a.equal(b.read('session.snapshot().seconds'),38); // 40 - 2.75 = 37.25, rounded up
+ button.emit('click');a.equal(freezeStock(store),0);b.advance(5000);a.equal(button.disabled,true);button.emit('click');a.equal(freezeStock(store),0);
+});
+test('freeze controller: reload of both self-contained builds retains spent stock; active effect is round-local',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  const store=stockedFreeze(),b=boot(store,file);beginRound(b);b.get('#freeze').emit('click');a.equal(freezeStock(store),1);
+  const restored=boot(store,file);a.equal(restored.read('session.snapshot().frozen'),false);a.equal(restored.read('session.snapshot().state'),'ready');a.equal(restored.get('#freeze').children[1].textContent,'1');a.equal(restored.get('#freeze').disabled,true);
+  b.get('#restart').emit('click');a.equal(freezeStock(store),1);a.equal(b.read('session.snapshot().frozen'),false);beginRound(b);b.advance(40000);a.equal(b.read('session.snapshot().state'),'failed');
+ }
+});
+test('freeze controller: hidden app preserves remaining freeze, no hidden spend, resume restores accessibility and clock',()=>{
+ const store=stockedFreeze(),b=boot(store);beginRound(b);b.get('#freeze').emit('click');b.advance(2000);b.doc.hidden=true;b.doc.emit('visibilitychange');b.advance(300000);
+ a.equal(b.read('session.snapshot().freezeRemainingMs'),3000);b.get('#freeze').emit('click');a.equal(freezeStock(store),1);
+ b.doc.hidden=false;b.doc.emit('visibilitychange');b.advance(3000);a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#freeze').disabled,false);b.advance(1000);a.equal(b.read('session.snapshot().seconds'),39);
+});
+test('freeze controller: failed save does not freeze; stale stock is revalidated; expired round cannot spend',()=>{
+ const store=stockedFreeze(1),b=boot(store);beginRound(b);const original=store.setItem;store.setItem=(k,v)=>{if(k==='toy-workshop.save')throw Error('quota');original(k,v);};
+ b.get('#freeze').emit('click');a.equal(freezeStock(store),1);a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#round-status').textContent,'FREEZE NOT SAVED');b.advance(1000);a.equal(b.read('session.snapshot().seconds'),39);
+ store.setItem=original;const latest=JSON.parse(store.getItem('toy-workshop.save'));latest.inventory.freeze=0;latest.revision++;store.setItem('toy-workshop.save',JSON.stringify(latest));
+ b.get('#freeze').emit('click');a.equal(freezeStock(store),0);a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#freeze').disabled,true);
+ latest.inventory.freeze=1;latest.revision++;store.setItem('toy-workshop.save',JSON.stringify(latest));b.advance(39000);b.get('#freeze').emit('click');a.equal(freezeStock(store),1);a.equal(b.read('session.snapshot().state'),'failed');
+});
+test('freeze controller: victory ends freeze without refund or campaign unlock; no terminal spend',()=>{
+ const store=stockedFreeze(),b=boot(store);beginRound(b);b.get('#freeze').emit('click');win(b);
+ a.equal(b.read('session.snapshot().state'),'won');a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#round-status').textContent,'LEVEL COMPLETE · SAVED');a.equal(b.get('#freeze').disabled,true);
+ b.get('#freeze').emit('click');const s=JSON.parse(store.getItem('toy-workshop.save'));a.equal(s.inventory.freeze,1);a.equal(s.completedThrough,0);a.equal(s.coins,0);a.equal(s.practiceBestMoves['workshop-003'],9);
+});
+test('freeze controller: boundary crossed by pointer input still updates next interval paint',()=>{
+ const store=stockedFreeze(),b=boot(store);beginRound(b);b.get('#freeze').emit('click');
+ b.deck.emit('pointerdown',b.event(2.5,1.5));b.elapse(5000);
+ b.deck.emit('pointermove',b.event(1.5,1.5));a.equal(b.read('session.snapshot().frozen'),false);a.equal(b.get('#deck').dataset.frozen,'true');
+ b.advance(0);a.equal(b.get('#deck').dataset.frozen,'false');a.equal(b.get('#freeze').disabled,false);
+ b.deck.emit('pointerup',b.event(1.5,1.5));a.equal(b.read('session.snapshot().moves'),1);
 });

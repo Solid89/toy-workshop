@@ -10,3 +10,16 @@ test('stale and invalid writes rejected',()=>{const a=store(),api=saves.open(a);
 test('practice: legacy version 1 loads without the optional field',()=>{const s=store(),old=saves.defaults();delete old.practiceBestMoves;s.setItem(key,JSON.stringify(old));assert.deepEqual(saves.open(s).load().state.practiceBestMoves,{});});
 test('practice: best improves only on wins; no unlock or coins spent',()=>{const api=saves.open(store());let s=api.load().state;s.completedThrough=1;s.coins=25;s.inventory.freeze=2;api.commit(s);s=saves.recordPracticeWin(api,'workshop-003',{state:'won',moves:9});assert.equal(s.practiceBestMoves['workshop-003'],9);assert.equal(s.completedThrough,1);assert.equal(s.coins,25);assert.equal(s.inventory.freeze,2);const rev=s.revision;assert.equal(saves.recordPracticeWin(api,'workshop-003',{state:'won',moves:12}).revision,rev);assert.equal(saves.recordPracticeWin(api,'workshop-003',{state:'won',moves:8}).practiceBestMoves['workshop-003'],8);assert.throws(()=>saves.recordPracticeWin(api,'workshop-003',{state:'failed',moves:1}));});
 test('practice: invalid property and future version remain protected',()=>{const s=store(),api=saves.open(s),bad=saves.defaults();bad.practiceBestMoves={'workshop-003':0};assert.throws(()=>api.commit(bad));s.setItem(key,'{"version":2}');assert.throws(()=>saves.recordPracticeWin(api,'workshop-003',{state:'won',moves:9}));assert.equal(s.getItem(key),'{"version":2}');});
+
+test('freeze inventory: deduct one from latest revision, preserve other fields, no writes at zero',()=>{
+ const storage=store(),api=saves.open(storage);let s=api.load().state;s.inventory={freeze:2,hammer:8,sand:3};s.coins=20;s.completedThrough=4;s.practiceBestMoves={'workshop-003':9};s.settings.sound=false;s=api.commit(s);
+ let next=saves.consumeFreeze(api);assert.deepEqual(next,{...s,revision:s.revision+1,inventory:{...s.inventory,freeze:1}});
+ next=saves.consumeFreeze(saves.open(storage));assert.equal(next.inventory.freeze,0);
+ const before=[...storage.m];assert.equal(saves.consumeFreeze(api),null);assert.deepEqual([...storage.m],before);
+});
+test('freeze inventory: primary write failure and unsupported save do not spend',()=>{
+ const storage=store(),api=saves.open(storage);let s=api.load().state;s.inventory.freeze=1;api.commit(s);
+ const write=storage.setItem;storage.setItem=(k,v)=>{if(k===key)throw Error('quota');write(k,v);};
+ assert.throws(()=>saves.consumeFreeze(api));assert.equal(api.load().state.inventory.freeze,1);
+ storage.setItem=write;storage.setItem(key,'{"version":2}');assert.throws(()=>saves.consumeFreeze(api));assert.equal(storage.getItem(key),'{"version":2}');
+});

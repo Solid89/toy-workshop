@@ -1,4 +1,4 @@
-// Local campaign persistence. Practice records never unlock campaign levels or spend tools.
+// Local campaign persistence. Practice records never unlock campaign levels; tool spending is explicit.
 const workshopSaves = (() => {
   const key = 'toy-workshop.save';
   const backup = key + '.backup';
@@ -43,6 +43,14 @@ const workshopSaves = (() => {
     current.practiceBestMoves={...current.practiceBestMoves,[levelId]:round.moves};
     return api.commit(current);
   }
-  return {open,defaults,recordPracticeWin};
+  // Only Freeze is enabled in this checkpoint. Load the newest saved balance,
+  // preserve all other fields, and spend exactly one via the revision-checked API.
+  function consumeFreeze(api) {
+    const current=api.load().state;
+    if(current.inventory.freeze===0)return null;
+    current.inventory.freeze--;
+    return api.commit(current);
+  }
+  return {open,defaults,recordPracticeWin,consumeFreeze};
 })();
 if(typeof module !== 'undefined') module.exports=workshopSaves;

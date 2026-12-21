@@ -87,16 +87,20 @@ function savePracticeWin(round){
   }
 }
 const movesNode=document.getElementById('moves');
-let lastTimerSeconds=null;
+let lastTimerLabel=null,lastRendered=null,freezeNotice='';
 function renderSession(){
   const s=session.snapshot();
   timerView.render(s);
-  if(lastTimerSeconds!==s.seconds){timer.setAttribute('aria-label',`Time remaining, ${s.seconds} seconds`);lastTimerSeconds=s.seconds;}
+  const timerLabel=`Time remaining, ${s.seconds} seconds${s.frozen?', frozen':''}`;
+  if(lastTimerLabel!==timerLabel){timer.setAttribute('aria-label',timerLabel);lastTimerLabel=timerLabel;}
+  toolbarView.setFreezeState(s);
+  lastRendered=s;
   const movesText='Moves '+s.moves;
   if(movesNode.textContent!==movesText)movesNode.textContent=movesText;
-  const message=s.state==='won'?(roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':'';
+  const message=s.state==='won'?(roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':s.frozen?'TIMER FROZEN':freezeNotice;
   if(status.textContent!==message)status.textContent=message;
   if(deck.dataset.state!==s.state)deck.dataset.state=s.state;
+  if(deck.dataset.frozen!==String(s.frozen))deck.dataset.frozen=String(s.frozen);
 }
 document.querySelector('meta[name="theme-color"]').content =
   getComputedStyle(document.documentElement).getPropertyValue('--canvas-base').trim();
@@ -159,7 +163,7 @@ deck.addEventListener('pointerdown',e=>{
   finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(!id || !session.start() || !drag.begin(id,x,y))return;
-  renderSession();
+  freezeNotice='';renderSession();
   pointer=e.pointerId;selected=id;deck.setPointerCapture(pointer);e.preventDefault();
 });
 deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d)queueDragPaint(d);});
@@ -194,20 +198,34 @@ function restartRound(){
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
-  session.restart();robotView.reset();roundSaved=null;refreshPracticeStatus();
+  session.restart();robotView.reset();roundSaved=null;freezeNotice='';refreshPracticeStatus();
   if(document.hidden)session.suspend();
   renderPieces();renderSession();
 }
 document.getElementById('restart').addEventListener('click',restartRound);
+document.getElementById('freeze').addEventListener('click',()=>{
+  if(document.hidden)return;
+  freezeNotice='';
+  try{
+    session.activateFreeze(workshopGameplay.freezePauseSeconds,()=>{
+      const next=workshopSaves.consumeFreeze(workshopSaves.open(globalThis.localStorage));
+      return next!==null;
+    });
+  }catch(_){freezeNotice='FREEZE NOT SAVED';}
+  refreshToolInventory();
+  if(session.snapshot().state==='failed')cancelDrag();
+  renderSession();
+});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){cancelDrag();finishDepartures();session.suspend();}
   else {session.resume();refreshToolInventory();}
   renderSession();
 });
 setInterval(()=>{
-  const previous=session.snapshot();
   const current=session.tick();
-  if(previous.state!==current.state||previous.seconds!==current.seconds){
+  // Compare with the last paint, not the last input tick (which may have
+  // crossed the freeze or second boundary while handling a drag).
+  if(!lastRendered||lastRendered.state!==current.state||lastRendered.seconds!==current.seconds||lastRendered.frozen!==current.frozen){
     if(current.state==='failed')cancelDrag();
     renderSession();
   }
