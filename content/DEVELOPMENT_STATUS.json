@@ -1,31 +1,30 @@
 {
-  "checkpoint": 32,
-  "stage": "Concealment crates",
+  "checkpoint": 33,
+  "stage": "Circular board model and rotation controls",
   "referenceGameRecovery": {
-    "file": "Toy_Workshop_Checkpoint_32.zip",
-    "testedChecks": 183,
+    "file": "Toy_Workshop_Checkpoint_33.zip",
+    "testedChecks": 186,
     "verifiedReplayMoves": "13 certificates, all pass"
   },
   "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards.",
+  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards. Ring model, snapped drag and button rotation, Ring lab sandbox.",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9\u00d79, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
     "Real iPad/iPhone Safari touch and installed offline check",
     "Visual refinement and missing map details in audit report",
     "Human timer and compact touch playtest"
   ],
-  "exportEvidence": "Chromium played the crate route through the standalone export to a win, then restart; no page errors.",
+  "exportEvidence": "Chromium dragged and button-rotated blocks in the Ring lab of the standalone export; no page errors.",
   "next": {
-    "checkpoint": 33,
-    "goal": "Circular board model and rotation controls",
+    "checkpoint": 34,
+    "goal": "Radial transfers, outer exits, inner-key/outer-lock alignment, one verified ring puzzle",
     "model": "Sol 6.2 Work High",
     "dependencies": [
-      "geometry",
-      "drag",
-      "renderers",
+      "circular",
       "replay",
-      "restart"
+      "restart",
+      "session"
     ]
   },
   "workflow": "audit/WORKFLOW.md",
