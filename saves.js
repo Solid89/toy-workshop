@@ -5,7 +5,7 @@ const workshopSaves = (() => {
   const HEARTS = 5;
   const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true,music:true,loud:8,tune:6},practiceBestMoves:{},stars:{},perfect:{},
     hearts:HEARTS,daily:{day:'',count:0},wheel:{day:'',spins:0,wins:0,stars:0,clears:0},hunt:{seed:0,open:0,plays:0,chests:0,left:0,single:1},shelf:{},love:{day:'',done:[],total:0},
-    stamps:0,marks:{},closet:{},look:{},events:{},days:{birthday:'',anniversary:''}});
+    stamps:0,marks:{},closet:{},fresh:{},pep:0,look:{},events:{},days:{birthday:'',anniversary:''}});
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function decode(raw) {
     if (raw == null) return null;
@@ -22,7 +22,8 @@ const workshopSaves = (() => {
     // Additive: hearts, the daily gift, the prize wheel, the toy hunt (16 squares as bits) and the bookshelf.
     // Scratches: `plays` counts single squares now (`single` marks that). A play used to be four squares with the rest of the last one in
     // `left`, and before that they were handed out freely; both are counted over into single squares. `love` lists today's good deeds.
-    // `stamps` is the card that earns a scratch, `marks` the once-only prizes, `closet` and `look` the avatar's things, `events` the points
+    // `stamps` is the card that earns a scratch, `marks` the once-only prizes, `closet` and `look` the avatar's things,
+    // `fresh` the toys and clothes she has not put away yet, `pep` how many times the robot has cheered her on, `events` the points
     // won in each timed event, `days` her birthday and the anniversary as MM-DD.
     const bad=()=>{throw Error('Invalid workshop rewards');},day=v=>v===''||/^\d{4}-\d{2}-\d{2}$/.test(v)?v:bad();
     const counts=(value,start,limits={})=>{const o=value===undefined?start:value;if(!o||typeof o!=='object'||Array.isArray(o))bad();
@@ -33,7 +34,7 @@ const workshopSaves = (() => {
     const special=v=>{const d={...none.days,...words(v,/^(\d{2}-\d{2})?$/)};return {birthday:d.birthday,anniversary:d.anniversary};};
     const none=defaults(),hearts=s.hearts===undefined?HEARTS:integer(s.hearts)&&s.hearts<=HEARTS?s.hearts:bad();
     const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel,none.wheel),hunt:hunted(s.hunt),shelf:tally(s.shelf,1),love:deeds(s.love),
-      stamps:s.stamps===undefined?0:integer(s.stamps)&&s.stamps<3?s.stamps:bad(),marks:tally(s.marks,1),closet:tally(s.closet,1),look:words(s.look,/^[a-z0-9#-]{0,40}$/),events:tally(s.events,99999),days:special(s.days)};
+      stamps:s.stamps===undefined?0:integer(s.stamps)&&s.stamps<3?s.stamps:bad(),marks:tally(s.marks,1),closet:tally(s.closet,1),fresh:tally(s.fresh,1),pep:s.pep===undefined?0:integer(s.pep)?s.pep:bad(),look:words(s.look,/^[a-z0-9#-]{0,40}$/),events:tally(s.events,99999),days:special(s.days)};
     const dial=(v,d)=>v===undefined?d:integer(v)&&v<=10?v:bad(),set=s.settings,on=set.music===undefined?true:typeof set.music==='boolean'?set.music:bad();
     return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics,music:on,loud:dial(set.loud,none.settings.loud),tune:dial(set.tune,none.settings.tune)},practiceBestMoves:Object.fromEntries(Object.entries(practice)),stars:tally(s.stars,3),perfect:tally(s.perfect,1),...extras};
   }

@@ -33,6 +33,11 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #scene{display:block;width:100%;height:142px;margin:0 0 10px;border-radius:18px;background:#04191c;box-shadow:inset 0 0 0 2px #ffffff14}
 #extras p{margin:8px 0 0}
+#pep{display:flex;align-items:flex-end;gap:14px;height:104px;margin:8px 0 0;overflow:hidden}
+#pep canvas{flex:none;width:95px;height:104px}
+#pep p{position:relative;flex:1;margin:0 4px 26px 0;padding:10px 12px;border-radius:16px;background:#fffaf0;color:#12393c;font-size:17px;line-height:1.2;text-wrap:balance;box-shadow:0 3px 10px #0006;opacity:0;transform:scale(.6);transform-origin:0 80%;transition:transform .32s .22s cubic-bezier(.3,1.7,.5,1),opacity .15s .22s}
+#pep p::before{content:'';position:absolute;left:-11px;bottom:12px;border:7px solid transparent;border-right:12px solid #fffaf0;border-left:0}
+#pep.on p{opacity:1;transform:none}
 #extras .purse{display:flex;align-items:center;justify-content:center;gap:8px;font-size:25px}
 #extras .purse canvas{width:38px;height:38px}
 #extras .purse small{font-size:14px;opacity:.85}

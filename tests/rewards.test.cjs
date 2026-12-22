@@ -102,3 +102,16 @@ test('what the screen draws from is read once, stays true after every change, an
   const m=mem();let reads=0;const st={getItem:k=>{reads++;return m.getItem(k);},setItem:m.setItem},g=C.open(st,{clock:at(2026,8,20)});g.peek();const was=reads;for(let i=0;i<500;i++){g.peek();g.current();g.unlocked(3);g.look();g.live();}a.equal(reads,was);
   g.win(1,5);a.equal(g.peek().completedThrough,1);const other=C.open(st,{clock:at(2026,8,20)});other.win(2,5);a.equal(g.peek().completedThrough,1);g.forget();a.equal(g.peek().completedThrough,2);
 });
+
+test('what she wins stays new until she puts it away, and old saves have nothing to put away',()=>{
+  const m=mem(),c=C.open(m,{clock:()=>new Date('2026-12-22T12:00:00'),random:()=>.3}),s=c.state(),[a1,b1]=C.SHOP[0].items.map(q=>q[0]);
+  const old=JSON.parse(m.getItem('toy-workshop.save'));old.shelf={[a1]:1};delete old.fresh;delete old.pep;const o=mem();o.setItem('toy-workshop.save',JSON.stringify(old));a.deepEqual(C.open(o,{clock:()=>new Date('2026-12-22T12:00:00')}).waiting(),{toys:[],items:[]});
+  const key=c.live()[0].key;c.special('birthday','');let k=0;while(c.waiting().toys.length<2&&++k<40)c.win(c.current(),9);
+  const w=c.waiting();a.ok(w.toys.length>=2,'toys wait');a.equal(C.SHELVES[C.toy(w.toys[0]).shelf].kind,'event','limited editions first');
+  const again=C.open(m,{clock:()=>new Date('2026-12-22T13:00:00')});a.deepEqual(again.waiting(),w,'also after closing the game');a.ok(again.put(w.toys[0]));a.ok(!again.put(w.toys[0]));a.equal(again.waiting().toys.length,w.toys.length-1);a.equal(again.peek().shelf[w.toys[0]],1,'still hers');
+  while(!again.waiting().items.length&&k++<40)again.win(again.current(),9);const it=again.waiting().items[0];a.ok(again.wear(it.split('-')[0],it));a.ok(!again.waiting().items.includes(it),'wearing it is putting it away');
+});
+test('the robot has twenty kind lines, each with a move, and they take turns',()=>{
+  const R=require('../app/robot.js'),c=C.open(mem());a.equal(R.PEP.length,20);a.equal(new Set(R.PEP.map(p=>p[1])).size,20);for(const [move,text] of R.PEP){a.ok(R.POKES.includes(move),move);a.ok(text.length<46,text);}
+  a.deepEqual([c.pep(),c.pep(),c.pep()],[0,1,2]);
+});

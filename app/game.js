@@ -36,10 +36,12 @@ const workshopGame = (() => {
     }
     function leave() { play = null; anims = []; S.speed(1); }
     // A new attempt: every block, a full clock and three stars.
-    function restart() { const p = play; if (!p) return; p.session.restart(); S.speed(1); putBack(p); say('Level ' + p.n + ' restarted'); }
+    function restart() { const p = play; if (!p) return; const was = p.result; p.session.restart(); S.speed(1); putBack(p); say('Level ' + p.n + ' restarted'); if (was) { p.robot.poke(was === 'won' ? 'wave' : 'cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
+    // Starting over, he has something kind to say. After a lost attempt he has said it already, and only cheers.
+    function pep(p) { const [move, text, voice] = env.pep(); p.robot.poke(move, now()); p.word = {text, t0:now(), ms:2600+text.length*28}; sfx(voice, {wait:.25}); say(text); }
     // Starting over in the middle of an attempt brings back the blocks, not the time that has run off the clock or the stars that fell.
     function again() {
-      const p = play; if (!p || p.result) return; if (p.session.tick().state === 'ready') return restart(); p.session.rewind(); const {uses, falls, gain, given, second, ice, icedAt, thawing, leftAt} = p; putBack(p, {uses, falls, gain, given, second, ice, icedAt, thawing, leftAt}); if (gain) anims.push(gain.a); note('Fresh start! The clock keeps running.', 2600);
+      const p = play; if (!p || p.result) return; if (p.session.tick().state === 'ready') return restart(); p.session.rewind(); const {uses, falls, gain, given, second, ice, icedAt, thawing, leftAt} = p; putBack(p, {uses, falls, gain, given, second, ice, icedAt, thawing, leftAt}); if (gain) anims.push(gain.a); note('Fresh start! The clock keeps running.', 2600); pep(p);
     }
     function putBack(p, keep = {}) {
       const from = new Map(p.engine.snapshot().map(q => [q.id, q])); anims = []; setUp(p); Object.assign(p, fresh(), keep);
@@ -210,7 +212,7 @@ const workshopGame = (() => {
         for (const right of [0, 1]) { const m = D.canvas(260, h), y = m.getContext('2d'), v = y.createLinearGradient(right ? 0 : 260, 0, right ? 80 : 180, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); y.drawImage(c, right ? 764 : 0, 0, 260, h, 0, 0, 260, h); y.globalCompositeOperation = 'destination-in'; y.fillStyle = v; y.fillRect(0, 0, 260, h); const x = right ? 764+out : -out; q.globalCompositeOperation = 'destination-out'; const w = q.createLinearGradient(right ? x : x+260, 0, right ? x+80 : x+180, 0); w.addColorStop(0, 'rgba(0,0,0,0)'); w.addColorStop(1, '#000'); q.fillStyle = w; q.fillRect(x, 0, 260, h); q.globalCompositeOperation = 'source-over'; q.drawImage(m, x, 0); } });
       if (solid) rime(g); else if (!bare) for (const [i, edge] of [[-out, 0, 200, h], [824+out, 0, 200, h], [200-out, h-170, 624+2*out, 170], [200-out, 0, 624+2*out, 60+s.head]].entries()) frost.icy('frost'+i, edge, 0, rime, .7);   // it only touches the edges
       if (p.thawing) frost.water(ice, p.board, s); if (p.lost) { const k = calm() ? 1 : Math.min(1, (t-(p.lostAt ??= t))/1600), v = g.createLinearGradient(0, s.head+430, 0, s.head+620); v.addColorStop(0, 'rgba(1,8,14,0)'); v.addColorStop(1, `rgba(1,8,14,${.58*k})`); fill(v, s.head+430); }
-      drawFalls(p, s); if (p.word) { const u = t-p.word.t0, k = calm() ? 1 : u < 420 ? workshopStage.spring(u/420) : u > 1960 ? (2100-u)/140 : 1; if (u > 2100) p.word = null; else F.bubble(p.word.text, 704, 204+s.head, k, {size:33, wide:330, side:-1}); }
+      drawFalls(p, s); if (p.word) { const u = t-p.word.t0, ms = p.word.ms ?? 2100, k = calm() ? 1 : u < 420 ? workshopStage.spring(u/420) : u > ms-140 ? (ms-u)/140 : 1; if (u > ms) p.word = null; else F.bubble(p.word.text, 704, 204+s.head, k, {size:33, wide:330, side:-1}); }
       if (tick.state === 'ready' && !tick.suspended && !p.yawned && t-p.idleAt > YAWN) { p.yawned = true; p.robot.poke('wave', t); p.word = {text:'Take your time… yaaawn.', t0:t}; sfx('bot_yawn'); } const msg = t < p.noteUntil ? p.note : ''; if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width+48; g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
     }
     // What the running clock drives: two-colour exits, and the last ten seconds.

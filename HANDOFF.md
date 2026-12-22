@@ -12,6 +12,7 @@ node tests/browser/features.js SHOTS_DIR   everything she can touch, in a real b
 node tests/browser/playthrough.js          all 1000 levels in one go with a scripted finger (about ten minutes, four workers)
 node tests/browser/sounds.js               every sound and tune; cost.js: drawing time and memory; upgrade.js: old saves and offline
 node tests/browser/exits.js                finished exits go grey and shut; every screen fills a wide window
+node tests/browser/unpack.js               new toys and clothes dragged into place, event prizes held up, the robot's kind words
 python3 tools/export-smoke.py dist/index.html
 python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build.py; then node tests/browser/android.js
 ```
@@ -47,6 +48,8 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Toy hunt:** three new levels in a row with all three stars win one scratch, which opens one square. Six cars and two buttons open the chest: four toys and something to wear.
 - **Toys on the road:** levels ending in 5, for all three stars: one toy, two from world 6, three from world 13. A whole section with every star is one toy more, a whole world five.
 - **Finishing a section** also wins something to wear; a world its trophy, backdrop and frame.
+- **Putting away:** a toy or something to wear is hers the moment it is won, and stays in the save's `fresh` list until she drags it to its shelf or onto her portrait (`app/unpack.js`). The numbers on the bookcase and the portrait count that list. What an event pays is also held up on its own before the ride to the next level.
+- **Kind words:** twenty lines (`PEP` in `app/robot.js`) take turns whenever time runs out or she restarts; the save's `pep` remembers whose turn it is.
 - **Finished exits:** an exit turns grey and a steel door shuts once no block left can use it (hidden doll colors, unpainted and rainbow blocks count as able to).
 - **Events:** one every month, nine holidays, her birthday and the anniversary (both set in Settings). Stars won while one is on count toward its limited toys.
 - **Every prize is saved before it is shown.**

@@ -9,9 +9,9 @@ const workshopArcade = (() => {
     // ----- icons on the map -----
     // Left: her portrait (portrait.js), love, a wheel only while she has a spin to use, and the gift until it is opened. Right: what is on, the toy hunt, the bookcase.
     const ICONS = () => {
-      const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), event = save().live()[0], left = [{id:'love', label:'Love notes: win back hearts', word:'Love', ready:s.hearts < 1}], right = [];
+      const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), event = save().live()[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', word:'Love', ready:s.hearts < 1}], right = [];
       if (save().spins()) left.push({id:'wheel', label:'Prize wheel', word:'Spin!', n:save().spins(), hot:true}); if (save().giftReady()) left.push({id:'gift', label:'Daily gift', word:'Gift', hot:true});
-      if (event) right.push({id:'event', label:event.name, word:workshopEvents.short(event.end-Date.now()) + ' left', event}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:'Bookcase'});
+      if (event) right.push({id:'event', label:event.name, word:workshopEvents.short(event.end-Date.now()) + ' left', event}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:toys > 1 ? 'New toys!' : toys ? 'New toy!' : 'Bookcase', n:toys, hot:toys > 0});
       left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); return [...left, ...right];
     };
     let guests = [];                                             // stickers on their way from the winner screen to their icons
@@ -38,7 +38,7 @@ const workshopArcade = (() => {
     // ----- daily gift: the map stays behind it -----
     let gift = {};
     function drawGift() {
-      const t = age(), cy = H()*.47, land = spring(t/520), wait = clamp((t-560)/640), shake = wait < 1 ? Math.sin(t/28)*.05*wait : 0, open = clamp((t-1200)/520); if (F.prize) return; dim(.72*soft(t/240)); if (t > 1240 && gift.got) { const got = gift.got; gift.got = null; sprinkle(512, cy-90, 46, 900, ['#ffa13d','#27a5a0','#fbefd2','#ffd65c']); const day = (save().peek().daily.count-1)%7+1; F.award(got, 'Today’s gift', () => go('map'), {note:day < 7 ? 'Day ' + day + ' of 7. A new toy waits on day 7.' : 'Day 7 of 7. See you tomorrow!'}); return; }
+      const t = age(), cy = H()*.47, land = spring(t/520), wait = clamp((t-560)/640), shake = wait < 1 ? Math.sin(t/28)*.05*wait : 0, open = clamp((t-1200)/520); if (F.prize) return; dim(.72*soft(t/240)); if (t > 1240 && gift.got) { const got = gift.got; gift.got = null; sprinkle(512, cy-90, 46, 900, ['#ffa13d','#27a5a0','#fbefd2','#ffd65c']); const day = (save().peek().daily.count-1)%7+1; F.award(got, 'Today’s gift', () => { go('map'); fly(got); }, {note:day < 7 ? 'Day ' + day + ' of 7. A new toy waits on day 7.' : 'Day 7 of 7. See you tomorrow!'}); return; }
       if (!gift.popped && t > 1200) { gift.popped = true; sfx('gift'); } g.save(); g.translate(512, cy-(1-land)*560); g.rotate(shake); g.scale(1.25, 1.25);
       if (open <= 0) fit('gift', 0, 0, 380); else { g.globalAlpha = 1-soft((t-1500)/300); g.drawImage(img.gift_box, -146, -46, 292, 292*img.gift_box.height/img.gift_box.width); g.save(); g.translate(open*190, -90-420*open+260*open*open); g.rotate(open*1.5); fit('gift_lid', 0, 0, 340); g.restore(); } g.restore();
     }
@@ -110,7 +110,7 @@ const workshopArcade = (() => {
       const paint = () => { if (open > 0) rays(512, cy-chestSize(w)*.3, 560, open*.9); g.save(); g.translate(x, y); g.rotate(shake); const land = t > FLY && t < FLY+260 ? Math.sin((t-FLY)/260*Math.PI)*.09 : 0, sq = t > SHAKE && t < SHAKE+400 ? Math.sin((t-SHAKE)/400*Math.PI)*.06 : 0; g.scale(1+land+sq, 1-land-sq); lid(open, 0, 0, w); g.restore(); };
       if (F.prize) { F.prize.under = paint; return; } dim(.8*soft(t/400)); paint();
       if (t > FLY && !c.landed) { c.landed = true; sfx('land'); sprinkle(512, cy+20, 20, 500, ['#c98f4a','#8a5a2a']); } if (t > SHAKE-60 && !c.creak) { c.creak = true; sfx('chest'); } if (open >= 1 && !c.said) { c.said = true; sprinkle(512, cy-120, 80, 1300, ['#ffd65c','#fff3c4','#ff9d2e','#8fd9b6']); }
-      if (t > OPEN && !c.shown) { c.shown = true; F.award(c.got, 'Treasure!', () => { chest = null; const toys = c.got.filter(p => p.kind === 'toy'); if (toys.length) go('shelf', toys.map(p => p.id)); }, {from:[512, H()*.80], under:paint}); }
+      if (t > OPEN && !c.shown) { c.shown = true; F.award(c.got, 'Treasure!', () => { chest = null; const toys = c.got.filter(p => p.kind === 'toy'); if (toys.length) go('shelf'); }, {from:[512, H()*.80], under:paint}); }
     }
 
     // ----- switching, buttons and fingers -----

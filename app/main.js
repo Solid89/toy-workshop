@@ -25,7 +25,7 @@ function strip(y0) { const clip = document.createElement('div'), inner = documen
 function refresh() { const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
 
 // ---------- what every screen shares ----------
-const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home, anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, prized, won, lost, warm:() => map.warm(),
+const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home, anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(),
   frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
@@ -33,8 +33,8 @@ const map = env.map = workshopMap.create(env), game = workshopGame.create(env), 
 const roads = {place:placeMap, draw:drawMap, down:(x, y, e) => party.busy || map.down(e.pointerId, y), move:(x, y, e) => map.drag(e.pointerId, y), up:e => map.release(e.pointerId), wheel:d => party.busy || map.nudge(-d), scroll:{justScrolled:map.justScrolled}};
 const screens = {map:roads, game, gift:arcade, wheel:arcade, hunt:arcade, shelf:bookcase, love, event:calendar, portrait, settings, guide, atlas};
 const NAMES = {game:'Puzzle', gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookcase', love:'Love notes: what you did for him, and what he did for you', event:'Events', portrait:'Dress up your portrait', settings:'Settings', guide:'How to play', atlas:'Every world'};
-// Toys she has won drop into the bookcase the next time she opens it, and clothes carry a mark until she has seen them.
-function prized(list) { const toys = list.filter(p => p.kind === 'toy').map(p => p.id), items = list.filter(p => p.kind === 'item').map(p => p.id); if (toys.length && screen !== 'shelf') bookcase.arrive(toys); if (items.length) portrait.won(items); }
+// He takes turns with what he says when she starts over or runs out of time.
+let pepped = Math.floor(Math.random()*99); const pep = () => { try { pepped = save.pep(); } catch { pepped++; } return workshopRobot.PEP[pepped%workshopRobot.PEP.length]; };
 
 // ---------- sound ----------
 function applySound() { const s = stock().settings; sound.configure({sound:s.sound, music:s.music, haptics:s.haptics, loud:s.loud/10, tune:s.tune/10}); }
@@ -48,11 +48,14 @@ function go(to, arg) {
 }
 function show(to) { screen = to; refresh(); score(); }
 // Back to the map. A level just won for the first time is ridden up from: first its prizes fly to where they belong, then he sets off.
-let owed = null, begun = false;
+// What an event paid is held up on its own before that, whichever level won it.
+let owed = null, begun = false, festive = [];
 function openMap() {
-  const played = game.play?.n, here = save.current(), first = !begun, due = owed, at = workshopMap.height; owed = null; begun = true; game.leave(); F.clear(); party.stop(); map.stop(); screen = 'map'; selected = here;
+  const played = game.play?.n, here = save.current(), first = !begun, due = owed, at = workshopMap.height, treats = festive; owed = null; festive = []; begun = true; game.leave(); F.clear(); party.stop(); map.stop(); screen = 'map'; selected = here;
+  const onward = () => {
   if (due) { const n = due.from, fly = due.prizes.filter(p => !['perfect', 'heart'].includes(p.kind)), wait = fly.length && !calm() ? 1000+170*Math.min(7, fly.length) : 0; arcade.fly(fly); map.travel(n, () => { if (screen !== 'map') return; refresh(); if (n%C.WORLD && n%C.SECTION === 0) party.section(n+1); score(); }, n%C.WORLD ? null : done => party.world(n/C.WORLD+1, done), wait); }
-  else if (first) map.look(at(here), 1500, at(here)-900); else if (played && Math.abs(played-here) > 3) map.look(at(played)); else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150);
+  else if (first) map.look(at(here), 1500, at(here)-900); else if (played && Math.abs(played-here) > 3) map.look(at(played)); else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150); };
+  if (treats.length) { const n = due?.from ?? here, toys = treats.filter(p => p.kind === 'toy').length, wear = treats.some(p => p.kind === 'item'), names = [...new Set(treats.map(p => p.from))]; map.look(at(n), 1); sfx('win'); F.award(treats, names.length > 1 ? 'You won event prizes!' : names[0] + ' prize!', onward, {note:[toys && (toys > 1 ? 'New toys are' : 'A new toy is') + ' waiting in your bookcase.', wear && 'Tap your portrait to try ' + (toys ? 'on the rest.' : 'it on.')].filter(Boolean).join(' ')}); F.sprinkle(512, H*.4, 70, 1200, workshopStage.PARTY); } else onward();
   refresh(); score(); say('World map. Level ' + here + ' is next.');
 }
 // An attempt that has begun ends with a win or costs a heart, so leaving one asks first.
@@ -112,14 +115,22 @@ dialog.addEventListener('cancel', e => { if (dialog.dataset.sticky === 'true') e
 dialog.addEventListener('close', () => { draft = null; workshopStars.stop(); workshopHearts.stop(); workshopGuide.stop(); workshopStickers.stop(); rest(); refresh(); });
 // The winner's screen: stars, coins, then every prize slapped on as a sticker. The words only say how it went.
 function won(p, got, round, saved) {
-  const last = p.n >= C.LAST, left = Math.ceil(round.remainingMs/1000), text = Math.floor(left/60) + ':' + String(left%60).padStart(2, '0') + ' left on the clock' + (p.uses ? '\n' + workshopStage.plural(p.uses, 'item') + ' used' : ''), prizes = got.prizes.filter(q => q.kind !== 'event'), events = got.prizes.filter(q => q.kind === 'event'), parts = []; prized(prizes); if (got.first) owed = {from:p.n, prizes:got.prizes};
+  const last = p.n >= C.LAST, left = Math.ceil(round.remainingMs/1000), text = Math.floor(left/60) + ':' + String(left%60).padStart(2, '0') + ' left on the clock' + (p.uses ? '\n' + workshopStage.plural(p.uses, 'item') + ' used' : ''), prizes = got.prizes.filter(q => q.kind !== 'event'), events = got.prizes.filter(q => q.kind === 'event'), parts = []; festive.push(...prizes.filter(q => q.event).map(q => ({...q, from:events.find(e => e.id === q.event)?.name ?? 'Event'}))); if (got.first) owed = {from:p.n, prizes:got.prizes};
   const lag = calm() ? 0 : [0, 1500, 1500, 2100][got.stars], opts = {calm:calm(), sfx}; let stickers = null, card = null;
   if (got.coins || got.bonus) { const c = put('canvas', {width:120, height:120}); F.fit('coins', 60, 60, 112, c.getContext('2d')); parts.push(put('p', {className:'purse'}, c, put('b', {}, '+' + (got.coins+got.bonus)), got.bonus ? put('small', {}, got.bonus + ' for no items') : '')); }
   if (prizes.length) parts.push(stickers = put('div', {id:'stickers'})); if (got.stamp) { parts.push(card = put('canvas', {id:'stamps'})); card.setAttribute('role', 'img'); card.setAttribute('aria-label', got.stamp + ' of ' + C.STAMPS + ' stars on the toy hunt card'); }
   const live = save.live(), bars = events.slice(0, prizes.length > 8 ? 0 : prizes.length > 2 ? 1 : 2).map(e => ({of:live.find(l => l.key === e.key), ...e, c:put('canvas', {className:'bar'})})).filter(b => b.of && b.of.prizes.at(-1)[0] > b.points-b.amount); for (const b of bars) { b.c.setAttribute('role', 'img'); b.c.setAttribute('aria-label', b.name + ': ' + workshopStage.plural(b.points, 'star')); parts.push(b.c); } if (!saved) parts.push(put('p', {}, 'This result could not be saved.'));
   info(last ? 'You finished Toy Workshop!' : 'Level ' + p.n + ' complete!', text, [[got.first && !last ? 'Next level' : 'World map', openMap, 'go'], ['Replay', game.restart]], true, {stars:got.stars, parts, after:() => { if (stickers) workshopStickers.fill(stickers, prizes, {...opts, wait:lag}); if (card) workshopStickers.stampCard(card, got.stamp, {...opts, wait:lag+prizes.length*240+200}); bars.forEach((b, i) => workshopStickers.eventBar(b.c, b.of, b.points, b.amount, {...opts, wait:lag+prizes.length*240+500+i*300})); }});
 }
-function lost(p, {hearts, stamps}, title) { info(title, (hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.\nAll five come back at midnight.') + (stamps ? '\nYour toy hunt card starts over.' : ''), [hearts ? ['Try again', game.restart, 'go'] : ['Win a heart back', () => { openMap(); go('love'); }, 'go'], ['World map', openMap]], true, {hearts}); }
+// Out of time: the hearts break, and then he pops up from behind the edge with something kind to say.
+const BOWS = {wave:'joy', jump:'joy', cheer:'dance', giggle:'giggle', wink:'giggle', nod:'dance'};
+function cheerUp([move, text, voice], wait) {
+  const c = put('canvas', {width:300, height:330}), b = put('p', {}, text), row = put('div', {id:'pep'}, c, b), q = c.getContext('2d'), t0 = now()+wait; let said = false; say(text); b.setAttribute('role', 'status');
+  const step = () => { if (!row.isConnected && now() > t0) return; const t = now()-t0, name = t > 420 && t < 2300 ? BOWS[move] : 'idle', list = workshopFrames[name], u = name === 'idle' ? (t/2600%1+1)%1 : (t-420)/1880, f = list[calm() ? 0 : Math.min(list.length-1, Math.floor(u*list.length))], rise = calm() ? 1 : workshopStage.spring(t/480), k = 1.06; q.clearRect(0, 0, 300, 330);
+    if (t > 0 || calm()) { q.save(); q.translate(150, 322+(1-rise)*330); q.scale(-k, k); q.drawImage(D.images['bot_'+name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); q.restore(); if (!said) { said = true; row.classList.add('on'); sfx(voice, {wait:.12}); } } if (!calm()) requestAnimationFrame(step); };
+  requestAnimationFrame(step); return row;
+}
+function lost(p, {hearts, stamps}, title) { info(title, (hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.\nAll five come back at midnight.') + (stamps ? '\nYour toy hunt card starts over.' : ''), [hearts ? ['Try again', game.restart, 'go'] : ['Win a heart back', () => { openMap(); go('love'); }, 'go'], ['World map', openMap]], true, {hearts, parts:[cheerUp(hearts ? pep() : ['wave', 'You played your heart out! Love fills it right back up.', 'bot_love'], calm() ? 0 : 1500)]}); }
 // Every morning brings all hearts back; before that, love does, whichever way it went.
 function noHearts() { info('Out of hearts', 'All five come back at midnight.\nLove wins them back sooner: something sweet you did for him, or he did for you.', [['Win a heart back', () => { if (screen !== 'map') openMap(); go('love'); }, 'go'], ['Not now', () => { if (screen !== 'map') openMap(); }]], true, {hearts:0, quiet:true}); }
 

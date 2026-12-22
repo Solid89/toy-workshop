@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID, DIST = ROOT / "android", ROOT / "dist"
-VERSION, NAME = 9, "1.9"                                          # raise both with every release
+VERSION, NAME = 10, "1.10"                                          # raise both with every release
 ENV = {**os.environ, "JAVA_TOOL_OPTIONS": "", "_JAVA_OPTIONS": ""}
 STORED = ("mp3", "webp", "png")                                   # already compressed
 

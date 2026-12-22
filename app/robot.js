@@ -67,7 +67,16 @@ const workshopRobot = (() => {
     jump:[950, (p, u, k) => { const h = 34*Math.sin(Math.PI*clamp(u/.42)) + 9*Math.sin(Math.PI*clamp((u-.42)/.26)); p.y -= h; p.topY += h*.9; p.sideY += h*.9; p.open += .2*k; p.pupil -= .32*k; p.browY -= 12*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.4, k); p.mouth = lerp(p.mouth, .8, k); }],
     wave:[1500, (p, u, k) => { p.sideX += 26*k; p.sideY -= 92*k; p.sideA += k*(.25+.42*Math.sin(u*30)); p.angle += .045*k; p.mouth = lerp(p.mouth, 1, k); p.lookX = lerp(p.lookX, -.2, k); p.lookY = lerp(p.lookY, -.5, k); p.browY -= 5*k; }],
     wink:[1100, (p, u, k) => { p.wink = smooth((u-.22)/.1)*(1-smooth((u-.62)/.12)); p.angle -= .05*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 3*k; p.lookX = lerp(p.lookX, -.3, k); p.lookY = lerp(p.lookY, -.4, k); }],
+    cheer:[1500, (p, u, k) => { const h = Math.abs(Math.sin(u*Math.PI*3))*26*k, arms = .5+.5*Math.sin(u*38); p.y -= h; p.topY += h*.4-46*k; p.sideY += h*.4-78*k; p.sideX += 22*k; p.topA -= (.12+.16*arms)*k; p.sideA += (.18+.3*arms)*k; p.angle += .05*Math.sin(u*19)*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 8*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.5, k); }],
+    nod:[1400, (p, u, k) => { const n = Math.sin(u*Math.PI*5); p.y += 9*n*k; p.topY -= 9*n*k; p.sideY -= 9*n*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.35+.3*n, k); p.mouth = lerp(p.mouth, .9, k); p.browY -= 5*k; }],
     shiver:[1300, (p, u, k) => { p.x += 3.4*Math.sin(u*150)*k; p.angle += .012*Math.sin(u*120)*k; p.browA = lerp(p.browA, 24, k); p.mouth = lerp(p.mouth, -.7, k); p.open += .06*k; p.pupil -= .2*k; }]};
+  // When time has run out or she starts over: how he moves, what he says, his voice. They take turns, all twenty of them.
+  const PEP = [
+    ['wave','That one was just practice!','bot_yay'], ['cheer','You’ve got this. I can feel it in my gears!','bot_go'], ['wink','Every try makes you smarter.','bot_think'], ['cheer','Shake it off! Fresh start!','bot_yay'],
+    ['giggle','Oops happens. Even to robots.','bot_giggle'], ['wave','I believe in you. Beep boop!','bot_love'], ['jump','Ooh, this is going to be a good one!','bot_wow'], ['wink','New plan! I love new plans.','bot_think'],
+    ['nod','Deep breath. We’ll get it together.','bot_hum'], ['cheer','Another round! Ding ding!','bot_go'], ['wave','Tricky one! Good thing it’s you.','bot_hey'], ['giggle','I’ve dropped bolts harder than that.','bot_giggle'],
+    ['wink','Toymakers never give up.','bot_yay'], ['cheer','Go team! That’s you and me.','bot_go'], ['nod','Slow and steady. We’ll find the way out.','bot_hum'], ['wave','You’re my favorite puzzle solver.','bot_love'],
+    ['jump','Again, again! This is fun!','bot_tickle'], ['wink','Psst. You’re better at this than I am.','bot_think'], ['cheer','My bolts are tingling. This is the one!','bot_yay'], ['giggle','Nobody gets them all the first time.','bot_giggle']];
   function create() {
     let state = null, entered = 0, shown = null, last = 0, drawn = null, touched = null;
     const poke = (kind, now) => { touched = {kind, t0:now}; };
@@ -127,6 +136,6 @@ const workshopRobot = (() => {
     hands(g, art, p);
     g.restore();
   }
-  return {create, back, front, worry, pose, mode, POKES:Object.keys(POKES), LET_GO, DROP, GONE};
+  return {create, back, front, worry, pose, mode, POKES:Object.keys(POKES), PEP, LET_GO, DROP, GONE};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = workshopRobot;
