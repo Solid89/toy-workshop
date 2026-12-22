@@ -39,6 +39,26 @@ test('an exit one square wide still takes a block whose finger is half a square 
     d.begin('x',2.5,3.5);let u;for(let i=1;i<=20;i++){u=d.update(2.5+off,3.5-i*.2);if(u.exit?.take)break;}a.equal(Boolean(u.exit?.take),want,`${color} ${off}`);
     if(want)a.ok(d.finish(true,u.exit).exited);}
 });
+const bench=(level)=>{const e=geometry.create({columns:6,rows:6,gates:[{id:'g',side:'left',start:0,span:1,color:'red'},{id:'h',side:'right',start:5,span:1,color:'blue'}],...level},shapes);return [e,glide.create(e,shapes,geometry.occupiedCells)];};
+test('bare wood takes paint on the way, without letting go, and the drag carries on from there',()=>{
+  const [e,d]=bench({pieces:[P('x','o','wood',0,3,{raw:true})],pots:[{column:2,row:3,color:'red'}]});d.begin('x',.5,3.5);let u,seen=0;
+  for(let i=1;i<=20;i++){u=d.update(.5+i*.2,3.5);if(u.painted){seen++;a.deepEqual(u.base,[2,0]);a.equal(u.painted,'red');}}a.equal(seen,1);a.ok(Math.abs(u.dx-2)<.02);a.equal(e.snapshot()[0].color,'red');
+  const r=d.finish();a.deepEqual([r.dx,r.dy],[2,0]);a.equal(e.at(4,3),'x');
+  const [f,q]=bench({pieces:[P('x','o','wood',0,3,{raw:true})],pots:[{column:2,row:3,color:'red'}]});q.begin('x',.5,3.5);u=q.update(4.5,3.5);a.equal(u.painted,'red','one fast flick is dipped too');a.ok(Math.abs(u.base[0]+u.dx-4)<.02);q.finish();a.equal(f.at(4,3),'x');
+});
+test('a block pushes the button as it passes, and the bar goes down for the rest of the same drag',()=>{
+  const [e,d]=bench({pieces:[P('x','o','red',0,1)],button:{column:2,row:1},barriers:[[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]]});d.begin('x',.5,1.5);let u=d.update(1.4,1.5);a.ok(!u.pressed);
+  u=d.update(5.5,1.5);a.ok(u.pressed&&e.pressed());a.ok(Math.abs(u.base[0]+u.dx-5)<.02);d.finish();a.equal(e.at(5,1),'x');
+  const [,w]=bench({pieces:[P('x','o','red',0,3)],button:{column:2,row:1},barriers:[[4,0],[4,1],[4,2],[4,3],[4,4],[4,5]]});w.begin('x',.5,3.5);u=w.update(5.5,3.5);a.ok(u.dx<3.08,'the bar holds until the button is pushed');
+});
+test('a one-way square lets a block in along its arrow only',()=>{
+  for(const [way,want] of [['right',4],['left',1],['up',1],['down',1]]){const wall=[0,1,2,4,5].map(r=>P('w'+r,'o','blue',2,r)),[,d]=bench({pieces:[P('x','o','red',0,3),...wall],ratchets:[{column:2,row:3,way}]});d.begin('x',.5,3.5);d.update(4.5,3.5);const r=d.finish();a.equal(r.dx,want,way);}
+});
+test('tied blocks travel together; the one at its exit leaves and frees the other, whichever is held',()=>{
+  for(const id of ['x','y']){const [e,d]=bench({pieces:[P('x','o','red',2,0,{tied:'r1'}),P('y','o','blue',2,1,{tied:'r1'})]});d.begin(id,2.5,id==='x'?.5:1.5);const y=id==='x'?.5:1.5;let u;for(let i=1;i<=12;i++){u=d.update(2.5-i*.25,y);if(u.exit?.take)break;}
+    a.ok(u.exit?.take,id);a.equal(u.exit.id,'x');const r=d.finish(true,u.exit);a.ok(r.exited);a.equal(r.gone,'x');a.equal(r.untied,'y');a.equal(e.at(0,1),'y');a.equal(e.partner('y'),null);}
+  const [e,d]=bench({pieces:[P('x','o','red',2,2,{tied:'r1'}),P('y','o','blue',4,2,{tied:'r1'})]});d.begin('x',2.5,2.5);d.update(5.5,2.5);const r=d.finish();a.equal(r.dx,1,'the tied block reaches the wall first');a.equal(e.at(5,2),'y');
+});
 test('fuzz: 20,000 random drag samples over all 100 boards never overlap, and every release lands legally',()=>{
   let seed=7;const rnd=()=>(seed=seed*48271%2147483647)/2147483647;let samples=0,landed=0,exits=0;
   for(let n=1;n<=100;n++){const {level,replay,drags}=JSON.parse(fs.readFileSync(`content/campaign/${String(n).padStart(3,'0')}.json`));

@@ -1,6 +1,6 @@
 /* Canvas screen layer. Everything is laid out on the approved screenshot's 1024-wide stage. */
 const workshopDraw = (() => {
-  const PAINT={red:'#e8474d',blue:'#0f63d8',green:'#22a955',yellow:'#fbb414',orange:'#f76d0c',purple:'#94339a',cyan:'#10aebd'};
+  const PAINT={wood:'#c48a50',rainbow:'#efe9ff',red:'#e8474d',blue:'#0f63d8',green:'#22a955',yellow:'#fbb414',orange:'#f76d0c',purple:'#94339a',cyan:'#10aebd'};
   const FONT="'Toy', 'Trebuchet MS', sans-serif";
   const images={}, cache=new Map();
   function load(art){return Promise.all(Object.entries(art).map(([k,src])=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=src;images[k]=i;})));}
@@ -212,6 +212,7 @@ const workshopDraw = (() => {
   }
   // One block with everything it carries. The count or arrow is part of the moulding, so it never looks added on.
   function piece(g,p,cells,s,x,y,state={}){
+    if(!(state.thaw>0)&&workshopFittings.piece(g,p,cells,s,x,y,state))return;
     const color=PAINT[p.color]??p.color,[cx,cy]=centreOf(cells),X=cx*s,Y=cy*s;
     if(state.thaw>0)return onBlock(g,'ice'+p.color+state.thaw,cells,s,x,y,q=>iced(q,cells,color,s,state.thaw));
     const all=[[-1,-1,9,9]];
@@ -310,5 +311,6 @@ const workshopDraw = (() => {
     const gr=g.createLinearGradient(x,y-27,x,y+27);gr.addColorStop(0,'#ffd65c');gr.addColorStop(1,'#eea00c');g.fillStyle=gr;g.beginPath();g.arc(x,y,27,0,7);g.fill();g.restore();
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
-  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
+  const kit={sunken,raised,carved,lettering,plate,HALF,layer,onBlock,stud,gateFrame,dial,plank,spin:turn};
+  return {kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
 })();

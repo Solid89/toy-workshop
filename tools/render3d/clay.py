@@ -44,7 +44,17 @@ def poly(n, r, a0=90, r2=None): m = n*2 if r2 else n; return [(cos(pi*a0/180+i*2
 def rr(w, h, q=.1, n=6):
     q = min(q, w/2-.001, h/2-.001); return [(sx*(w/2-q)+cos(a+pi/2*i/n)*q, sy*(h/2-q)+sin(a+pi/2*i/n)*q) for sx, sy, a in ((1,1,0),(-1,1,pi/2),(-1,-1,pi),(1,-1,3*pi/2)) for i in range(n+1)]
 def star(k, R, d, x=0, y=0, z=0, rot=Z0, n=5, q=.48, b=.05): return pr(k, poly(n, R, 90, R*q), d, x, y, z, rot, b)
-def hrt(k, w, d, x=0, y=0, z=0, rot=Z0, b=.07): return pr(k, [(w*.0303*16*sin(t)**3, w*.0303*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))) for t in [2*pi*(i+.5)/60 for i in range(60)]], d, x, y, z, rot, b)
+def heart_line(w, n=44):
+    """A heart w wide with evenly spaced points and a softly rounded tip (points bunched at the tip fold over when bevelled)."""
+    q = [(w*.0303*16*sin(t)**3, w*.0303*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))) for t in [2*pi*i/720 for i in range(721)]]; d = [0]
+    for a, b in zip(q, q[1:]): d.append(d[-1]+math.hypot(b[0]-a[0], b[1]-a[1]))
+    out = []; k = 0
+    for i in range(n):
+        want = d[-1]*(i+.5)/n
+        while d[k+1] < want: k += 1
+        out.append(q[k])
+    return out
+def hrt(k, w, d, x=0, y=0, z=0, rot=Z0, b=.07): return pr(k, heart_line(w), d, x, y, z, rot, min(b, w*.075, d*.42))
 # ----- faces -----
 def ey(x, y, z, r=.085, k='Z'): s(x, y, z, (r, r*.7, r*1.15), '~'+k); s(x-r*.3, y-r*.62, z+r*.5, r*.34, '~W', sub=3)
 def sm(x, y, z, w=.12, d=.07, r=.022, k='Z'): tb('~'+k, r, [(x-w,y+.05*w,z),(x-w*.5,y,z-d*.75),(x,y,z-d),(x+w*.5,y,z-d*.75),(x+w,y+.05*w,z)])
