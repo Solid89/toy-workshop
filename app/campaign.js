@@ -96,7 +96,7 @@ const workshopCampaign = (() => {
       if (perfect) s.perfect = {...s.perfect, [key]:1};
       if (best === undefined || moves < best) s.practiceBestMoves = {...s.practiceBestMoves, [key]:moves};
       if (stars > had) s.stars = {...s.stars, [key]:stars};
-      // the toys that wait on every fifth level are hers once she has all three stars there
+      // the toys that wait on the levels ending in 5 are hers once she has all three stars there
       if (toyLevel(n) && stars === 3 && mark(s, 'toy-'+n)) for (let i = 0; i < toysAt(n); i++) prizes.push(...anyToy(s));
       if (first && n % SECTION === 0) { s.wheel.spins++; prizes.push({kind:'spin', amount:1}, ...anyItem(s)); }
       if (first && n % WORLD === 0) { const w = worldOf(n); prizes.push(...giveToy(s, 'tr'+two(w)), ...giveItem(s, 'scene-w'+two(w)), ...giveItem(s, 'frame-w'+two(w))); }

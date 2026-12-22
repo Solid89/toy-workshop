@@ -130,11 +130,19 @@ const workshopMap = (() => {
       workshopGears.draw(g, i, x, y, a, k); }
     const BRICKS = [[['red',[[0,0],[1,0],[0,1]],-86,-80],['yellow',[[0,0],[1,0]],-20,16]], [['blue',[[0,0],[1,0],[2,0]],-100,-60],['green',[[0,0],[0,1]],10,-10],['orange',[[0,0]],-72,20]],
       [['purple',[[0,0],[0,1],[1,1]],-80,-90],['cyan',[[0,0],[1,0]],-40,50]], [['green',[[0,0],[1,0]],-90,-70],['red',[[0,0]],30,-60],['blue',[[0,0],[1,0],[1,1]],-50,6]]];
-    // A clay toy standing on the cloth, lit like everything else: its shadow falls to the lower right.
+    // Things on the cloth are lit from the upper left: their shadow falls to the lower right.
+    const underToy = y => D.baked(g, 'clayshade', [-150,-60,310,140], q => { q.scale(1, .36); const v = q.createRadialGradient(8, 26, 14, 8, 26, 122); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(.6, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-150, -140, 310, 330); }, 0, y);
+    // The first toys she meets, waiting below the start of the track. Every few seconds one of them hops.
+    const CROWD = [['jackinbox',168,0,206],['rockinghorse',396,34,212],['ragdoll',628,34,200],['spinningtop',850,0,186]];
+    function crowd() {
+      const y0 = screenY(-GAP*1.74); if (y0 < -240 || y0 > env.H()+240) return;
+      CROWD.forEach(([id, x, dy, size], i) => { const u = calm() ? 1 : (now()/520+i*3.1)%12.4; g.save(); g.translate(x, y0+dy); underToy(size*.40); S.toy(g, id, 0, u < 1 ? -34*Math.sin(Math.PI*u) : 0, size); g.restore(); });
+    }
+    // A clay toy standing beside the track.
     const names = {}, listOf = w => names[w] ??= [...new Set(LOOK.WORLDS[w-1].toys)].filter(t => S.where(t));
     function clay(p, y) {
       const r = S.prop(p.world, listOf(p.world).indexOf(p.item)); if (!r) return; const size = 236, x = 512 + p.side*(356 + 22*roll(p.seed+5));
-      g.save(); g.translate(x, y); D.baked(g, 'clayshade', [-150,-60,310,140], q => { q.scale(1, .36); const v = q.createRadialGradient(8, 26, 14, 8, 26, 122); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(.6, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-150, -140, 310, 330); }, 0, size*.40);
+      g.save(); g.translate(x, y); underToy(size*.40);
       if (p.side < 0) g.scale(-1, 1); g.drawImage(r.im, r.x, r.y, r.s, r.s, -size/2, -size/2, size, size); g.restore();
     }
     function prop(p, spin) {
@@ -258,7 +266,7 @@ const workshopMap = (() => {
       g.save(); g.beginPath(); g.rect(0, 0, 1024, H); g.clip();
       const low = levelAt(cam-(H-base())-GAP), high = levelAt(cam+base()+GAP);
       ground(H); for (let n = low; n <= high; n++) { const p = scenery(n); if (p) prop(p, spin); }
-      for (let i = Math.max(0, Math.floor((low-1)/10)-1); i <= Math.min(DISTRICTS.length-1, Math.floor((high-1)/10)+1); i++) sign(DISTRICTS[i]);
+      for (let i = Math.max(0, Math.floor((low-1)/10)-1); i <= Math.min(DISTRICTS.length-1, Math.floor((high-1)/10)+1); i++) sign(DISTRICTS[i]); if (low <= 2) crowd();
       const along = ride ? ride.lit ?? 0 : 0;
       if (low <= 2) { const a = trackArt(0, true); g.drawImage(a.can, a.x0, screenY(0)-a.M, a.w, a.h); }
       for (let n = Math.max(1, low-1); n <= Math.min(LAST-1, high); n++) track(n, ride?.from === n ? along : n <= through && !(ride && n > ride.from) ? 1 : 0);

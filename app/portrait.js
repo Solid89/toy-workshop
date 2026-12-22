@@ -9,7 +9,7 @@ const workshopPortrait = (() => {
 
     // ----- on the map -----
     const SPOT = () => [122, 150+extra()*.2, 150];
-    function badge() { const [x, y, w] = SPOT(), l = look(), t = now(), fresh = news && news.size; g.save(); if (!calm() && fresh) g.rotate(0); A.draw(g, l, x, y, w, {now:t, calm:calm(), mood:t-cheer < 1600 ? 1 : .45, cache:'map'}); if (fresh) D.badge(g, x+w*.56, y-w*.62, '!'); g.restore(); }
+    function badge() { const [x, y, w] = SPOT(), l = look(), t = now(), fresh = news && news.size; g.save(); A.draw(g, l, x, y, w, {now:t, calm:calm(), mood:t-cheer < 1600 ? 1 : .45, cache:'map'}); if (fresh) D.badge(g, x+w*.56, y-w*.62, '!'); g.restore(); }
     const placeBadge = () => { const [x, y, w] = SPOT(), h = w*A.ratio; button('Your portrait: dress up', x-w/2-14, y-h/2-14, w+28, h+28, () => { sfx('curtain'); go('portrait'); }); };
     // Things she has just won wait here with a mark until she has seen them in the wardrobe.
     const won = ids => { news ??= new Set(); ids.forEach(k => news.add(k)); };

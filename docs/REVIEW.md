@@ -1,0 +1,93 @@
+# Code and game review, December 22, 2026
+
+Everything that ships was read and measured: rules, puzzle engine, levels, drawing, sound, saving, offline use. What was wrong was fixed on the spot.
+
+## Found and fixed
+
+| Where | What was wrong | Now |
+|---|---|---|
+| Tied blocks | On 22 levels the stored solution could not be done with a finger: a block stood in front of its exit while its partner on the rope was stuck. | A good tug lets the rope give. All 1000 solutions are tested with the real finger rules (`tests/glide.test.cjs`). |
+| Hearts and clock | Restart gave a full new clock for free, and leaving cost nothing, so no one ever had to lose. | Restart puts the blocks back while the clock keeps running. Leaving a puzzle whose clock has started costs a heart; the game asks first. |
+| Bonus time | With a running clock, sending out the same clock block after every restart would have given endless time. | It pays once per attempt. |
+| Toys and coins | In simulated play an average player finished level 1000 with 284 of 683 toys and 45,000 coins that bought nothing. | A gift level holds two toys from world 6 and three from world 13, and once half of a shelf is won, coins (750 each) finish it. Same player: about 480 toys, coins spent all along. |
+| Memory | Every screen left its backgrounds behind: 39 MB grew to over 450 MB in one tour, enough for a phone to reload the page. | The store of ready-made pictures has a limit (`LIMIT` in `app/draw.js`). All pictures together stay under 300 MB. |
+| Start | A blank screen while the first 8.8 MB arrived. | A loading sign after 0.14 s with real progress, 7.6 MB, and a "Try again" button if something fails. |
+| Battery | The screen was redrawn at full speed even when no one touched it. | Half speed after eight quiet seconds. |
+| Progress | It lived in one browser only. Moving to another phone or app meant starting over. | Settings, Back up: a code to copy and paste. |
+| Sounds | Seven finished sounds were never played. | Connected: two-star fanfare, his sigh and yawn, nesting dolls, one-way squares, applause at the end, sleigh bells. |
+| Files | 15 pictures nothing used. | Removed. |
+
+## Puzzles
+
+| World | Blocks | Moves | Seconds | Seconds a move | Board filled | New |
+|---|---|---|---|---|---|---|
+| 1 Toy Workshop | 16 | 19 | 56 | 3.0 | 62% | arrows, ice, closed exits, crates, screws |
+| 2 Clockwork Atelier | 20 | 25 | 83 | 3.4 | 72% | keys and locks, blocks in blocks |
+| 3 Candy Kitchen | 21 | 25 | 86 | 3.4 | 69% | posts, clock blocks |
+| 4 Gift-Wrap Hall | 22 | 25 | 83 | 3.3 | 71% | wrapped blocks |
+| 5 Parade Street | 21 | 25 | 82 | 3.3 | 72% | parade blocks |
+| 6 Paint Studio | 21 | 27 | 87 | 3.2 | 71% | bare wood and paint |
+| 7 Carousel Fairground | 22 | 26 | 84 | 3.2 | 72% | turning blocks |
+| 8 The Switchyard | 22 | 26 | 84 | 3.2 | 72% | button and bars |
+| 9 Harbor Lights | 21 | 26 | 86 | 3.3 | 72% | one-way squares |
+| 10 Little Theater | 22 | 26 | 84 | 3.2 | 73% | two-color exits |
+| 11 Clock Tower | 22 | 26 | 83 | 3.2 | 73% | alarm blocks |
+| 12 Lantern Forest | 20 | 23 | 84 | 3.6 | 67% | lights out |
+| 13 Rainbow Garden | 22 | 26 | 83 | 3.2 | 72% | rainbow blocks |
+| 14 Sail Loft | 22 | 27 | 86 | 3.2 | 72% | tied blocks |
+| 15 Key Vault | 22 | 26 | 83 | 3.2 | 73% | padlocked exits |
+| 16 Nesting Dolls | 22 | 28 | 88 | 3.1 | 73% | nesting dolls |
+| 17 Dinosaur Valley | 22 | 27 | 87 | 3.2 | 73% | big crates |
+| 18 Treasure Island | 22 | 27 | 86 | 3.1 | 73% | golden blocks |
+| 19 Cloud Castle | 21 | 27 | 89 | 3.3 | 75% | steamed-up exits |
+| 20 Toymaker’s Palace | 23 | 28 | 87 | 3.1 | 75% | all of it together |
+
+- Each level has a stored solution that passes the engine, the finger rules and a real browser.
+- From world 3 on, size and pace stay level. Later worlds get harder through new kinds of blocks and mixing them, not through bigger boards; 22 blocks is about what a phone-size board holds.
+- How hard a level feels has only been judged by the owner on the first few. The clocks (`tools/clock.cjs`) are a rule of thumb.
+
+## Prizes, simulated over 1000 levels
+
+| Player | Wheel spins | Scratches | Chests | Toys at the end |
+|---|---|---|---|---|
+| Three stars on 9 of 10 levels | 100 | 256 | 17 | 630 of 683 |
+| Three stars on 2 of 3 | 100 | 99 | 6 | 480 |
+| Three stars on fewer than half | 100 | 22 | 1 | 570, from good deeds and coins |
+
+The rest are limited editions, won only while their event is on.
+
+## Graphics and speed
+
+Measured at iPhone size and sharpness with the processor slowed four times (`tests/browser/cost.js`).
+
+- Script takes at most 3.4 of the 16 ms a picture may take. Each picture paints the screen over three to eight times, with at most a dozen live shadows.
+- One long session of 250 levels does not grow.
+- All 20 worlds have their own cloth, railway, toys, music and arrival scene. The puzzle bench looks the same everywhere on purpose, to stay true to the approved screenshots.
+
+## Offline
+
+- Web version (`dist/offline`): the first visit stores all of it; after that it opens and plays without a network. iPhone and Android. It needs an https address.
+- Android app (`dist/toy-workshop.apk`): everything inside, and no permission to use the internet at all.
+- The private Claude page can never work offline: it does not allow the helper program (a service worker) that keeps a page on the phone.
+
+## Not checked
+
+- Any real phone: feel of dragging, heat, sound through a phone speaker, the Android app's installation.
+- The sounds were checked by pitch, loudness and length, not by ear.
+
+## Known limits
+
+- An iPhone cannot vibrate from a web page, and its silent switch mutes the game.
+- Closing the game in the middle of a puzzle starts that puzzle over, without costing a heart.
+- `drag.js`, `hammer.js`, `restart.js` and `circular.js` are from before the rebuild and only used by old tests and checkers.
+
+## Suggestions, most worth doing first
+
+1. **Notes and photos from him.** A handwritten note in every chest, and a photo of the two of them for each finished world. Needs his words and pictures.
+2. **A clock that listens.** After three losses in a row on a level, ten extra seconds; after a run of easy wins, a little less. Or first: a list of her times to tune the clocks with.
+3. **Saturday special.** One extra-hard puzzle a week with its own limited toy.
+4. **Toys that do something.** Tap a toy in the bookcase and it moves and makes its own sound.
+5. **A level for two.** A puzzle now and then that needs both their thumbs on the screen.
+6. **Symbols on the blocks** as an option, for tired eyes and dark rooms.
+7. **After level 1000**, a fresh puzzle every day from the level maker.
+8. **A real iPhone app** would add vibration and "your hearts are full" messages. It needs a Mac and a paid Apple developer account.
