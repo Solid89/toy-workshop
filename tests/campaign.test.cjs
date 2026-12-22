@@ -1,5 +1,5 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');
-const C=require('../app/campaign.js'),{shapes,beside}=require('../tools/generate.cjs'),{verifyReplay}=require('../tools/replay.cjs'),geometry=require('../geometry.js');
+const clock=require('../tools/clock.cjs');const C=require('../app/campaign.js'),{shapes,beside}=require('../tools/generate.cjs'),{verifyReplay}=require('../tools/replay.cjs'),geometry=require('../geometry.js');
 const entries=Array.from({length:100},(_,i)=>JSON.parse(fs.readFileSync(`content/campaign/${String(i+1).padStart(3,'0')}.json`)));
 const mem=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),m};};
 
@@ -8,8 +8,13 @@ test('100 levels, two worlds, every one solvable without tools by its stored rep
   entries.forEach((e,i)=>{const L=e.level;a.equal(L.number,i+1);a.equal(L.world,i<50?'toy-workshop':'clockwork-atelier');
     a.ok(L.columns<=9&&L.rows<=9);a.equal(e.par,e.drags.length);a.equal(e.drags.reduce((x,y)=>x+y),e.replay.moves.length);
     let k=0;for(const n of e.drags)a.equal(new Set(e.replay.moves.slice(k,k+=n).map(m=>m.pieceId)).size,1); // one block per drag
-    a.ok(L.countdownSeconds>=45);
+    a.equal(L.countdownSeconds,clock.seconds(i+1,e.drags.length,e.shift),`level ${i+1} clock`);
     const r=verifyReplay(L,shapes,e.replay);a.equal(r.ok,true,`level ${i+1}: ${r.reason}`);});
+});
+test('clocks are tight: level 5 allows 30 seconds, later levels never less time per drag than the easy ones, and no level is long',()=>{
+  const pace=e=>e.level.countdownSeconds/e.drags.length,mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  a.equal(entries[4].level.countdownSeconds,30);for(const e of entries){a.ok(e.level.countdownSeconds>=30&&e.level.countdownSeconds<=110,`level ${e.level.number}`);a.ok(pace(e)>=2.2&&pace(e)<=4.6,`level ${e.level.number}: ${pace(e).toFixed(1)} s a drag`);}
+  a.ok(mean(entries.slice(4,15).map(pace))<mean(entries.slice(80).map(pace)));
 });
 test('every exit is exactly as long as the largest block of its color needs',()=>{
   const size=(p,side)=>{const r=shapes[p.shape].rows;return side==='left'||side==='right'?r.length:r[0].length;};
@@ -56,7 +61,7 @@ test('difficulty rises through each world: more drags, more blocks and more bloc
 test('levels unlock in order and each reward is paid once',()=>{
   const s=mem(),c=C.open(s);a.equal(c.current(),1);a.equal(c.unlocked(2),false);a.throws(()=>c.win(2,5));
   a.equal(c.state().coins,C.GIFT.coins);
-  a.deepEqual(c.win(1,12,2),{coins:50,bonus:0,first:true,stars:1,plays:1,spins:0});a.deepEqual(c.win(1,12,2),{coins:0,bonus:0,first:false,stars:1,plays:0,spins:0});c.win(1,7,1);
+  a.deepEqual(c.win(1,12,2),{coins:50,bonus:0,first:true,stars:1,plays:0,spins:0});a.deepEqual(c.win(1,12,2),{coins:0,bonus:0,first:false,stars:1,plays:0,spins:0});c.win(1,7,1);
   const again=C.open(s);a.equal(again.state().coins,C.GIFT.coins+50);a.equal(again.current(),2);a.equal(again.state().practiceBestMoves['level-001'],7);
 });
 test('50 to 51 opens the second world and level 100 ends the campaign',()=>{

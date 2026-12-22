@@ -6,26 +6,29 @@ const workshopRobot = (() => {
   const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b-a)*t;
   const smooth = t => { t = clamp(t); return t*t*(3-2*t); }, hump = t => Math.sin(Math.PI*clamp(t))**2;
 
+  const LET_GO = 240, DROP = 620, GONE = 950;            // his exit, in ms after the grief
   function mode(snap) {
     if (snap.state === 'won' || snap.state === 'failed') return snap.state;
     return snap.state === 'playing' ? 'watching' : 'idle';
   }
-  // 0 = relaxed with a full clock, 1 = terrified in the last seconds. It climbs the whole way down.
+  // 0 = relaxed with a full clock, 1 = terrified in the last seconds. It climbs the whole way down, sooner on a longer clock.
   function worry(snap, total) {
     if (snap.state !== 'playing' && snap.state !== 'failed') return 0;
-    const left = snap.seconds/total, late = clamp((12-snap.seconds)/9);
+    const left = snap.seconds/total, panic = Math.min(12, total*.3), late = clamp((panic-snap.seconds)/(panic*.75));
     return clamp(Math.max(.72*smooth((.85-left)/.7), .72+.28*late - (late > 0 ? 0 : 1)));
   }
     // `hold`: how long he grieves in plain sight after time runs out. `wait`: how long the player has been thinking before the first move.
   function pose(state, age, level, look, calm, {hold=0, wait=0}={}) {
-    const p = {x:0, y:0, angle:0, scale:1, hands:1, browY:lerp(4,-8,level), browA:lerp(-15,24,level), open:lerp(.94,1.12,level),
-      pupil:lerp(1.08,.74,level), lookX:0, lookY:0, topA:0, sideA:0, topY:0, sideY:0, lid:0, sweat:0, tear:0, mouth:-.55*clamp((level-.35)/.5)};
-    if (state === 'failed') {                             // a start, then grief while the stars fall, and he slips away behind the placard
-      if (calm) return Object.assign(p, {hidden:true, hands:0, y:112, browA:27, mouth:-1});
-      const start = hump(age/320), grief = smooth((age-180)/520), t = (age-hold)/950, dip = smooth(t), sob = grief*Math.sin(age/150)*(1-dip);
+    const p = {x:0, y:0, angle:0, scale:1, browY:lerp(4,-8,level), browA:lerp(-15,24,level), open:lerp(.94,1.12,level),
+      pupil:lerp(1.08,.74,level), lookX:0, lookY:0, topA:0, sideA:0, topY:0, sideX:0, sideY:0, behind:false, lid:0, sweat:0, tear:0, mouth:-.55*clamp((level-.35)/.5)};
+    if (state === 'failed') {                             // a start, then grief while the stars fall. Then he lets go, hangs in the air for a moment, and drops behind the placard
+      if (calm) return Object.assign(p, {hidden:true, y:112, browA:27, mouth:-1});
+      const start = hump(age/320), grief = smooth((age-180)/520), t = age-hold, free = smooth(t/LET_GO), over = smooth((t-LET_GO)/260), fall = Math.max(0, t-DROP)/1000, sob = grief*Math.sin(age/150)*(1-free);
       if (look) { p.lookX = clamp(look[0],-1,1)*grief; p.lookY = clamp(look[1],-1,1)*grief; }
-      return Object.assign(p, {x:-150*dip, y:-9*start + 13*grief + 1.2*sob + 104*dip, angle:-.045*grief + .006*sob - .06*dip, scale:lerp(1,.7,dip), hands:1-smooth((t-.45)/.25), hidden:t >= 1,
-        topY:26*smooth((t-.12)/.5), sideY:20*smooth((t-.12)/.5), topA:-.12*start, sideA:.12*start, browY:lerp(-9,1,grief), browA:lerp(24,33,grief), open:lerp(1.2,.98,grief), pupil:lerp(.62,1.02,grief), lid:.2*grief, mouth:lerp(-.3,-1,grief), tear:grief > .6 ? ((age-500)%1150)/1150 : 0});
+      if (t > 0) { p.lookX *= 1-free; p.lookY = lerp(p.lookY, .7, free); }
+      // Both hands come clear of the placard's edges before anything passes behind it, so from then on the placard hides him whole.
+      return Object.assign(p, {x:-124*over, y:-9*start + 13*grief + 1.2*sob - 30*over + 1700*fall*fall, angle:-.045*grief*(1-over) + .006*sob, scale:lerp(1,.94,over), hidden:t >= GONE, behind:t >= LET_GO, falling:t >= DROP, leaving:t > 0,
+        topY:-64*free, sideX:72*free, sideY:-52*free, topA:-.12*start - .3*free + .16*Math.sin(t/38)*over, sideA:.12*start + .3*free + .16*Math.sin(t/38)*over, browY:lerp(-9,1,grief), browA:lerp(24,33,grief), open:lerp(1.2,.98,grief) + .2*free, pupil:lerp(.62,1.02,grief) - .35*free, lid:.2*grief*(1-free), mouth:lerp(-.3,-1,grief), tear:grief > .6 && t < 0 ? ((age-500)%1150)/1150 : 0});
     }
     if (state === 'won') {
       const t = calm ? 1 : clamp(age/1400), b = t === 1 ? 0 : Math.sin(3*Math.PI*t)**2;
@@ -65,17 +68,20 @@ const workshopRobot = (() => {
       if (snap.suspended && drawn && state !== 'failed') { last = now; return drawn; }
       const goal = pose(state, now-entered, worry(snap, total), look, calm, {hold, wait});
       // Ease between moods so nothing snaps.
-      const k = !shown || calm ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
+      const k = !shown || calm || goal.leaving ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
       shown = shown && k < 1 ? Object.fromEntries(Object.entries(goal).map(([n, v]) => [n, typeof v === 'number' && !['sweat','lid','tear'].includes(n) ? lerp(shown[n] ?? v, v, k) : v])) : {...goal};
       return drawn = shown;
     }
     return {update, get state() { return state; }, get pose() { return drawn; }};
   }
+  const hands = (g, art, p) => { part(g, art.robot_top, 698, 217, 0, p.topY, p.topA); part(g, art.robot_side, 790, 316, p.sideX, p.sideY, p.sideA); };
+  // While he falls nothing of him shows outside the placard's lower half, whose right corner curves in.
+  const cover = g => { g.beginPath(); g.moveTo(-600, -400); g.lineTo(1624, -400); g.lineTo(1624, 318); g.lineTo(768, 318); g.lineTo(738, 372); g.lineTo(716, 412); g.lineTo(-600, 412); g.closePath(); g.clip(); };
   const whole = (g, p) => { g.translate(784+p.x, 250+p.y); g.rotate(p.angle); g.scale(p.scale, p.scale); g.translate(-784, -250); };
   function part(g, img, px, py, dx, dy, a) { g.save(); g.translate(px+dx, py+dy); g.rotate(a); g.translate(-px, -py); g.drawImage(img, X, Y, S, S); g.restore(); }
   function back(g, art, p, baked) {
     if (p.hidden) return;
-    g.save(); whole(g, p);
+    g.save(); if (p.falling) cover(g); whole(g, p);
     baked(g, 'robot', [X,Y,S,S], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 32; q.shadowOffsetX = 10; q.shadowOffsetY = 16; q.drawImage(art.robot_body, X, Y, S, S); });
     for (const k of ['l','r']) {
       const [x,y,rx,ry,a] = EYES[k], [ox,oy,r] = PUPIL[k];
@@ -100,15 +106,16 @@ const workshopRobot = (() => {
       g.beginPath(); g.moveTo(x, Y-r*2.1); g.quadraticCurveTo(x+r*1.5, Y+r*.2, x, Y+r); g.quadraticCurveTo(x-r*1.5, Y+r*.2, x, Y-r*2.1); g.fill(); g.restore(); }
     if (p.sweat > 0) { const t = p.sweat, y = 140+t*46; g.globalAlpha = Math.min(1, (1-t)*3); g.fillStyle = '#a9e2ff';
       g.beginPath(); g.moveTo(814, y-11); g.quadraticCurveTo(822, y+2, 814, y+6); g.quadraticCurveTo(806, y+2, 814, y-11); g.fill(); }
+    if (p.behind) hands(g, art, p);
     g.restore();
   }
   function front(g, art, p) {
-    if (p.hidden || p.hands <= 0) return;
-    g.save(); whole(g, p); g.globalAlpha = p.hands;
+    if (p.hidden || p.behind) return;
+    g.save(); whole(g, p);
     g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 7; g.shadowOffsetY = 4;
-    part(g, art.robot_top, 698, 217, 0, p.topY, p.topA); part(g, art.robot_side, 790, 316, 0, p.sideY, p.sideA);
+    hands(g, art, p);
     g.restore();
   }
-  return {create, back, front, worry, pose, mode};
+  return {create, back, front, worry, pose, mode, LET_GO, DROP, GONE};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = workshopRobot;

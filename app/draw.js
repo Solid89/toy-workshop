@@ -299,13 +299,16 @@ const workshopDraw = (() => {
     const label=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(frozen){g.strokeStyle='#9fe8ff';g.lineWidth=5;for(let i=0;i<6;i++){g.save();g.translate(378,324);g.rotate(i*Math.PI/3);
       g.beginPath();g.moveTo(0,0);g.lineTo(0,-30);g.moveTo(0,-17);g.lineTo(-8,-26);g.moveTo(0,-17);g.lineTo(8,-26);g.stroke();g.restore();}}
-    text(g,label,frozen?545:511,328,frozen?104:116,!frozen&&seconds<=10?'#ff8a75':'#fbefd2',800,'center',frozen?0:3);
+    // in the last ten seconds the digits jump with every tick, harder toward the end
+    const hurry=!frozen&&!failed&&seconds<=10&&seconds>0,kick=hurry&&!calm?(.06+.012*(10-seconds))*Math.max(0,1-((1-left/1000%1)%1)*3.2):0;
+    g.translate(frozen?545:511,328);g.scale(1+kick,1+kick);
+    text(g,label,0,0,frozen?104:116,!frozen&&seconds<=10?mix('#ff8a75','#ff4a3d',hurry?(10-seconds)/10:0):'#fbefd2',800,'center',frozen?0:3);
     g.restore();
   }
   function badge(g,x,y,n){
     g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=6;g.shadowOffsetY=3;
     const gr=g.createLinearGradient(x,y-27,x,y+27);gr.addColorStop(0,'#ffd65c');gr.addColorStop(1,'#eea00c');g.fillStyle=gr;g.beginPath();g.arc(x,y,27,0,7);g.fill();g.restore();
-    g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.min(n,999)),x,y+2);
+    g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
   return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
 })();

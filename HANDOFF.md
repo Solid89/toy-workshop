@@ -17,7 +17,7 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 - Rebuilt the screen layer; the old renderers and their tests were removed (still in history at checkpoint-35).
 - Level 51: the screenshot's blocks on 7x8, but its two orange blocks became purple and green under the five-color limit, the second yellow exit is gone, and the red exit sits two squares lower so its block does not start beside it. Par 18, as in the screenshot; countdown 1:50 (screenshot: 1:15).
 - Restart is free. New players get 500 coins and 3 of each tool. Win: 50 coins, 150 every tenth level, first time only, plus 25 once per level for using no items. Prices: freeze 300, hammer 500, hourglass 400.
-- Freeze 10s, hourglass +30s. Countdown = 20s + 4s a drag + 6s for each block that must first move aside, rounded up to 5s, min 45.
+- Freeze 10s, hourglass +15s. The clocks come from `tools/clock.cjs`; see the seventh iPhone test below.
 
 ## Changes after the first iPhone test
 - Exits have no arrows. Blocks travel over a coloured floor and under the outer lip (`gateFloor`, `gateLip`, `openings` in `app/draw.js`).
@@ -52,13 +52,22 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 ## Changes after the sixth iPhone test
 - Par is gone from the game. A level starts with three stars; each item used drops one (it dangles, then falls off the screen), but never the last. That one falls only when time runs out.
 - Losing: remaining stars fall one by one while the robot weeps and watches them, he slips behind the placard, and only then does the time-out dialog open (3.7 s with three stars). Reduced motion skips straight to it.
-- Hearts: five. Only running out of time costs one, not restarting or leaving. The heart breaks in the dialog. Replenishing is undecided, so at zero a free "Refill all 5" button stands in for it (`noHearts` in `app/main.js`).
+- Hearts: five. Only running out of time costs one, not restarting or leaving. The heart breaks in the dialog. Replenishing is undecided, so at zero a free refill stood in for it (replaced after the seventh test).
 - Before the first move, after 4 seconds without a touch, the robot leans in, drums his fingers, bounces and looks at the player (`eager` in `app/robot.js`, `WAIT` in `app/main.js`).
 - A held-up block that suddenly has a way round rushes along that way (`rush` in `app/main.js`, `path` from `app/glide.js`) instead of appearing at the finger. Letting go or reaching the exit mid-rush finishes the trip first.
 - The map robot is a full-body 3D model of the game's robot with 185 rendered frames: waiting beside his level, hopping into the cart, riding, leaping onto the new medal, cheering, stepping down. The track now runs straight past each medal so the cart has somewhere to stop. Play works during the ride.
 - Map icons. Gift: once a day, seven gifts in turn, icon gone once claimed. Wheel: one free spin a day plus one for each of three daily goals. Toy hunt: 4x4, 6 cars, 2 buttons, 8 empty; a new level earns one play and the first time with three stars one more; players with progress start with one play per finished level. A full set opens a chest with one of 12 clay toys, never a repeat until all are found, then 200 coins. Bookshelf: each full shelf of four pays 3 hammers, 3 freezes or 3 hourglasses. Days follow the device's clock.
 - `saves.js` gained `hearts`, `daily`, `wheel`, `hunt` and `shelf`; older saves load unchanged.
 - The frozen screen's frost now also covers the strip above the header on tall phones.
+
+## Changes after the seventh iPhone test
+- Hearts: all five come back each new day (local midnight), saved in `love.day`. Before that, the "For Him" screen (map icon, the hearts pill, or the dialogs at zero hearts) offers three good deeds for her husband. It runs on the honor code: tapping "I did it" pays at once. The first card pays a heart (up to 10 a day, and waits while all five are full), the second 100 coins (5 a day), the third a tool (3 a day). The day decides which deeds appear. Edit them in `DEEDS` in `app/campaign.js`.
+- Deeds that are messages also have "Write it": suggested words to edit, a link that opens Messages, and Copy. The game never says a message was sent and never saves the words. The private page runs in a frame that may block the link; Copy is there for that.
+- Toy hunt plays are scarce: one for every fifth new level (its medal carries a small card on the map), none for stars, one on day 7 of the gifts, and one wheel slice (about 1 spin in 19). A play is 4 scratches, so a full board takes four. The save field `hunt.left` holds the scratches left over. Saves from before have their plays counted again at one per five levels; toys already found stay.
+- Chests fill one shelf at a time, so the first shelf's prize comes sooner.
+- Clocks: 4s + 1.6s a drag (rising to 2.7s by level 50) + 3s for each block that must first move aside, with a little grace on levels 1-3, min 30, rounded up to 5. Level 5 went from 80s to 30s, 51 from 110s to 65s, 100 from 160s to 95s. Tuned on one report (level 5 done with over a minute left of 80s). To change them, edit `tools/clock.cjs`, run `node tools/clock.cjs`, then build. The win screen shows the time left, to help with this.
+- The last ten seconds tick, the digits jump, and the robot's panic now scales with the clock's length.
+- Losing: the robot lets go, hangs for a moment and drops straight down behind the placard, hands included. Nothing fades.
 
 ## Not done
 - Ring puzzles are not in the campaign, and the ring lab has no screen (`circular.js` kept).

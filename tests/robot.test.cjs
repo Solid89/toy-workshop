@@ -9,11 +9,23 @@ test('worry rises all the way down the clock and moves the brows',()=>{
 });
 test('time-out: he grieves in sight while the stars fall, then drops behind the placard and stays hidden until play restarts',()=>{
   const r=R.create(),hold=2460,go=now=>r.update(at(0,'failed'),60,{now,hold,look:[-.9,.5]});r.update(at(1),60,{now:0});go(1000);let sad;
-  for(let t=1040;t<=1000+hold-40;t+=40){sad=go(t);a.ok(!sad.hidden&&sad.hands>.95&&sad.y<40);}
+  for(let t=1040;t<=1000+hold-40;t+=40){sad=go(t);a.ok(!sad.hidden&&!sad.behind&&sad.y<40);}
   a.ok(sad.browA>25&&sad.mouth<-.8&&sad.tear>0&&sad.lookX<-.7,'a sad face, watching the stars go');
-  let last=sad;for(let t=1000+hold;t<1000+hold+900;t+=40){last=go(t);}a.ok(last.y>60&&last.hands<.5&&!last.hidden);
-  a.equal(go(1000+hold+960).hidden,true);a.equal(go(19000).hidden,true);
+  a.equal(go(1000+hold+R.GONE-10).hidden,false);
+  a.equal(go(1000+hold+R.GONE+10).hidden,true);a.equal(go(19000).hidden,true);
   a.ok(!r.update(at(60,'ready'),60,{now:19100}).hidden);
+});
+// Each part's opaque box on the stage, from the art, and the placard's (its corners are round, so its top edge counts from a little lower).
+const PARTS={top:[635,196,705,237],side:[721,265,800,329],body:[683,107,877,325]},PLACARD=[242,219,779,424];
+function box(p,name){const [x0,y0,x1,y1]=PARTS[name],hand={top:[698,217,0,p.topY,p.topA],side:[790,316,p.sideX,p.sideY,p.sideA]}[name],pts=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>{
+    if(hand){const [cx,cy,dx,dy,a]=hand,u=x-cx,v=y-cy;x=cx+dx+u*Math.cos(a)-v*Math.sin(a);y=cy+dy+u*Math.sin(a)+v*Math.cos(a);}
+    const u=(x-784)*p.scale,v=(y-250)*p.scale;return [784+p.x+u*Math.cos(p.angle)-v*Math.sin(p.angle),250+p.y+u*Math.sin(p.angle)+v*Math.cos(p.angle)];});
+  return [Math.min(...pts.map(q=>q[0])),Math.min(...pts.map(q=>q[1])),Math.max(...pts.map(q=>q[0])),Math.max(...pts.map(q=>q[1]))];}
+test('leaving, his hands clear the placard before they pass behind it; he then falls faster and faster, never fades, and is fully covered at the end',()=>{
+  const hold=2460,P=(t)=>R.pose('failed',hold+t,1,null,false,{hold}),clear=b=>b[3]<=PLACARD[1]||b[0]>=PLACARD[2];
+  const free=P(R.LET_GO);a.equal(P(R.LET_GO-1).behind,false);a.equal(free.behind,true);for(const h of ['top','side'])a.ok(clear(box(free,h)),`${h} hand ${box(free,h).map(Math.round)}`);
+  let was=P(0),speed=0;for(let t=4;t<R.GONE;t+=4){const p=P(t);a.ok(!p.hidden&&!('hands' in p));a.ok(Math.abs(p.y-was.y)<6&&Math.abs(p.x-was.x)<4,`smooth at ${t}`);if(t>R.DROP+4){a.ok(p.y-was.y>=speed-1e-6);speed=p.y-was.y;}was=p;}
+  const end=P(R.GONE-1);for(const k of ['top','side','body']){const b=box(end,k);a.ok(b[0]>=PLACARD[0]&&b[2]<=PLACARD[2]&&b[1]>=PLACARD[1]+4,`${k} covered: ${b.map(Math.round)}`);}
 });
 test('before the first move he grows restless, moves every part, and settles at once when play begins',()=>{
   const rest=R.pose('idle',5000,0,null),seen={};

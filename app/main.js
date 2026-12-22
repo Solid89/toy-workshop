@@ -61,14 +61,17 @@ function placeMapHits() {
   }
   recall = button('Back to level ' + save.current(), 372, 1186+s.play, 280, 76, () => { sfx('tap'); map.goTo(save.current(), 900); });
   button('Settings', 915, 18+s.top, 92, 92, openSettings);
+  button('Hearts: ' + stock().hearts + ' of ' + C.HEARTS, 744, 98+s.top, 166, 80, () => { sfx('tap'); visit('love'); });
   button('Play level ' + selected, 150, 1268+s.play, 724, 200, () => startLevel(selected));
   arcade.placeIcons(); followMap();
 }
 // The screens behind the map's side icons. The daily gift opens over the map itself.
-const EXTRAS = ['gift', 'wheel', 'hunt', 'shelf'];
-const arcade = workshopArcade.create({g, D, C, now, calm, sfx:n => sfx(n), save:() => { stock(); return save; }, button, H:() => H, refresh:() => placeHits(), go:to => {
+const EXTRAS = ['gift', 'wheel', 'hunt', 'shelf', 'love'];
+const arcade = workshopArcade.create({g, D, C, now, calm, sfx:n => sfx(n), save:() => { stock(); return save; }, button, H:() => H, refresh:() => placeHits(), write:writeToHim, go:visit});
+function visit(to) {
   if (to === 'map') { screen = 'map'; road = null; placeHits(); say('World map'); return; }
-  if (map.riding) return; screen = to; arcade.enter(to); if (screen === to) { placeHits(); say({gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookshelf'}[to]); } }});
+  if (map.riding) return; screen = to; arcade.enter(to); if (screen === to) { placeHits(); say({gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookshelf', love:'For him. Do something sweet to win back a heart, coins or a tool.'}[to]); }
+}
 function followMap() { if (!road?.isConnected) return; road.style.transform = `translateY(${(map.base()+map.cam)*scale}px)`; recall.style.display = map.away() && !map.riding ? '' : 'none'; }
 function choose(n) { if (map.riding) return; if (!save.unlocked(n)) { sfx('bump'); say('Level ' + n + ' is locked'); return; } selected = n; sfx('tap'); startLevel(n); }
 // `from`: the level just won for the first time, which the robot now rides up from.
@@ -98,7 +101,7 @@ const fresh = () => ({offsets:new Map(), ghosts:[], gulps:[], shards:[], cracks:
 const levelData = n => data.levels[n-1];
 function startLevel(n) {
   if (!save.unlocked(n)) return;
-  if (stock().hearts < 1) return noHearts(() => startLevel(n));
+  if (stock().hearts < 1) return noHearts();
   leavePlay(); sfx('tap');
   const entry = levelData(n), level = entry.level;
   const engine = workshopGeometry.create(level, data.shapes);
@@ -243,7 +246,7 @@ function finish(round) {
   let got = {coins:0, bonus:0, first:false, stars:C.rate(p.uses), plays:0, spins:0}, saved = true;
   try { got = save.win(p.n, round.moves, p.uses, blocks); } catch { saved = false; }
   const next = p.n < C.LAST ? p.n+1 : null, onward = () => openMap(got.first ? p.n : undefined), many = (n, one) => '+' + n + ' ' + one + (n > 1 ? 's' : '');
-  const lines = [p.uses ? (p.uses > 1 ? p.uses + ' items used' : 'One item used') : 'No items used'];
+  const left = Math.ceil(round.remainingMs/1000), lines = ['Finished with ' + Math.floor(left/60) + ':' + String(left%60).padStart(2, '0') + ' left', p.uses ? (p.uses > 1 ? p.uses + ' items used' : 'One item used') : 'No items used'];
   if (got.coins) lines.push('+' + got.coins + ' coins');
   if (got.bonus) lines.push('+' + got.bonus + ' bonus for using no items');
   if (got.plays) lines.push(many(got.plays, 'toy hunt play'));
@@ -255,21 +258,41 @@ function finish(round) {
       [[next ? 'Next level' : 'World map', onward, 'go'], ['Replay', restart], ['World map', onward]].filter((b,i) => next || i < 2), true, {stars:got.stars});
   });
 }
+// ----- a message for him -----
+// Suggested words she can change, a link that opens Messages with them, and a copy button where links to other apps are blocked. The game
+// cannot see whether anything was sent and never says so. The words are kept only while the page reloads itself, never saved.
+let draft = null;
+function writeToHim(deed, done, words = deed.say[0]) {
+  let k = Math.max(0, deed.say.indexOf(words)); const put = (tag, props, text) => { const e = Object.assign(document.createElement(tag), props); if (text) e.textContent = text; return e; };
+  info(deed.text, '', []); const body = document.getElementById('dialog-body'), actions = document.getElementById('dialog-actions');
+  const area = put('textarea', {id:'words', rows:4, value:words}); area.setAttribute('aria-label', 'Your message'); const hint = put('p', {id:'words-hint'}, 'Make it yours, or send it as it is.'); hint.setAttribute('role', 'status');
+  const link = put('a', {className:'go', target:'_blank', rel:'noopener'}, 'Open Messages'), sync = () => { draft = {id:deed.id, words:area.value}; link.href = 'sms:?&body=' + encodeURIComponent(area.value); };
+  const act = (label, fn) => { const b = put('button', {type:'button'}, label); b.onclick = fn; return b; }, close = fn => () => { draft = null; dialog.close(); fn?.(); };
+  const copy = act('Copy', () => { const ok = () => { hint.textContent = 'Copied. Paste it into a message to him.'; }, no = () => { area.focus(); area.select(); hint.textContent = 'Press and hold the words, then tap Copy.'; }; try { navigator.clipboard.writeText(area.value).then(ok, no); } catch { no(); } });
+  const other = act('Another idea', () => { k = (k+1)%deed.say.length; area.value = deed.say[k]; sync(); sfx('tap'); });
+  area.oninput = sync; link.onclick = () => { hint.textContent = 'If Messages did not open, tap Copy instead.'; }; sync();
+  const pair = put('div', {className:'pair'}); pair.append(other, copy); body.append(area, hint); actions.replaceChildren(link, pair, act('I did it', close(() => { sfx('tap'); done(); })), act('Not now', close()));
+}
+dialog.addEventListener('close', () => { draft = null; });
+// Where the page can be replaced while it is open, a message being written comes back with it.
+function keepDraft() { const hot = globalThis.claude?.hot; hot?.snapshot?.(() => draft ? {draft} : {}); hot?.ready?.(data => { const was = data?.draft, deed = was && save.deeds().find(d => d?.id === was.id && d.say); if (deed && typeof was.words === 'string' && screen === 'map') { visit('love'); arcade.write(deed, was.words); } }); }
+
 // ----- losing stars -----
 const STAR_X = [557, 599, 641], STAR_Y = 146;
 // Using an item: one star slips off its place and falls. The last one holds until time runs out.
 function useItem(p) { const had = C.rate(p.uses); p.uses++; if (C.rate(p.uses) < had) p.falls.push({i:had-1, t0:now()+420, hang:820}); }
-// Out of time: the stars go one by one, the last hanging on longest while the robot watches. Then he slips away, and only then the dialog.
+// Out of time: the stars go one by one, the last hanging on longest while the robot watches. Then he drops out of sight, and only then the dialog.
 function fail() {
   const p = play, lit = C.rate(p.uses); p.result = 'failed'; cancel(); p.armed = false; sfx('fail'); p.lost = true;
   let hearts = 0; try { hearts = save.lose(); } catch { hearts = stock().hearts; }
   if (!calm()) for (let k = 0; k < lit; k++) p.falls.push({i:lit-1-k, t0:now()+350+k*430, hang:k === lit-1 ? 1250 : 560});
   p.grief = 350+(lit-1)*430+1250;
+  if (!calm()) tween(p.grief+workshopRobot.LET_GO, () => { if (play === p) sfx('tumble'); });
   tween(p.grief+1250, () => { if (play !== p) return;
-    info("Time's up", hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.', [['Try again', () => hearts ? restart() : noHearts(restart), 'go'], ['World map', () => openMap()]], true, {hearts}); });
+    info("Time's up", hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.\nAll five come back at midnight.', [hearts ? ['Try again', restart, 'go'] : ['Win a heart back', () => { openMap(); visit('love'); }, 'go'], ['World map', () => openMap()]], true, {hearts}); });
 }
-// How hearts come back is still to be decided, so for now they can simply be refilled.
-function noHearts(then) { info('Out of hearts', 'You need a heart to play.\nWhile the game is being tested, refills are free.', [['Refill all ' + C.HEARTS, () => { save.refill(); sfx('unlock'); then(); }, 'go'], ['World map', () => { if (screen !== 'map') openMap(); }]], true, {hearts:0, quiet:true}); }
+// Every morning brings all hearts back; before that, a good deed for him wins one.
+function noHearts() { info('Out of hearts', 'All five come back at midnight.\nOr do something sweet for him and win one back now.', [['Win a heart back', () => { if (screen !== 'map') openMap(); visit('love'); }, 'go'], ['World map', () => { if (screen !== 'map') openMap(); }]], true, {hearts:0, quiet:true}); }
 function drawFalls(p, s) {
   p.falls = p.falls.filter(f => { const t = now()-f.t0;
     if (t >= 0 && !f.slipped) { f.slipped = true; if (!p.lost) sfx('slip'); } if (t >= f.hang && !f.gone) { f.gone = true; sfx('drop'); }
@@ -295,7 +318,7 @@ function useSand() {
   if (!running() || shop('sand', 'Hourglass')) return;
   if (play.session.snapshot().state === 'ready') play.session.start();
   if (play.sandFx) return;
-  if (play.session.addTime(30, () => save.spend('sand'))) { const p = play; useItem(p); sfx('sand'); note('+30 seconds'); p.sandFx = tween(1000, () => { p.sandFx = null; }); p.sandFx.gain = 30000; }
+  if (play.session.addTime(SAND, () => save.spend('sand'))) { const p = play; useItem(p); sfx('sand'); note('+' + SAND + ' seconds'); p.sandFx = tween(1000, () => { p.sandFx = null; }); p.sandFx.gain = SAND*1000; }
 }
 function useHammer() {
   if (!play || play.result) return;
@@ -357,6 +380,7 @@ function meltwater(p, s) {
   for (let i = 0; i < 26; i++) { const v = (u-hash(i+200)*.66)/.34; if (v <= 0 || v >= 1) continue; const header = i%2, x = header ? 250+hash(i+240)*530 : b.x-50+hash(i+240)*(b.w+100), y0 = header ? s.head+452 : b.y+b.h+s.board+52, hang = Math.min(1, v/.35), fall = Math.max(0, v-.35)/.65;
     drop(x, y0+hang*7+fall*fall*330, (5+3*hash(i+3))*hang, .95*Math.min(1, (1-v)*4)); }
 }
+const SAND = 15;                                          // seconds an hourglass adds
 const WAIT = 4000;                                        // how long the robot lets you think before he gets restless
 function drawGame() {
   const p = play, t = now(); rush(p, Math.min(60, t-(p.drawnAt ?? t))); p.drawnAt = t;
@@ -372,6 +396,13 @@ function drawGame() {
   g.save(); g.translate(0, s.head);
   const thinking = snap.state === 'ready' && !dialog.open ? Math.max(0, now()-p.idleAt-WAIT) : 0;
   const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:p.lost ? mourn(p) : gaze(p), calm:calm(), hold:p.grief, wait:thinking});
+  // the moves and stars sit on a plate of their own; the robot passes in front of it on his way out
+  const early = p.lost && bare, tally = () => {
+    D.baked(g, 'tally', [330,110,364,74], q => { q.fillStyle = 'rgba(0,0,0,.4)'; D.round(q, 341, 121, 342, 52, 26); q.fill(); const v = q.createLinearGradient(0, 122, 0, 170); v.addColorStop(0, '#031417'); v.addColorStop(1, '#08282b'); q.fillStyle = v; D.round(q, 343, 122, 338, 48, 24); q.fill(); q.strokeStyle = '#4b7a78'; q.lineWidth = 2; q.stroke(); });
+    D.text(g, 'Moves ' + snap.moves, 437, 147, 27);
+    // three stars to begin with; the ones on their way down are drawn last, over everything
+    D.baked(g, 'sockets', [520,110,160,74], q => { for (const x of STAR_X) { workshopStars.socket(q, x, STAR_Y, 17.5); q.save(); q.translate(x, STAR_Y); workshopStars.path(q, 17.5); q.strokeStyle = 'rgba(255,214,130,.42)'; q.lineWidth = 2.2; q.stroke(); q.restore(); } });
+  };
   if (!solid) {
     g.drawImage(D.images.head, 0, 0);
     // the frozen header has its own gears, held fast by the ice
@@ -380,23 +411,21 @@ function drawGame() {
     cog(2, 'dim', 56, 42, .66); cog(1, 'b', 5.5, 67.5); cog(0, 'a', -12, -3); g.restore();
     D.baked(g, 'cogshade2', [950,260,170,170], q => { const v = q.createRadialGradient(1036, 348, 30, 1036, 348, 66); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(950, 260, 170, 170); });
     cog(5, 'c', 1034, 341);
+    if (early) tally();
     workshopRobot.back(g, D.images, robot, D.baked); D.baked(g, 'placard', [205,190,610,270], q => { q.shadowColor = 'rgba(0,0,0,.55)'; q.shadowBlur = 28; q.shadowOffsetY = 14; q.drawImage(D.images.placard, 235, 210); });
     if (!bare) workshopRobot.front(g, D.images, robot);
   }
   if (solid) g.drawImage(D.images.head_ice, 0, 0); else if (!bare) icy('head', [0, 0, 1024, D.images.head_ice.height], s.head, q => q.drawImage(D.images.head_ice, 0, 0), 1, .3);
   D.text(g, 'Level ' + p.n, 511, 47, 42);
   D.text(g, WORLD(p.n), 511, 84, 24, '#ffc93d', 800, 'center', 2);
-  D.baked(g, 'tally', [330,110,364,74], q => { q.fillStyle = 'rgba(0,0,0,.4)'; D.round(q, 341, 121, 342, 52, 26); q.fill(); const v = q.createLinearGradient(0, 122, 0, 170); v.addColorStop(0, '#031417'); v.addColorStop(1, '#08282b'); q.fillStyle = v; D.round(q, 343, 122, 338, 48, 24); q.fill(); q.strokeStyle = '#4b7a78'; q.lineWidth = 2; q.stroke(); });
-  D.text(g, 'Moves ' + snap.moves, 437, 147, 27);
-  // three stars to begin with; the ones on their way down are drawn last, over everything
-  D.baked(g, 'sockets', [520,110,160,74], q => { for (const x of STAR_X) { workshopStars.socket(q, x, STAR_Y, 17.5); q.save(); q.translate(x, STAR_Y); workshopStars.path(q, 17.5); q.strokeStyle = 'rgba(255,214,130,.42)'; q.lineWidth = 2.2; q.stroke(); q.restore(); } });
+  if (!early) tally();
   if (!p.lost) for (let i = 0; i < C.rate(p.uses); i++) D.baked(g, 'lit'+i, [STAR_X[i]-32, STAR_Y-32, 64, 68], q => workshopStars.star(q, STAR_X[i], STAR_Y, 19));
   D.text(g, String(stock().coins), 806, 66, 30);
   // the hourglass pours its time back in along the lamps
   const pour = p.sandFx ? ease(prog(p.sandFx)) : 1, left = Math.max(0, snap.remainingMs - (p.sandFx ? p.sandFx.gain*(1-pour) : 0));
   D.clock(g, {seconds:Math.ceil(left/1000), left, now:now(), calm:calm(), total:p.level.countdownSeconds, frozen:cold, failed:snap.state === 'failed', rise:p.sandFx ? Math.min(1, 3*(1-prog(p.sandFx))) : 0});
   if (bare) workshopRobot.front(g, D.images, robot);
-  if (p.sandFx) { const t = prog(p.sandFx); g.globalAlpha = 1 - t**3; D.text(g, '+30s', 512, 420 - t*60, 56, '#ffd65c'); g.globalAlpha = 1; }
+  if (p.sandFx) { const t = prog(p.sandFx); g.globalAlpha = 1 - t**3; D.text(g, '+' + SAND + 's', 512, 420 - t*60, 56, '#ffd65c'); g.globalAlpha = 1; }
   g.restore();
   g.save(); g.translate(0, s.board); drawBoard(p, ice, s.board); g.restore();
   g.save(); g.translate(0, s.tools); drawTools(p, ice, s.tools, snap.frozen); g.restore();
@@ -535,7 +564,7 @@ function frame() {
   else if (screen === 'game' && play) {
     const s = play.session.tick();
     if (s.state === 'failed' && !play.result) fail();
-    if (s.state === 'playing' && !s.frozen && s.seconds <= 3 && s.seconds !== play.lastSecond) { play.lastSecond = s.seconds; sfx('warn'); }
+    if (s.state === 'playing' && !s.frozen && s.seconds <= 10 && s.seconds !== play.lastSecond) { play.lastSecond = s.seconds; sfx(s.seconds <= 3 ? 'warn' : 'tock'); }
     drawGame();
   }
 }
@@ -551,7 +580,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancel(); play.session.suspend(); } else if (!dialog.open) { play.session.resume(); pausedByDialog = false; }
 });
 addEventListener('storage', () => { if (screen === 'map') placeHits(); });
-Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { layout(); openMap(); frame(); document.body.dataset.ready = 'true'; });
+Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { layout(); openMap(); frame(); keepDraft(); document.body.dataset.ready = 'true'; });
 // Read-only hook for automated browser checks.
 globalThis.workshopDebug = {get play() { return play; }, get screen() { return screen; }, toClient:(col, row) => [offX + (play.board.x + col*play.board.s)*scale, (play.board.y + shift().board + row*play.board.s)*scale], save:() => stock(), map, cogs, arcade};
 })();

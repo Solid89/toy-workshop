@@ -174,6 +174,7 @@ const workshopMap = (() => {
       g.drawImage(img[done ? 'node_done' : current ? 'node_now' : 'node_locked'], -110, -110);
       if (n > LAST) D.text(g, 'SOON', 0, -10, 32); else D.text(g, String(n), 0, current ? -2 : -17, (current ? 76 : 58)*(n > 99 ? .8 : 1), done || current ? '#fdf0d4' : '#cfc5b0');
       if (done && n <= LAST) { const won = stars[n] ?? 0; D.baked(g, 'won'+won, [-76,46,152,72], q => workshopStars.row(q, 0, 79, 21, won, 2.05, -.42)); }
+      if (!done && n <= LAST && n%workshopCampaign.PLAY_EVERY === 0) { g.save(); g.translate(84, -66); g.rotate(.12); g.globalAlpha = current ? 1 : .85; workshopArcade.card(g, img, 62); g.restore(); }   // a toy hunt play waits here
       g.restore();
     }
     // The robot and his cart are rendered from one 3D model in every pose they need (tools/render3d). A frame knows where the

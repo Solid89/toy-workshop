@@ -18,6 +18,8 @@ const workshopHearts = (() => {
     if (part) for (let i = 0; i < 9; i++) { const a = i*2.4, d = size*(.12+fall*(.55+i%3*.22)); g.save(); g.translate(Math.cos(a)*d, Math.sin(a)*d*.8+size*1.7*fall*fall); g.rotate(a+fall*7); g.fillStyle = i%2 ? '#ff8a84' : '#b3141d'; const k = size*(.035+.012*(i%3)); g.beginPath(); g.moveTo(0, -k); g.lineTo(k, k*.6); g.lineTo(-k*.8, k*.5); g.closePath(); g.fill(); g.restore(); }
     g.restore(); return true;
   }
+  // The same break run backwards: the halves fly together, the crack closes from the bottom up, and the heart beats again.
+  function mending(g, art, x, y, size, t) { const back = 2250-t*1.35; if (back > 930) return broken(g, art, x, y, size, back); const s = (t-978)/1000, beat = .12*Math.exp(-s*1.6)*Math.max(0, Math.sin(s*9)) + .03*Math.max(0, Math.sin(s*5)); heart(g, art, x, y, size*(1+beat)); return true; }
   let show = null;
   function stop() { if (show) { show.stopped = true; cancelAnimationFrame(show.raf); show.canvas.getContext('2d').clearRect(0, 0, show.canvas.width, show.canvas.height); } show = null; }
   // `left` is the count after the loss. Afterwards the hearts still held close ranks and take the middle.
@@ -28,5 +30,5 @@ const workshopHearts = (() => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); const box = anchor.getBoundingClientRect(), own = canvas.getBoundingClientRect(), x = box.left-own.left+box.width/2, y = box.top-own.top, k = out(clamp((t-2150)/420)), size = 25+17*k;
       row(g, art, x, y+box.height-16-(box.height/2-16)*k, size, t > 1230 ? left : left+1, max, 1.12); if (!calm) broken(g, art, x, y+42, 88, t); s.done = t > 2600; s.raf = requestAnimationFrame(step); }; step();
   }
-  return {heart, row, broken, start, stop, get playing() { return show ? {left:show.left, done:show.done} : null; }};
+  return {heart, row, broken, mending, start, stop, get playing() { return show ? {left:show.left, done:show.done} : null; }};
 })();

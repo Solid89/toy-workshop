@@ -123,7 +123,7 @@ function make(n,budget=n<=20?20000:45000){
 }
 function dress(n,level,r){
   const aside=r.par-level.pieces.length-level.pieces.filter(p=>p.inner).length;
-  level.countdownSeconds=Math.max(45,Math.ceil((20+r.par*4+aside*6)/5)*5);
+  level.countdownSeconds=require('./clock.cjs').seconds(n,r.par,aside);
   return {...r,shift:aside,intro:INTRO[n]??null};
 }
 // Par counts whole drags, as played. `drags` groups the engine-verified replay by drag.

@@ -16,9 +16,13 @@ dialog h2{margin:0 0 8px;font-size:30px;line-height:1.1}
 #stars[hidden],#party[hidden]{display:none}
 #party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #dialog-actions{display:grid;gap:10px;margin-top:16px}
-#dialog-actions button{font:700 19px Toy,'Trebuchet MS',sans-serif;min-height:52px;border-radius:16px;border:2px solid #e8c36a;background:#123f44;color:#fbefd2}
-#dialog-actions button.go{background:linear-gradient(#ffa323,#d96a00);border-color:#ffd88a;text-shadow:0 2px #0006}
+#dialog-actions button,#dialog-actions a{font:700 19px Toy,'Trebuchet MS',sans-serif;min-height:52px;border-radius:16px;border:2px solid #e8c36a;background:#123f44;color:#fbefd2}
+#dialog-actions .go{background:linear-gradient(#ffa323,#d96a00);border-color:#ffd88a;text-shadow:0 2px #0006}
 #dialog-actions button:disabled{opacity:.45}
+#dialog-actions a{display:grid;place-items:center;text-decoration:none}
+#dialog-actions .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#words{width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border:2px solid #c9972f;border-radius:14px;background:#fff6e2;color:#3c1c06;font:600 18px/1.35 Toy,'Trebuchet MS',sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}
+#words-hint{margin:8px 0 0;font-size:15px;color:#ffd65c}
 #save-status{font-size:13px;margin:8px 0 0;opacity:.75}
 #save-status:empty{display:none}
 #offline-status{font-size:12px;opacity:.7}

@@ -1,16 +1,22 @@
-/* What the world map's side icons open: the daily gift, the prize wheel, the toy hunt with its chest, and the bookshelf.
+/* What the world map's side icons open: the daily gift, the prize wheel, the toy hunt with its chest, the bookshelf,
+   and the good deeds that win back hearts.
    campaign.js decides and saves every prize before it is shown; this file only stages it. */
 const workshopArcade = (() => {
   const TAU = Math.PI*2, clamp = (t, a=0, b=1) => Math.max(a, Math.min(b, t)), out = t => 1-(1-clamp(t))**3, soft = t => { t = clamp(t); return t*t*(3-2*t); };
   const spring = t => t <= 0 ? 0 : t >= 1 ? 1 : 1-Math.exp(-6*t)*Math.cos(t*13);
-  const TOOL = {freeze:['freezeIcon','Freeze'], hammer:['hammer','Hammer'], sand:['sand','Hourglass']};
+  const TOOL = {freeze:['freezeIcon','Freeze'], hammer:['hammer','Hammer'], sand:['sand','Hourglass'], heart:['heart','heart'], play:[null,'toy hunt play']};
   const label = (kind, n) => kind === 'coins' ? '+' + n + ' coins' : '+' + n + ' ' + TOOL[kind][1] + (n > 1 ? 's' : '');
+  function foil(q, x, y, s, r, seed) { q.save(); workshopDraw.round(q, x, y, s, s, r); q.clip(); const v = q.createLinearGradient(x, y, x+s, y+s); v.addColorStop(0, '#ffe7a6'); v.addColorStop(.3, '#d9a144'); v.addColorStop(.52, '#f6d083'); v.addColorStop(.75, '#b87a28'); v.addColorStop(1, '#8a5616'); q.fillStyle = v; q.fillRect(x, y, s, s);
+    q.strokeStyle = 'rgba(120,70,16,.35)'; q.lineWidth = Math.max(1, s*.018); for (let k = -6; k < 12; k++) { q.beginPath(); q.moveTo(x+k*s*.14, y); q.lineTo(x+k*s*.14+s, y+s); q.stroke(); q.beginPath(); q.moveTo(x+k*s*.14+s, y); q.lineTo(x+k*s*.14, y+s); q.stroke(); }
+    q.fillStyle = 'rgba(255,255,255,.35)'; q.fillRect(x, y, s, s*.04); if (s > 90) { q.translate(x+s/2, y+s/2); q.rotate((seed*37%9-4)*.02); q.fillStyle = 'rgba(92,52,10,.5)'; q.beginPath(); q.arc(0, 0, s*.27, 0, 7); q.fill(); workshopDraw.text(q, '?', 0, 3, s*.42, '#fff0c4'); } q.restore(); }
+  // The toy hunt's card, as an icon.
+  const card = (g, img, size) => workshopDraw.baked(g, 'card'+size, [-size*.6,-size*.6,size*1.2,size*1.2], q => { const k = size/122; q.scale(k, k); for (let i = 0; i < 4; i++) { const x = -56+(i%2)*58, y = -56+(i>>1)*58; q.fillStyle = '#06292c'; workshopDraw.round(q, x, y, 54, 54, 9); q.fill(); if (i !== 3) foil(q, x+2, y+2, 50, 8, i); } const c = img.toy_car, z = 78/Math.max(c.width, c.height); q.drawImage(c, 24-c.width*z/2, 28-c.height*z/2, c.width*z, c.height*z); });
   function create(env) {
-    const {g, D, C, now, calm, sfx, save, button, H, refresh, go} = env, img = D.images; let name = null, t0 = 0, prize = null, spin = null, angle = 0, scratch = null, flying = [], chest = null, placing = null, hop = null, bits = [], last = 0, covers = new Map();
+    const {g, D, C, now, calm, sfx, save, button, H, refresh, go, write} = env, img = D.images; let name = null, t0 = 0, prize = null, spin = null, angle = 0, scratch = null, flying = [], chest = null, placing = null, hop = null, bits = [], last = 0, covers = new Map();
     const age = () => now()-t0, extra = () => H()-1536;
-    const shadowed = (key, box, draw, blur = 26, dy = 12) => D.baked(g, 'arc'+key, [box[0]-40, box[1]-40, box[2]+80, box[3]+90], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = blur*2; q.shadowOffsetY = dy*2; draw(q); });
+    const shadowed = (key, box, draw, blur = 26, dy = 12, ox = 0, oy = 0) => D.baked(g, 'arc'+key, [box[0]-40, box[1]-40, box[2]+80, box[3]+90], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = blur*2; q.shadowOffsetY = dy*2; draw(q); }, ox, oy);
     function fit(key, x, y, size, to = g) { const i = img[key], k = size/Math.max(i.width, i.height), w = i.width*k, h = i.height*k; to.drawImage(i, x-w/2, y-h/2, w, h); }
-    const thing = (kind, x, y, size, to) => fit(kind === 'coins' ? 'coins' : TOOL[kind][0], x, y, size, to);
+    const thing = (kind, x, y, size, to = g) => { if (kind === 'play') { to.save(); to.translate(x, y); card(to, img, size); to.restore(); } else fit(kind === 'coins' ? 'coins' : TOOL[kind][0], x, y, size, to); };
 
     // ----- furniture shared by the screens -----
     function backdrop(tint) {
@@ -24,7 +30,9 @@ const workshopArcade = (() => {
       D.text(g, title, 482, 71, 46); shadowed('purse', [744,28,166,72], q => q.drawImage(img.map_coin, 744, 28), 12, 6); D.text(g, String(save().state().coins), 848, 63, 30); g.restore();
     }
     // The map's orange plate, any size.
-    function plate(text, x, y, w, on = true, press = 0) { const h = w*230/762; g.save(); g.translate(x, y); const k = 1+press; g.scale(k, k); if (!on) g.globalAlpha = .5; shadowed('plate'+w, [-w/2,-h/2,w,h], q => q.drawImage(img.map_play, -w/2, -h/2, w, h), 14, 8); g.font = `800 ${h*.34}px ${D.FONT}`; D.text(g, text, 0, -h*.02, h*.34*Math.min(1, w*.74/g.measureText(text).width)); g.restore(); }
+    function plate(text, x, y, w, on = true, press = 0) { if (!text) return; const h = w*230/762; g.save(); g.translate(x, y); const k = 1+press; g.scale(k, k); if (!on) g.globalAlpha = .5; shadowed('plate'+w, [-w/2,-h/2,w,h], q => q.drawImage(img.map_play, -w/2, -h/2, w, h), 14, 8); g.font = `800 ${h*.34}px ${D.FONT}`; D.text(g, text, 0, -h*.02, h*.34*Math.min(1, w*.74/g.measureText(text).width)); g.restore(); }
+    // A quieter one for second choices.
+    function teal(text, x, y, w) { shadowed('teal'+w, [-w/2,-44,w,88], q => { const m = q.createLinearGradient(0, -44, 0, 44); m.addColorStop(0, '#f0c777'); m.addColorStop(.5, '#b07a2c'); m.addColorStop(1, '#7a4c14'); q.fillStyle = m; D.round(q, -w/2, -44, w, 88, 40); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, -37, 0, 37); v.addColorStop(0, '#12676a'); v.addColorStop(1, '#073237'); q.fillStyle = v; D.round(q, -w/2+7, -37, w-14, 74, 34); q.fill(); }, 14, 8, x, y); D.text(g, text, x, y, 36); }
     const pulse = () => calm() ? 0 : .018*Math.sin(now()/260);
     function rays(x, y, R, a) { g.save(); g.translate(x, y); g.rotate(calm() ? 0 : now()/2600); g.globalAlpha *= a; for (let i = 0; i < 16; i++) { g.rotate(TAU/16); const r = R*(i%2 ? 1 : .78), v = g.createLinearGradient(0, 0, r, 0); v.addColorStop(0, 'rgba(255,218,110,.62)'); v.addColorStop(1, 'rgba(255,218,110,0)'); g.fillStyle = v; g.beginPath(); g.moveTo(0, 0); g.lineTo(r, -r*.105); g.lineTo(r, r*.105); g.fill(); } g.restore(); }
     const dim = a => { g.fillStyle = `rgba(1,9,12,${a})`; g.fillRect(-600, 0, 2224, H()); };
@@ -32,22 +40,22 @@ const workshopArcade = (() => {
     function dust(dt) { bits = bits.filter(b => (b.t += dt) < b.life); for (const b of bits) { b.vy += 1500*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.a += b.w*dt; const k = 1-b.t/b.life; g.save(); g.globalAlpha = Math.min(1, k*2); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.r, -b.r*.6, 2*b.r, 1.2*b.r); g.restore(); } }
 
     // ----- a prize held up for all to see -----
-    function award(kind, n, title, then) { prize = {kind, n, title, then, t0:now()}; sfx(kind === 'coins' ? 'coins' : 'found'); refresh(); }
+    function award(kind, n, title, then) { prize = {kind, n, title, then, t0:now()}; sfx(kind === 'coins' ? 'coins' : kind === 'heart' ? 'mend' : 'found'); refresh(); }
     function drawPrize() {
-      const p = prize, t = now()-p.t0, k = calm() ? 1 : spring(t/620), cy = H()*.42; dim(.72*soft(t/220)); rays(512, cy, 520, soft(t/400)); D.text(g, p.title, 512, cy-300, 54, '#ffd65c');
-      g.save(); g.translate(512, cy); g.scale(k, k); g.rotate((1-k)*.5); thing(p.kind, 0, 0, 300); g.restore(); D.text(g, label(p.kind, p.n), 512, cy+236, 62); plate('Collect', 512, cy+392, 430, true, pulse());
+      const p = prize, t = now()-p.t0, k = calm() ? 1 : spring(t/620), cy = H()*.42; dim((name === 'love' ? .86 : .72)*soft(t/220)); rays(512, cy, 520, soft(t/400)); D.text(g, p.title, 512, cy-300, 54, '#ffd65c');
+      if (p.kind === 'heart') workshopHearts.mending(g, img, 512, cy, 290, calm() ? 9e3 : t); else { g.save(); g.translate(512, cy); g.scale(k, k); g.rotate((1-k)*.5); thing(p.kind, 0, 0, 300); g.restore(); } D.text(g, label(p.kind, p.n), 512, cy+236, 62); plate('Collect', 512, cy+392, 430, true, pulse());
     }
 
     // ----- icons on the map -----
-    const ICONS = () => { const s = save().state(), y = extra()*.2+(extra() > 200 ? 400 : 372), list = [{id:'wheel', label:'Prize wheel', word:'Spin', x:94, y, n:s.wheel.spins + (save().wheelFresh() ? 1 : 0)}, {id:'hunt', label:'Toy hunt', word:'Toy hunt', x:930, y, n:s.hunt.plays, ready:save().chestReady()}, {id:'shelf', label:'Bookshelf', word:'Shelf', x:930, y:y+206}];
-      if (save().giftReady()) list.push({id:'gift', label:'Daily gift', word:'Gift', x:94, y:y+206}); return list; };
+    const ICONS = () => { const s = save().state(), y = extra()*.2+(extra() > 200 ? 400 : 372), list = [{id:'wheel', label:'Prize wheel', word:'Spin', x:94, y, n:s.wheel.spins + (save().wheelFresh() ? 1 : 0)}, {id:'hunt', label:'Toy hunt', word:'Toy hunt', x:930, y, n:s.hunt.plays + (s.hunt.left ? 1 : 0), ready:save().chestReady()}, {id:'shelf', label:'Bookshelf', word:'Shelf', x:930, y:y+206}, {id:'love', label:'For him: win back hearts', word:'For him', x:94, y:y+206, ready:s.hearts < 1}];
+      if (save().giftReady()) list.push({id:'gift', label:'Daily gift', word:'Gift', x:94, y:y+412}); return list; };
     function drawIcons() {
       const t = now(); for (const [i, c] of ICONS().entries()) {
         const live = c.id === 'gift' || c.ready || c.n > 0, beat = calm() || !live ? 0 : Math.max(0, Math.sin(((t+i*900)%3600)/3600*TAU*3))*((t+i*900)%3600 < 1200 ? 1 : 0); g.save(); g.translate(c.x, c.y);
         shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45)); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 5;
-        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') fit('bookcase', 0, 2, 132);
-        else D.baked(g, 'cardicon', [-70,-70,140,140], q => { for (let k = 0; k < 4; k++) { const x = -56+(k%2)*58, y = -56+(k>>1)*58; q.fillStyle = '#06292c'; D.round(q, x, y, 54, 54, 9); q.fill(); if (k !== 3) foil(q, x+2, y+2, 50, 8, k); } fit('toy_car', 24, 28, 78, q); });
+        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') fit('bookcase', 0, 2, 132); else if (c.id === 'love') fit('heart', 0, 2, 112);
+        else card(g, img, 122);
         g.restore(); D.baked(g, 'word'+c.word, [-84,62,168,48], q => { q.font = `800 27px ${D.FONT}`; const w = q.measureText(c.word).width+30; q.fillStyle = 'rgba(3,24,28,.9)'; D.round(q, -w/2, 68, w, 36, 18); q.fill(); D.text(q, c.word, 0, 87, 27); });
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore(); }
     }
@@ -81,9 +89,6 @@ const workshopArcade = (() => {
 
     // ----- toy hunt -----
     const S = 172, BY = () => extra()*.5+868, cellXY = i => [512-2*S+(i%4)*S, BY()-2*S+(i>>2)*S];
-    function foil(q, x, y, s, r, seed) { q.save(); D.round(q, x, y, s, s, r); q.clip(); const v = q.createLinearGradient(x, y, x+s, y+s); v.addColorStop(0, '#ffe7a6'); v.addColorStop(.3, '#d9a144'); v.addColorStop(.52, '#f6d083'); v.addColorStop(.75, '#b87a28'); v.addColorStop(1, '#8a5616'); q.fillStyle = v; q.fillRect(x, y, s, s);
-      q.strokeStyle = 'rgba(120,70,16,.35)'; q.lineWidth = Math.max(1, s*.018); for (let k = -6; k < 12; k++) { q.beginPath(); q.moveTo(x+k*s*.14, y); q.lineTo(x+k*s*.14+s, y+s); q.stroke(); q.beginPath(); q.moveTo(x+k*s*.14+s, y); q.lineTo(x+k*s*.14, y+s); q.stroke(); }
-      q.fillStyle = 'rgba(255,255,255,.35)'; q.fillRect(x, y, s, s*.04); if (s > 90) { q.translate(x+s/2, y+s/2); q.rotate((seed*37%9-4)*.02); q.fillStyle = 'rgba(92,52,10,.5)'; q.beginPath(); q.arc(0, 0, s*.27, 0, 7); q.fill(); D.text(q, '?', 0, 3, s*.42, '#fff0c4'); } q.restore(); }
     const cover = i => { let c = covers.get(i); if (!c) { c = D.canvas(S*2, S*2); const q = c.getContext('2d'); q.scale(2, 2); foil(q, 7, 7, S-14, 18, i+1); covers.set(i, c); } return c; };
     // One square being scratched: committed the moment it is touched, then rubbed away by the finger or, for a tap, by itself.
     function begin(i, x, y) { const r = save().scratch(i); if (!r) return false; scratch = {i, toy:r.toy, ready:r.ready, done:new Set(), at:[x, y], moved:0, auto:null, end:null, noise:0}; cover(i); refresh(); return true; }
@@ -99,11 +104,11 @@ const workshopArcade = (() => {
         D.baked(g, 'well', [0,0,S,S], q => { q.fillStyle = '#03191c'; D.round(q, 6, 6, S-12, S-12, 20); q.fill(); const v = q.createLinearGradient(0, 0, 0, S); v.addColorStop(0, '#0a3436'); v.addColorStop(1, '#125054'); q.fillStyle = v; D.round(q, 10, 13, S-20, S-21, 17); q.fill(); }, x, y);
         if (open) { const toy = h.cells[i], pop = live && s.end ? spring((t-s.end)/480) : 1; if (toy) { g.save(); g.translate(x+S/2, y+S/2+2); g.scale(live && !s.end ? 1 : .85+.15*pop, live && !s.end ? 1 : .85+.15*pop); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6; fit('toy_'+toy, 0, 0, 136); g.restore(); }
           else D.baked(g, 'bare', [0,0,S,S], q => { q.strokeStyle = 'rgba(143,217,182,.22)'; q.lineWidth = 7; q.lineCap = 'round'; q.beginPath(); for (let k = 0; k < 40; k++) { const a = k*.33, r = 3+k*.95; q.lineTo(S/2+Math.cos(a)*r, S/2+Math.sin(a)*r); } q.stroke(); }, x, y); }
-        if (!open || live) { g.save(); if (live && s.end) { const k = clamp((t-s.end)/300); g.globalAlpha = 1-k; } if (!open && h.plays && !h.ready && !calm()) { const w = Math.max(0, Math.sin(t/420-(i%4+(i>>2))*.7)-.86)*22; g.translate(0, -w); } g.drawImage(open ? cover(i) : D.memo('foil'+i%5, () => { const c = D.canvas(S*2, S*2), q = c.getContext('2d'); q.scale(2, 2); foil(q, 7, 7, S-14, 18, i%5+1); return c; }), x, y, S, S); g.restore(); } }
+        if (!open || live) { g.save(); if (live && s.end) { const k = clamp((t-s.end)/300); g.globalAlpha = 1-k; } if (!open && h.scratches && !h.ready && !calm()) { const w = Math.max(0, Math.sin(t/420-(i%4+(i>>2))*.7)-.86)*22; g.translate(0, -w); } g.drawImage(open ? cover(i) : D.memo('foil'+i%5, () => { const c = D.canvas(S*2, S*2), q = c.getContext('2d'); q.scale(2, 2); foil(q, 7, 7, S-14, 18, i%5+1); return c; }), x, y, S, S); g.restore(); } }
       if (s?.end && t-s.end > 420) { const [x, y] = cellXY(s.i); if (s.toy) flying.push({toy:s.toy, from:[x+S/2, y+S/2], n:h.found[s.toy]-1, t0:t}); covers.delete(s.i); scratch = null; refresh(); }
       tray(h, t); flying = flying.filter(f => { const k = clamp((t-f.t0)/640), [x1, y1] = slot(f.toy, f.n), e = soft(k), x = f.from[0]+(x1-f.from[0])*e, y = f.from[1]+(y1-f.from[1])*e-170*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.5); fit('toy_'+f.toy, 0, 0, 136-52*e); g.restore(); if (k >= 1) { sfx('shelve'); sprinkle(x1, y1, 12, 380); } return k < 1; });
       const y = BY()+2*S+150, full = h.ready && !scratch && !flying.length;
-      if (full) plate('Open the chest!', 512, y, 560, true, pulse()); else { D.text(g, h.plays ? h.plays + (h.plays === 1 ? ' play left' : ' plays left') : 'No plays left', 512, y-24, 54, h.plays ? '#fbefd2' : '#ffb25c'); D.text(g, h.plays ? 'Scratch a square with your finger' : 'Finish levels to earn more', 512, y+34, 32, '#ffd65c'); D.text(g, 'A new level: 1 play. Keeping 3 stars: 1 more.', 512, y+82, 27, '#a9c9c4'); }
+      if (full) plate('Open the chest!', 512, y, 560, true, pulse()); else { const n = h.scratches, next = Math.floor(save().state().completedThrough/C.PLAY_EVERY+1)*C.PLAY_EVERY; D.text(g, n ? n + (n === 1 ? ' scratch left' : ' scratches left') : 'No scratches left', 512, y-24, 54, n ? '#fbefd2' : '#ffb25c'); D.text(g, n ? 'Scratch a square with your finger' : next <= C.LAST ? 'Finish level ' + next + ' to earn a play' : 'Look for plays on the prize wheel', 512, y+34, 34, '#ffd65c'); D.text(g, 'Every ' + C.PLAY_EVERY + 'th level earns a play, good for ' + C.SCRATCHES + ' scratches.', 512, y+84, 28, '#a9c9c4'); }
     }
     // The tray counts toward the chest: three cars, three more, and two buttons.
     const TY = () => extra()*.36+268, slot = (toy, n) => toy === 'car' ? [108+n*80+(n > 2 ? 30 : 0), TY()] : [640+n*80, TY()];
@@ -143,14 +148,40 @@ const workshopArcade = (() => {
       D.text(g, 'Fill a shelf to win its tools', 512, c.y+c.h+38, 32, '#ffd65c'); if (placing && t > placing.t0+1500) { const p = placing; placing = null; if (p.reward) { sfx('cheer'); award(p.reward[0], p.reward[1], C.SHELVES[p.shelf].name + ' complete!', () => { prize = null; refresh(); }); } refresh(); }
     }
 
+    // ----- good deeds for him: hearts, coins and tools on her word -----
+    const CARD = 286, HY = () => extra()*.3+214, CY = i => extra()*.47+410+i*(CARD+26+extra()*.09); let dealt = [], tilt = ['#ff9f96','#ffcf70','#8fd9b6'];
+    const wrap = (text, size, wide) => { g.font = `800 ${size}px ${D.FONT}`; const lines = ['']; for (const word of text.split(' ')) { const longer = (lines.at(-1) + ' ' + word).trim(); if (g.measureText(longer).width > wide && lines.at(-1)) lines.push(word); else lines[lines.length-1] = longer; } return lines; };
+    // What a card offers right now: its buttons as [label, x, width, action].
+    function choices(deed) { if (!deed || (deed.pays === 'heart' && save().state().hearts >= C.HEARTS)) return []; const done = ['I did it', deed.say ? 756 : 632, deed.say ? 330 : 420, () => didIt(deed)]; return deed.say ? [['Write it', 432, 290, () => compose(deed)], done] : [done]; }
+    const compose = (deed, words) => write(deed, () => didIt(deed), words);
+    function didIt(deed) { const got = save().deed(deed.id); if (!got) return sfx('bump'); sprinkle(512, H()*.42, 40, 800, ['#ff8a84','#ffd65c','#fff3c4']); award(...got, 'That was sweet!', () => { prize = null; refresh(); }); }
+    const untilMidnight = () => { const d = new Date(), end = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1), m = Math.max(1, Math.ceil((end-d)/6e4)), h = Math.floor(m/60); return (h ? h + ' h ' : '') + m%60 + ' min'; };
+    function drawLove() {
+      backdrop('#c2185b'); header('For Him'); const n = save().state().hearts, deeds = save().deeds(), t = now(), hy = HY(), full = n >= C.HEARTS;
+      const beat = calm() ? 0 : .05*Math.max(0, Math.sin(t/240))*(t%2400 < 760 ? 1 : 0); for (let i = 0; i < C.HEARTS; i++) workshopHearts.heart(g, img, 512+(i-(C.HEARTS-1)/2)*132, hy, 122*(i < n ? 1+beat : 1), i >= n);
+      D.text(g, full ? 'All your hearts are full' : 'All five hearts come back in ' + untilMidnight(), 512, hy+92, 34, '#ffd65c'); D.text(g, 'Do something sweet for him, then tap “I did it”.', 512, hy+140, 31);
+      deeds.forEach((deed, i) => { const id = deed?.id ?? '', was = dealt[i]; if (!was || was.id !== id) dealt[i] = {id, t0:t+(was ? 0 : i*110)}; const k = calm() ? 1 : spring(clamp((t-dealt[i].t0)/650)), y = CY(i);
+        g.save(); g.translate(512+(1-k)*1100, y+CARD/2); g.rotate((1-k)*.12); g.translate(-512, -CARD/2);
+        shadowed('letter'+i, [62,0,900,CARD], q => { q.fillStyle = '#8c5a34'; D.round(q, 62, 0, 900, CARD, 30); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, 0, 0, CARD); v.addColorStop(0, '#fff6e2'); v.addColorStop(1, '#efd9b0'); q.fillStyle = v; D.round(q, 65, 2, 894, CARD-8, 28); q.fill();
+          q.save(); q.clip(); q.fillStyle = tilt[i]; q.globalAlpha = .5; q.fillRect(65, 0, 190, CARD); q.globalAlpha = 1; q.strokeStyle = 'rgba(140,90,40,.35)'; q.lineWidth = 3; q.setLineDash([12, 10]); q.beginPath(); q.moveTo(255, 0); q.lineTo(255, CARD); q.stroke(); q.restore(); });
+        if (deed) { const wait = !choices(deed).length; g.save(); if (wait) g.globalAlpha = .5; g.shadowColor = 'rgba(80,30,0,.4)'; g.shadowBlur = 10; g.shadowOffsetY = 6; thing(deed.pays, 160, CARD/2-26, 132); g.restore(); 
+          const lines = wrap(deed.text, 42, 640), top = lines.length > 1 ? 52 : 74; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#4a2208'; g.font = `800 44px ${D.FONT}`; g.fillText('+' + deed.amount, 160, CARD-50); g.font = `800 42px ${D.FONT}`; lines.forEach((line, k) => g.fillText(line, 606, top+k*50));
+          if (wait) { g.font = `800 32px ${D.FONT}`; g.fillStyle = '#a33a2c'; g.fillText('Your hearts are already full', 606, 206); } g.restore(); for (const [word, x, w] of choices(deed)) if (word === 'I did it') plate(word, x, CARD-78, w); else teal(word, x, CARD-78, w); }
+        else { g.fillStyle = '#2fa45a'; g.beginPath(); g.arc(160, CARD/2, 50, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(138, CARD/2+2); g.lineTo(154, CARD/2+18); g.lineTo(182, CARD/2-16); g.stroke(); g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#4a2208'; g.font = `800 40px ${D.FONT}`; g.fillText('All done for today', 606, CARD/2-24); g.font = `800 32px ${D.FONT}`; g.fillText('New ideas tomorrow', 606, CARD/2+28); g.restore(); }
+        g.restore(); });
+      const key = n + deeds.map(d => d?.id).join(); if (key !== drawnLove) { drawnLove = key; if (!prize) refresh(); }
+    }
+    let drawnLove = '';
+
     // ----- switching, buttons and fingers -----
-    function enter(to) { name = to; t0 = now(); prize = chest = spin = scratch = null; flying = []; bits = []; hop = null; if (to !== 'shelf') placing = null; if (to === 'gift') { gift = {got:save().claimGift()}; if (!gift.got) return go('map'); } if (to === 'wheel') save().wheel(); if (to === 'hunt') { covers.clear(); save().hunt(); } }
+    function enter(to) { name = to; t0 = now(); prize = chest = spin = scratch = null; flying = []; bits = []; hop = null; dealt = []; if (to !== 'shelf') placing = null; if (to === 'gift') { gift = {got:save().claimGift()}; if (!gift.got) return go('map'); } if (to === 'wheel') save().wheel(); if (to === 'hunt') { covers.clear(); save().hunt(); } }
     function place() {
       const y = extra()*.2; if (prize) { const cy = H()*.42; button('Collect', 297, cy+327, 430, 130, () => { sfx('tap'); prize.then(); }); return; }
       if (chest) { if (chest.ready) { const cy = H()*.60; button(chest.got.item ? 'Put it on the shelf' : 'Collect', 232, cy+166, 560, 168, () => { sfx('tap'); closeChest(); }); } return; }
       if (name === 'gift') return;
       button('Back to world map', 64, 16+y, 108, 108, () => { sfx('tap'); go('map'); });
       if (name === 'wheel') { const w = save().wheel(); if (!spin) button(w.spins ? 'Spin the wheel, ' + w.spins + ' left' : 'No spins left', 262, WY()+450, 500, 152, startSpin); }
+      if (name === 'love') save().deeds().forEach((deed, i) => { for (const [word, x, w, act] of choices(deed)) button(word + ': ' + deed.text, x-w/2, CY(i)+CARD-144, w, 138, () => { sfx('tap'); act(); }); });
       if (name === 'hunt') { const h = save().hunt(); if (h.ready && !scratch && !flying.length) button('Open the chest', 232, BY()+2*S+66, 560, 168, openChest); else for (let i = 0; i < 16; i++) { const [x, yy] = cellXY(i), open = h.open >> i & 1; button('Square ' + (i+1) + (open ? h.cells[i] ? ': ' + h.cells[i] : ': empty' : ''), x+4, yy+4, S-8, S-8, () => tap(i)); } }
       if (name === 'shelf') C.SHELVES.forEach((q, row) => q.items.forEach(([id, word], k) => { const [x, yy] = spot(row, k), have = save().state().shelf[id]; button(have ? word : 'Not found yet', x-96, yy-206, 192, 210, () => { if (!have) return sfx('bump'); hop = {id, t0:now()}; sfx('hop'); }); }));
     }
@@ -162,12 +193,12 @@ const workshopArcade = (() => {
     const up = () => { const s = scratch; if (!s?.held) return; s.held = false; if (s.end) return; if (s.moved < 30) auto(); else uncover(); };
     function draw() {
       const t = now(), dt = Math.min(.05, (t-last)/1000); last = t;
-      if (name === 'gift') drawGift(); else if (name === 'wheel') drawWheel(); else if (name === 'hunt') drawHunt(); else if (name === 'shelf') drawShelf();
+      if (name === 'gift') drawGift(); else if (name === 'wheel') drawWheel(); else if (name === 'hunt') drawHunt(); else if (name === 'shelf') drawShelf(); else if (name === 'love') drawLove();
       if (chest) drawChest(); dust(dt); if (prize) drawPrize();
       if (name === 'hunt' && save().chestReady() !== wasReady) { wasReady = save().chestReady(); refresh(); } if (name === 'hunt' && flying.length !== wasFlying) { wasFlying = flying.length; refresh(); }
     }
     let wasReady = false, wasFlying = 0;
-    return {enter, place, draw, drawIcons, placeIcons, down, move, up, get state() { return {name, prize:prize && {kind:prize.kind, n:prize.n}, spinning:Boolean(spin), scratching:scratch?.i ?? null, flying:flying.length, chest:chest && {...chest.got, ready:Boolean(chest.ready)}, placing:Boolean(placing)}; }, cell:cellXY, S};
+    return {enter, place, draw, write:compose, drawIcons, placeIcons, down, move, up, get state() { return {name, prize:prize && {kind:prize.kind, n:prize.n}, spinning:Boolean(spin), scratching:scratch?.i ?? null, flying:flying.length, chest:chest && {...chest.got, ready:Boolean(chest.ready)}, placing:Boolean(placing)}; }, cell:cellXY, S};
   }
-  return {create, label};
+  return {create, label, card};
 })();

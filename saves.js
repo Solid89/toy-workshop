@@ -4,7 +4,7 @@ const workshopSaves = (() => {
   const backup = key + '.backup';
   const HEARTS = 5;
   const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true},practiceBestMoves:{},stars:{},perfect:{},
-    hearts:HEARTS,daily:{day:'',count:0},wheel:{day:'',spins:0,wins:0,stars:0,clears:0},hunt:{seed:0,open:0,plays:0,chests:0},shelf:{}});
+    hearts:HEARTS,daily:{day:'',count:0},wheel:{day:'',spins:0,wins:0,stars:0,clears:0},hunt:{seed:0,open:0,plays:0,chests:0,left:0},shelf:{},love:{day:'',done:[]}});
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function decode(raw) {
     if (raw == null) return null;
@@ -19,12 +19,15 @@ const workshopSaves = (() => {
     const tally=(value,most)=>{const t=value===undefined?{}:value;
       if(!t||typeof t!=='object'||Array.isArray(t)||!Object.entries(t).every(([id,n])=>/^[a-z][a-z0-9-]*$/.test(id)&&integer(n)&&n>0&&n<=most))throw Error('Invalid star progress');return {...t};};
     // Additive: hearts, the daily gift, the prize wheel, the toy hunt (16 squares as bits) and the bookshelf.
-    // A save from before the hunt existed is given one play for each level it has already finished.
+    // `left` counts the squares still to scratch from the last play. Saves without it come from before plays became scarce (or before
+    // the hunt), so their plays are counted again: one for every fifth level finished. `love` lists today's good deeds.
     const bad=()=>{throw Error('Invalid workshop rewards');},day=v=>v===''||/^\d{4}-\d{2}-\d{2}$/.test(v)?v:bad();
     const counts=(value,start,limits={})=>{const o=value===undefined?start:value;if(!o||typeof o!=='object'||Array.isArray(o))bad();
       return Object.fromEntries(Object.keys(start).map(k=>[k,k==='day'?day(o.day):integer(o[k])&&o[k]<=(limits[k]??Number.MAX_SAFE_INTEGER)?o[k]:bad()]));};
+    const deeds=v=>{if(v===undefined)return none.love;if(!v||typeof v!=='object'||!Array.isArray(v.done)||v.done.length>99||new Set(v.done).size!==v.done.length||!v.done.every(d=>typeof d==='string'&&/^[a-z][a-z0-9-]{0,30}$/.test(d)))bad();return {day:day(v.day),done:[...v.done]};};
+    const hunted=v=>{const old=v===undefined||(v&&typeof v==='object'&&v.left===undefined),h=counts(old?{...none.hunt,...v}:v,none.hunt,{seed:0xffffffff,open:0xffff,left:3});return old?{...h,plays:Math.floor(s.completedThrough/5)}:h;};
     const none=defaults(),hearts=s.hearts===undefined?HEARTS:integer(s.hearts)&&s.hearts<=HEARTS?s.hearts:bad();
-    const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel,none.wheel),hunt:counts(s.hunt,{...none.hunt,plays:s.completedThrough},{seed:0xffffffff,open:0xffff}),shelf:tally(s.shelf,1)};
+    const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel,none.wheel),hunt:hunted(s.hunt),shelf:tally(s.shelf,1),love:deeds(s.love)};
     return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics},practiceBestMoves:Object.fromEntries(Object.entries(practice)),stars:tally(s.stars,3),perfect:tally(s.perfect,1),...extras};
   }
   function open(storage) {
