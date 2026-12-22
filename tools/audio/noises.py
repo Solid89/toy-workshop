@@ -79,7 +79,7 @@ def _(s): s.rec(MISC+'bubbles2.wav', .04, .9, rate=1.15, b=.7, fade=.25).rec(SKI
 @fx('turn', .45, -20)
 def _(s): s.rec(RT+'Ratchet2_Crank_v1_rr1_Mid.wav', 0, .8, rate=1.5, b=.22, fade=.05).rec(WB+'wood_click_mp.wav', .14, .8, rate=.8, b=.12).air(0, .16, 600, 1800, .4)
 @fx('press', .55, -18)
-def _(s): s.rec(CJ+'Cajon_hit2_f_rr1.wav', 0, 1, rate=1.1, b=.16).rec(MISC+'metal_hit2.wav', .015, .35, rate=1.8, b=.1, fade=.05).note('marimba', 60, .02, .12, .8, .6, ring=.15).rec(RT+'Ratchet1_Fast_rr1_Mid.wav', .1, .35, rate=1.5, b=.35, fade=.08)
+def _(s): s.rec(CJ+'Cajon_hit2_f_rr1.wav', 0, 1, rate=1.1, b=.16).rec(MISC+'metal_hit2.wav', .015, .35, rate=1.8, b=.1, fade=.05).note('marimba', 72, .02, .12, .85, 1.0, ring=.18).rec(WB+'wood_click_mp.wav', .012, .9, rate=1.1, b=.1).rec(RT+'Ratchet1_Fast_rr1_Mid.wav', .1, .5, rate=1.5, b=.35, fade=.08)
 @fx('oneway', .3, -22)
 def _(s): s.rec(RT+'Ratchet1_Slow_rr1_Mid.wav', 0, .9, rate=1.3, b=.18, fade=.04).rec(CL+'Claves2_Hit_v1_rr1_Mid.wav', .08, .6, b=.08)
 @fx('flip', .55, -19)
@@ -89,7 +89,7 @@ def _(s): s.rec(WB+'wood_click3_vl2.wav', 0, 1, rate=.62, b=.2).rec(V('Slit Drum
 @fx('gold', 1.4, -18)
 def _(s): s.rec(TR+'Triangle1_Roll_rr1_Mid.wav', 0, .4, rate=1.1, b=.6, fade=.4).run('glock', (84,88,91,96), .02, .06, .2, .7, .7, ring=.7).run('chimes', (72,79), .02, .1, .4, .7, .5, ring=.7)
 @fx('rope', .7, -19)
-def _(s): s.note('pizzc', 48, 0, .2, .9, 1).note('pizza', 67, .05, .15, .7, .6, .2).rec(GU+'Legacy/guiro_short2.wav', 0, .35, rate=.8, b=.3).air(.08, .25, 700, 2200, .4)
+def _(s): s.note('pizzc', 55, 0, .2, .9, .8).note('pizza', 67, .05, .15, .8, 1.0, .2).note('pizza', 74, .1, .15, .7, .7, -.2).rec(GU+'Legacy/guiro_short2.wav', 0, .7, rate=.8, b=.3).air(.08, .25, 700, 2200, .4)
 @fx('ready', .8, -20)
 def _(s): s.run('kalimba', (79,86), 0, .1, .15, .7, 1, ring=.4).note('glocks', 98, .1, .1, .5, .3, .2, ring=.4)
 @fx('bonus', 1.3, -17)
@@ -191,7 +191,7 @@ def _(s):
     s.run('harp', (48,55,60,64,67,72,76), .42, .025, .5, .75, .7, ring=.9).note('tubax', 36, .42, .3, .8, .6).rec(CRASHQ, .42, .35, b=1.6, fade=1.2).rec(MT+'windchimes_asc1.wav', .5, .3, .3, b=1.8, fade=.9); claps(s, .6, 1.5, .3, 6)
 fx('scrape', .5, -21)(lambda s: s.rec(MISC+'brick_scrape2.wav', 0, .6, rate=2.0, b=.35, fade=.1, high=900).rec(CB+'Cabasa1_Rub_v1_rr1_Mid.wav', 0, .7, rate=1.6, b=.35).air(0, .32, 3000, 5000, .5))
 fx('found', 1.2, -15)(lambda s: s.rec(WB+'wood_click3_vl2.wav', 0, .5, rate=.9, b=.12).run('kalimba', (76,84,88), .02, .085, .2, .8, 1, ring=.5).run('glock', (88,96,100), .02, .085, .2, .6, .5, ring=.6, send=.35))
-fx('nothing', .7, -19)(lambda s: s.note('pizzc', 48, 0, .15, .8, 1).note('pizzc', 43, .15, .2, .8, 1).air(0, .3, 900, 300, .4, peak=.2).rec(WB+'wood_click3_vl1.wav', .15, .4, rate=.6, b=.14))
+fx('nothing', .7, -19)(lambda s: s.note('pizza', 64, 0, .15, .75, 1).note('pizza', 57, .15, .2, .75, 1).note('pizzc', 45, .15, .2, .6, .5).air(0, .3, 900, 300, .4, peak=.2).rec(WB+'wood_click3_vl1.wav', .15, .4, rate=.6, b=.14))
 @fx('chest', 3.6, -12)
 def _(s):
     s.rec(MISC+'metal_hit5.wav', 0, .5, rate=1.2, b=.2, fade=.1).rec(MISC+'metal_hit3.wav', .11, .5, rate=1.05, b=.2, fade=.1).rec(GU+'Guiro_Slow_rr2_Mid.wav', .24, .5, rate=.55, b=.9, fade=.15).rec(GU+'Legacy/guiro_long.wav', .3, .3, rate=.48, b=.7, fade=.15).rec(CJ+'Cajon_hit1_f_rr1.wav', .84, .7, rate=.7, b=.35)
@@ -206,7 +206,7 @@ def _(s): s.run('harp', (62,66,69,74,78,81,86), 0, .06, .5, .65, 1, spread=.9, r
 fx('kiss', .9, -17)(lambda s: s.rec(MISC+'bubbles4.wav', 0, .8, rate=2.2, a=.05, b=.2, fade=.03).air(0, .07, 1500, 3500, .5).run('glocks', (90,93,98), .1, .06, .2, .6, .7, ring=.5, send=.4))
 # ----- a new part of the world -----
 @fx('drumroll', 2.4, -14)
-def _(s): s.rec(P('Snare2-rollSN_v3_rr1_Sum.wav'), 0, .8, b=2.0, fade=.08, rise=.6).rec(SKIN+'Timpani 1/Roll/Timpani3_Roll_v3_rr1_Sum.wav', 0, .6, b=2.0, fade=.1, rise=.7).rec(P('susCymb1-cresc-Median_v1.wav'), 0, .5, b=2.4, fade=.4)
+def _(s): s.rec(P('Snare2-rollSN_v3_rr1_Sum.wav'), 0, 1.4, b=2.0, fade=.08, rise=.6).rec(SKIN+'Timpani 1/Roll/Timpani3_Roll_v3_rr1_Sum.wav', 0, .4, b=2.0, fade=.1, rise=.7).rec(P('susCymb1-cresc-Median_v1.wav'), 0, .5, b=2.4, fade=.4)
 @fx('section', 7.2, -11.5)
 def _(s):
     s.m = scene('"C7"z4 c>cc2|"F"f3c "Bb"d2f2|"C7"g3e "F"f2a2|"F"a8|', 'F', 150, lambda b: (b.tune('trumpetx', 0, .85, bars=[(0,3)], gain=.6, pan=.12, send=.3), b.tune('trumpet', 0, .85, bars=[(1,4)], gain=.7, pan=.12, send=.35), b.tune('horn', -1, .8, bars=[(1,4)], gain=.6, pan=-.2, send=.35), b.tune('glock', 1, .7, bars=[(1,4)], gain=.4, pan=.3, send=.4), b.tune('trombone', -1, .7, bars=[(1,4)], gain=.45, pan=-.1, below=True, send=.3), b.bass('tuba', '1 - 5 -', 29, .8, bars=[(1,4)], gain=.7), b.pad('violinsf', 65, 84, 3, .7, bars=[(1,4)], gain=.45, pan=-.25, send=.4), b.comp('harpf', '1 2 3 4 3 2 3 2', 53, 74, 3, .7, bars=[(1,3)], gain=.45, pan=.3, send=.35), b.comp('harpf', '1 2 3 4 5 6 7 8 9 10 11 12 - - - -'.replace('10','7').replace('11','8').replace('12','9'), 53, 72, 3, .75, bars=[(3,4)], gain=.5, pan=.3, send=.4), b.drum(BD, 'x...x...', .7, bars=[(1,3)], gain=.7), b.drum(SN5, 'x.ooxxoo', .55, bars=[(1,3)], gain=.5), b.one(P('Snare2-rollSN_v3_rr1_Sum.wav'), 0, .6, .5, .1, long=1.6), b.one(P('susCymb1-cresc-Short_v1.wav'), .2, .6, .4, .2, long=1.6), b.one(P('cymbal-crash1_mf_rr1.wav'), 4, .7, .55, .1), b.one(P('cymbal-crash1_ff_rr1.wav'), 12, .75, .6, .1), b.one(TIMP, 4, .8, .6), b.one(TIMP, 12, .85, .7), b.one(MT+'windchimes_asc1.wav', 12, .6, .45, .3)))
@@ -215,7 +215,7 @@ def _(s):
 def _(s):
     s.m = scene('"C7"z8|"F"c2=Bc d2c2|"F7"f3c A2c2|"Bb"d2f2 "Bdim"g2f2|"F/C"a2f2 "D7"^f2a2|"Gm7"b2g2 "C7"e2g2|"F"f8|', 'F', 128, lambda b: (b.tune('trumpet', 0, .9, bars=[(1,7)], gain=.75, pan=.12, send=.35), b.tune('violinsf', 0, .85, bars=[(1,7)], gain=.7, pan=-.25, send=.4), b.tune('horn', -1, .85, bars=[(1,7)], gain=.6, pan=-.15, send=.35), b.tune('piccolo', 1, .7, bars=[(3,7)], gain=.3, pan=.3, send=.3), b.tune('glock', 1, .75, bars=[(1,7)], gain=.4, pan=.35, send=.4), b.tune('trombone', -1, .75, bars=[(1,7)], gain=.5, below=True, send=.3), b.bass('tuba', '1 - 5 -', 29, .85, bars=[(1,7)], gain=.75), b.bass('basses', '1 - 5 -', 29, .8, bars=[(1,7)], gain=.45), b.pad('horn', 53, 70, 3, .7, bars=[(3,7)], gain=.35, pan=-.2, send=.35), b.pad('violas', 57, 76, 3, .7, bars=[(1,7)], gain=.35, pan=.25, send=.4), b.comp('harpf', '1 2 3 4 5 4 3 2', 53, 74, 3, .7, bars=[(1,6)], gain=.45, pan=.35, send=.35), b.comp('harpf', '1 2 3 4 5 6 7 8 9 - - - - - - -', 53, 72, 3, .8, bars=[(6,7)], gain=.55, pan=.3, send=.4), b.comp('tubular', 'x - - - - - - -', 60, 77, 1, .7, bars=[(1,2),(6,7)], gain=.5, pan=-.3, send=.45), b.drum(BD, 'x...x...', .75, bars=[(1,6)], gain=.75), b.drum(SN5, 'x.ooxxoo', .6, bars=[(1,6)], gain=.5), b.one(P('Snare2-rollSN_v5_rr1_Sum.wav'), 0, .7, .55, .1, long=1.85), b.one(SKIN+'Timpani 1/Roll/Timpani3_Roll_v3_rr1_Sum.wav', 0, .7, .6, 0, long=1.85), b.one(P('susCymb1-cresc-Median_v1.wav'), 0, .7, .5, .2, long=2.4), b.one(P('cymbal-crash1_ff_rr1.wav'), 4, .75, .6, .1), b.one(P('cymbal-crash1_mf_rr1.wav'), 12, .7, .5, -.1), b.one(P('cymbal-crash1_ff_rr2.wav'), 24, .8, .7, .1), b.one(TIMP, 4, .85, .7), b.one(TIMP, 24, .9, .8), b.one(MT+'windchimes_asc1.wav', 24, .6, .5, .3), b.one(BT+'3_Mid.wav', 24.5, .55, .35, -.3)))
     claps(s, 11.4, 3.4, .45, 13)
-fx('boom', 1.7, -13)(lambda s: s.rec(BDL[0], 0, 1, rate=.95, b=.9, fade=.5, send=.4).rec(SKIN+'Timpani 1/Hit/Timpani1_Hit_v3_rr3_Sum.wav', 0, .6, b=.8, fade=.5, send=.35).rec(P('cymbal-crash1_pp_rr1.wav'), .02, .4, rate=1.2, b=1.2, fade=.9))
+fx('boom', 1.7, -13)(lambda s: s.rec(BDL[0], 0, 1, rate=.95, b=.9, fade=.5, send=.4).rec(SKIN+'Timpani 1/Hit/Timpani1_Hit_v3_rr3_Sum.wav', 0, .6, b=.8, fade=.5, send=.35).rec(P('cymbal-crash1_pp_rr1.wav'), .02, .8, rate=1.2, b=1.2, fade=.9).rec(SL+[f for f in sorted(os.listdir(os.path.join(orchestra.SND, SL))) if f.endswith('.wav')][0], .0, .7, rate=.7, b=.3, fade=.2, send=.4))
 @fx('crackle', 1.5, -19)
 def _(s):
     r = random.Random(8)

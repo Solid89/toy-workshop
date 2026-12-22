@@ -20,11 +20,14 @@ shift = {}
 for f in os.listdir(frames):
     if f.startswith('frames') and f.endswith('.txt'): shift.update((a, float(b)) for a, b in (l.split() for l in open(f'{frames}/{f}')))
 read = lambda n: Image.open(f'{frames}/{n}.png').convert('RGBA'); meta = {}
+only = sys.argv[3:]                                               # names of sequences: adds or replaces just those
+if only: meta = json.load(open(f'{ART}/frames.json'))
 for n, list_ in SEQ.items():
+    if only and n not in only: continue
     shots = []
-    for i, (f, a) in enumerate(list_): k = f'{n}{i:02d}'; shots.append((read(k), shift[k], f(a)[0], n in ('idle','ready') or (n == 'out' and a > CLEAR)))
+    for i, (f, a) in enumerate(list_): k = f'{n}{i:02d}'; shots.append((read(k), shift[k], f(a)[0], n in ('idle','ready','joy','giggle','dance') or (n == 'out' and a > CLEAR)))
     meta[n] = sheet(n, shots)
-meta['cart'] = sheet('cart', [(read(f'cart{i:02d}'), shift[f'cart{i:02d}'], None, False) for i in range(6)])
+if not only: meta['cart'] = sheet('cart', [(read(f'cart{i:02d}'), shift[f'cart{i:02d}'], None, False) for i in range(6)])
 json.dump(meta, open(f'{ART}/frames.json', 'w'), separators=(',', ':'))
 if os.path.isdir(extras):
     lids = [f'chest{i:02d}' for i in range(9)]; pics = {f[:-4] for f in os.listdir(extras) if f.endswith('.png')}

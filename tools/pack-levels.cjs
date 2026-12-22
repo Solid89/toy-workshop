@@ -1,0 +1,15 @@
+/* Turns the campaign files into the short lines the game carries. Every line is read back and compared before it is accepted.
+   node tools/pack-levels.cjs prints them, one level a line. */
+const fs = require('node:fs'), path = require('node:path'), a = require('node:assert/strict'), {isDeepStrictEqual} = require('node:util'), L = require('../app/levels.js');
+const back = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k])), COLOR = back(L.COLORS), SIDE = back(L.SIDES), MOVE = back(L.MOVES), KEY = back(L.KEYS);
+function encode({level:l, par, intro}) {
+  const piece = p => COLOR[p.color] + L.SHAPES.indexOf(p.shape) + p.column + p.row + (p.movement ? 'M'+MOVE[p.movement] : '') + (p.thaw ? 'T'+p.thaw : '') + (p.crate ? 'C' : '') + (p.driver ? 'D' : '') + (p.screwed ? 'S' : '') + (p.keyId ? 'K'+KEY[p.keyId] : '') + (p.lockId ? 'L'+KEY[p.lockId] : '')
+    + (p.inner ? 'I'+COLOR[p.inner] : '') + (p.core ? 'X'+COLOR[p.core] : '') + (p.gold ? 'G' : '') + (p.bonus ? 'B'+p.bonus : '') + (p.wrap ? 'W'+p.wrap : '') + (p.order ? 'O'+p.order : '') + (p.raw ? 'R' : '') + (p.turns ? 'U' : '') + (p.alarm ? 'A'+p.alarm : '') + (p.tied ? 'E'+p.tied.slice(1) : '');
+  const gate = g => COLOR[g.color] + SIDE[g.side] + g.start + g.span + (g.opens ? 'O'+g.opens : '') + (g.swap ? 'S'+COLOR[g.swap] : '') + (g.lockId ? 'L'+KEY[g.lockId] : '');
+  const board = [...(l.crates ?? []).map(c => 'C'+c.column+c.row+c.width+c.height+c.open), ...(l.posts ?? []).map(p => 'P'+p.join('')), ...(l.pots ?? []).map(p => 'Q'+p.column+p.row+COLOR[p.color]), ...(l.button ? ['N'+l.button.column+l.button.row] : []), ...(l.barriers ?? []).map(p => 'F'+p.join('')), ...(l.ratchets ?? []).map(r => 'V'+r.column+r.row+MOVE[r.way]), ...(l.dark ? ['Z'] : []), ...(l.misty ? ['Y'] : [])];
+  const line = [intro ?? '', par, ''+l.columns+l.rows, l.countdownSeconds, l.gates.map(gate).join(' '), l.pieces.map(piece).join(' '), board.join(' ')].join('|');
+  if (!isDeepStrictEqual(L.decode(line, l.number), {level:l, par, intro:intro ?? null})) throw Error('level ' + l.number + ' does not survive packing'); return line;
+}
+const pack = (dir = path.join(__dirname, '../content/campaign')) => fs.readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x)-parseInt(y)).map((f, i) => { const e = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); a.equal(e.level.number, i+1, 'levels must run without a gap'); return encode(e); });
+module.exports = {encode, pack};
+if (require.main === module) process.stdout.write(pack().join('\n'));

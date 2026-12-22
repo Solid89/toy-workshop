@@ -1,24 +1,28 @@
-"""Build the standalone game (dist/index.html) and the offline install folder (dist/offline)."""
-import base64, hashlib, json
+"""Build the game. dist/index.html holds the program, the levels and the art that is always on screen; the folders beside it hold what is
+only fetched when it is needed: music and sounds, toys, avatar parts and scenes. dist/offline is the same game as an installable web app."""
+import hashlib, json, re, shutil, subprocess, base64
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "app"
-SCRIPTS = ["geometry.js", "session.js", "saves.js", "app/campaign.js", "app/sound.js", "app/draw.js", "app/robot.js", "app/stars.js", "app/hearts.js", "app/glide.js", "app/gears.js", "app/map.js", "app/arcade.js", "app/main.js"]
+APP, DIST = ROOT / "app", ROOT / "dist"
+SCRIPTS = ["geometry.js", "session.js", "saves.js", *(f"app/{n}.js" for n in (
+    "levels events campaign sound draw fittings robot stars hearts glide gears sheets avatar stage map arcade bookcase love calendar portrait party guide settings main").split())]
+FOLDERS = {"audio": "*.mp3", "toys": "*.webp", "avatar": "*.webp", "scenes": "*.webp"}
 
 
 def uri(path, mime):
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
+def node(code):
+    return subprocess.check_output(["node", "-e", code], cwd=ROOT, text=True)
+
+
 def campaign():
-    files = sorted((ROOT / "content/campaign").glob("*.json"))
-    entries = [json.loads(f.read_text()) for f in files]
-    if [e["level"]["number"] for e in entries] != list(range(1, 101)):
-        raise SystemExit("content/campaign must hold levels 1-100")
-    import subprocess
-    shapes = json.loads(subprocess.check_output(["node", "-e", "console.log(JSON.stringify(require('./tools/shapes.cjs')))"], cwd=ROOT))
-    return {"shapes": shapes, "levels": [{"level": e["level"], "par": e["par"], "intro": e["intro"]} for e in entries]}
+    lines = subprocess.check_output(["node", "tools/pack-levels.cjs"], cwd=ROOT, text=True).rstrip("\n").split("\n")
+    if len(lines) != 1000:
+        raise SystemExit("content/campaign must hold levels 1-1000")
+    return {"shapes": json.loads(node("console.log(JSON.stringify(require('./tools/shapes.cjs')))")), "lines": lines}
 
 
 def game_html():
@@ -26,36 +30,55 @@ def game_html():
     for key, name in (("freezeIcon", "Freeze_Timer"), ("hammer", "Hammer"), ("sand", "Sand_Timer"), ("restartIcon", "Restart")):
         art[key] = uri(ROOT / "assets" / (name + ".png"), "image/png")
     fonts = "".join(f"@font-face{{font-family:Toy;font-weight:{w};src:url({uri(APP / f'fonts/baloo-{w}.woff2', 'font/woff2')})}}" for w in (700, 800))
-    lit = lambda v: json.dumps(v, separators=(",", ":")).replace("<", "\\u003c")
-    scripts = [f"const workshopCampaignData={lit(campaign())};\nconst workshopArt={lit(art)};\nconst workshopFrames={(APP / 'art/frames.json').read_text()};"]
-    scripts += [(ROOT / s).read_text(encoding="utf-8") for s in SCRIPTS]
+    lit = lambda v: json.dumps(v, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
+    table = lambda name: lit(json.loads((APP / name).read_text(encoding="utf-8")))
+    data = {"workshopCampaignData": lit(campaign()), "workshopArt": lit(art), "workshopFrames": table("art/frames.json"), "workshopToys": table("toys/shelves.json"),
+            "workshopWardrobe": table("avatar/avatar.json"), "workshopScenes": lit(sorted(p.stem for p in (APP / "scenes").glob("*.webp")))}
+    scripts = ["\n".join(f"const {k}={v};" for k, v in data.items())]
+    for name in SCRIPTS:
+        code = (ROOT / name).read_text(encoding="utf-8")
+        for mark, source in (("EFFECTS", "audio/effects.json"), ("TUNES", "audio/tunes.json")):
+            code = re.sub(rf"/\*{mark}\*/.*?/\*END\*/", lambda _: table(source), code, count=1)
+        scripts.append(code)
     html = (APP / "index.html").read_text(encoding="utf-8")
     html = html.replace("/*CSS*/", fonts + (APP / "style.css").read_text())
     return html.replace("<!--SCRIPTS-->", "\n".join(f"<script>{s}</script>" for s in scripts))
 
 
+def copy_folders(out):
+    """The files that are fetched while playing. Returns {served path: bytes}."""
+    files = {}
+    for folder, pattern in FOLDERS.items():
+        shutil.rmtree(out / folder, ignore_errors=True)
+        (out / folder).mkdir(parents=True)
+        for path in sorted((APP / folder).glob(pattern)):
+            shutil.copy2(path, out / folder / path.name)
+            files[f"{folder}/{path.name}"] = path.read_bytes()
+    return files
+
+
 def build_offline(standalone):
-    source, out = ROOT / "offline", ROOT / "dist/offline"
+    source, out = ROOT / "offline", DIST / "offline"
     out.mkdir(parents=True, exist_ok=True)
     html = standalone.replace("</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"></head>')
-    html = html.replace('<p id="save-status" role="status"></p>', '<p id="save-status" role="status"></p><p id="offline-status" role="status"></p>')
     html = html.replace("</body>", "<script>" + (source / "register.js").read_text() + "</script></body>")
-    resources = {"index.html": html.encode("utf-8"), "manifest.webmanifest": (source / "manifest.webmanifest").read_bytes(),
-                 "icon-192.png": (source / "icon-192.png").read_bytes(), "icon.png": (ROOT / "assets/Freeze_Timer.png").read_bytes()}
-    worker = (source / "worker.js").read_bytes()
-    digest = hashlib.sha256(worker)
-    for name, data in sorted(resources.items()):
-        digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
-    resources["offline-sw.js"] = worker.replace(b"__REVISION__", digest.hexdigest().encode())
-    for name, data in resources.items():
+    core = {"index.html": html.encode("utf-8"), "manifest.webmanifest": (source / "manifest.webmanifest").read_bytes(),
+            "icon-192.png": (source / "icon-192.png").read_bytes(), "icon.png": (ROOT / "assets/Freeze_Timer.png").read_bytes()}
+    extra = copy_folders(out)
+    mark = lambda data: hashlib.sha256(data).hexdigest()[:16]
+    worker = (source / "worker.js").read_text()
+    lists = {"/*CORE*/": {k: mark(v) for k, v in core.items()}, "/*EXTRA*/": {k: mark(v) for k, v in extra.items()}}
+    for key, table in lists.items():
+        worker = worker.replace(key + "{}", json.dumps(table, separators=(",", ":")))
+    for name, data in {**core, "offline-sw.js": worker.encode()}.items():
         (out / name).write_bytes(data)
-    print(f"Built {out.relative_to(ROOT)} ({digest.hexdigest()[:12]})")
+    print(f"Built {out.relative_to(ROOT)} ({len(core) + len(extra) + 1} files, {(sum(map(len, core.values())) + sum(map(len, extra.values()))) / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":
+    DIST.mkdir(exist_ok=True)
     content = game_html()
-    out = ROOT / "dist/index.html"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(content, encoding="utf-8")
-    print(f"Built {out.relative_to(ROOT)} ({len(content):,} bytes)")
+    (DIST / "index.html").write_text(content, encoding="utf-8")
+    files = copy_folders(DIST)
+    print(f"Built dist/index.html ({len(content.encode()):,} bytes) and {len(files)} files beside it ({sum(map(len, files.values())) / 1e6:.1f} MB)")
     build_offline(content)

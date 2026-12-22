@@ -28,5 +28,8 @@ if __name__ == '__main__':
             if not only or q['id'] in only: sheet(q, out, 200, 6, (64,72,74,255)).convert('RGB').save(f'{out}/_{q["id"]}.png')
     else:
         dest = os.path.join(ROOT, 'app/toys'); os.makedirs(dest, exist_ok=True); size = 0
+        ORDER = ('critters rides treats dogs classics cars cats flowers candy teddies ocean robots breakfast farm dollhouse sky story safari music fruit railway monsters birds sewing cakes space woods beach '
+                 'machines garden circus frozen tea dinos hats harbor veggies village bugs sports pirates diner weather town camp school tools wonders legends').split()   # surprise toys come from the first shelves with gaps, so themes take turns
+        clay.SHELVES.sort(key=lambda q: ORDER.index(q['id']) if q['id'] in ORDER else 99)
         for q in clay.SHELVES: p = f'{dest}/{q["id"]}.webp'; sheet(q, out).save(p, quality=80, method=6, alpha_quality=80); size += os.path.getsize(p)
         json.dump([{**{a:b for a, b in q.items() if a != 'toys'}, 'items':[[t[0], t[1]] for t in q['toys']]} for q in clay.SHELVES], open(f'{dest}/shelves.json', 'w'), separators=(',', ':'), ensure_ascii=False); print(len(clay.SHELVES), 'shelves', sum(len(q['toys']) for q in clay.SHELVES), 'toys', f'{size/1e6:.2f} MB')

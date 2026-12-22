@@ -152,6 +152,8 @@ def build(job):
     tot = low(20, 16000); return name, {'loop':round(b.L, 5), 'key':T[tune_].key, 'bpm':bpm}, f"{name:10} {b.L:5.1f}s {size/1e3:5.0f} kB  tune {b.balance():+5.1f} dB  loud {lufs(x):.1f}  peak {np.abs(x).max():.2f}  bands " + ' '.join(f'{low(a, z)-tot:5.1f}' for a, z in ((20,120),(120,500),(500,2000),(2000,6000),(6000,16000)))+f'  {time.time()-t0:.0f}s'
 if __name__ == '__main__':
     from multiprocessing import Pool
+    if sys.argv[3:] == ['table']:                                      # only the list of tunes with their lengths, no sound
+        json.dump({n:(lambda b, t, m: {'loop':round(b.L, 5), 'key':t.key, 'bpm':m})(Band(T[v[1]], v[2], **v[4]), T[v[1]], v[2]) for n, v in {**FULL, **CALM, **DAYS}.items()}, open(f'{sys.argv[2]}/tunes.json', 'w'), indent=0, sort_keys=True); sys.exit()
     out = sys.argv[2]; os.makedirs(out, exist_ok=True); names = [n for a in sys.argv[3:] for n in ({'maps':FULL, 'calm':CALM, 'days':DAYS}.get(a) or [a])] or [*FULL, *CALM, *DAYS]; info = json.load(open(f'{out}/tunes.json')) if os.path.exists(f'{out}/tunes.json') else {}
     with Pool(2, maxtasksperchild=2) as pool:
         for n, meta, line in pool.imap(build, [(n, out, 80 if n[0] == 'c' and n[1:].isdigit() else 96) for n in names]): info[n] = meta; print(line, flush=True)

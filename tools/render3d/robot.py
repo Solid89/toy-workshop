@@ -1,4 +1,4 @@
-"""The world-map robot and his cart, posed frame by frame. python robot.py out_dir [test|all|name...]"""
+"""The world-map robot and his cart, posed frame by frame. python robot.py out_dir test, or python robot.py out_dir part/parts [sequence...]"""
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import kit
@@ -161,8 +161,23 @@ def out(t):                                    # brakes, stands, leaps to the me
     if t < .76: u = (t-.50)/.26; p = track(u, [(0,dict(FLY,yaw=20,squash=0,lean=2)),(.22,dict(FLY,yaw=6,crouch=.22,squash=.13,lean=12,lh=(-1.1,-.3,1.2),rh=(1.1,-.3,1.2))),(.48,dict(FLY,yaw=0,squash=-.06,lean=-3)),(.74,dict(FLY,yaw=0,lean=-3,headroll=7)),(1,dict(CROUCH,yaw=14,mouth='grin',crouch=.18))]); p.update(at(TOP)); return p, {}
     if t < .90: u = (t-.76)/.14; return hop(track(u, [(0,dict(CROUCH,yaw=14,mouth='grin',crouch=.18)),(.3,dict(FLY,yaw=6)),(1,dict(FLY,yaw=-14,squash=0,lh=(-1.1,-.3,1.4),rh=(1.1,-.3,1.4)))]), TOP, SPOT, u, .62), {}
     u = (t-.90)/.10; p = track(u, [(0,dict(FLY,yaw=-14,squash=0,lh=(-1.1,-.3,1.4),rh=(1.1,-.3,1.4))),(.4,dict(REST,crouch=.16,squash=.10,lean=8,mouth='grin')),(1,REST)]); p.update(at(SPOT)); return p, {}
+# ----- when he is tapped: each starts and ends in his resting pose -----
+LAUGH = dict(REST, lh=(-.34,-.66,1.02), rh=(.40,-.64,1.00), lhd=(.8,-.1,.1), rhd=(-.8,-.1,.1), lc=.3, rc=.3, mouth='grin', brow=.9, browa=-12, look=(0,.1))
+def joy(t):                                    # jumps for joy, twice
+    j = lambda p, u, high: (p.update(z=4*high*u*(1-u), lf=(-.26,-.10*math.sin(math.pi*u),.26*math.sin(math.pi*u)), rf=(.26,.12*math.sin(math.pi*u),.18*math.sin(math.pi*u)), lfp=22*math.sin(math.pi*u), rfp=28*math.sin(math.pi*u)), p)[1]
+    F = dict(FLY, yaw=-10, lean=-2, squash=0); C1 = dict(CROUCH, yaw=-12, mouth='grin', crouch=.20)
+    p = track(t, [(0,REST),(.13,C1),(.20,F),(.40,F),(.50,C1),(.57,dict(F,headroll=8)),(.77,dict(F,headroll=-6)),(.86,dict(REST,crouch=.14,squash=.08,mouth='grin')),(1,REST)])
+    if .16 < t < .46: p = j(p, (t-.16)/.30, .62)
+    elif .53 < t < .83: p = j(p, (t-.53)/.30, .78)
+    x, y, z = HERE; p.update(x=x, y=y, z=z+p.get('z', 0)); return p, None
+def giggle(t):                                 # ticklish: holds his middle and shakes
+    k = sm(t/.18)*(1-sm((t-.80)/.20)); w = math.sin(2*math.pi*t*7)*k; p = blend(REST, LAUGH, k); p.update(tilt=p.get('tilt',0)+5*w, headroll=-9*w, crouch=.05*k+.03*abs(w), squash=.03*abs(w), yaw=mix(-26,-8,k), blink=1 if .22 < t < .74 and int(t*14)%4 != 3 else 0, headpitch=-6*k); p.update(at(HERE)); return p, None
+def dance(t):                                  # a full turn with his hands in the air
+    k = sm(t/.14)*(1-sm((t-.86)/.14)); b = math.sin(2*math.pi*t*4); D = dict(FLY, lh=(-1.02,-.30,2.0+.25*b), rh=(1.02,-.30,2.0-.25*b), squash=0, lean=0)
+    p = blend(REST, D, k); p.update(yaw=-26+360*sm((t-.08)/.84), crouch=(.07+.06*b)*k, headroll=8*b*k, tilt=5*b*k, key=720*t, mouth='grin'); p.update(at(HERE)); return p, None
+TAPS = dict(joy=26, giggle=24, dance=28)
 IDLES, OUT, CLEAR = 48, 54, .42                # past CLEAR he is well away from the cart, so it is drawn on its own again
-SEQ = dict(idle=[(idle, i/IDLES) for i in range(IDLES)], ready=[(ready, i/19) for i in range(20)], into=[(into, i/19) for i in range(20)], ride=[(ride, i*6) for i in range(31)], roll=[(lambda a: ride(0, a), i*15) for i in range(6)], out=[(out, i/(OUT-1)) for i in range(OUT)])
+SEQ = dict(idle=[(idle, i/IDLES) for i in range(IDLES)], ready=[(ready, i/19) for i in range(20)], into=[(into, i/19) for i in range(20)], ride=[(ride, i*6) for i in range(31)], roll=[(lambda a: ride(0, a), i*15) for i in range(6)], out=[(out, i/(OUT-1)) for i in range(OUT)], **{n:[(f, i/(TAPS[n]-1)) for i in range(TAPS[n])] for n, f in (('joy',joy),('giggle',giggle),('dance',dance))})
 PX, BOX, ELEV = 80, (-2.3, 2.3, -1.75, 4.45), 30  # pixels per unit; left, right, bottom, top of the frame in units, around a point that follows him
 
 def main():
@@ -179,11 +194,11 @@ def main():
         cx = 0 if not p else p['x'] if q is None else p['x']/2; cam.location = home+Vector((cx,0,0)); render(path); log.write(f'{name} {cx:.5f}\n'); log.flush()
     def job(n, i):
         f, a = SEQ[n][i]; p, q = f(a)
-        if n == 'idle' or (n == 'out' and a > CLEAR): q = None
+        if n == 'idle' or n in TAPS or (n == 'out' and a > CLEAR): q = None
         shot(f'{n}{i:02d}', p, q)
-    jobs = [('ready',4),('into',19),('out',19),('out',36),('idle',14)] if test else [(n, i) for n in SEQ for i in range(len(SEQ[n]))]
+    jobs = [('ready',4),('into',19),('out',19),('out',36),('idle',14)] if test else [(n, i) for n in names[1:] or SEQ for i in range(len(SEQ[n]))]
     if not test: part, of = [int(v) for v in names[0].split('/')]; jobs = jobs[part::of]
     for j in jobs: job(*j)
-    if not test and part == 0:                  # the empty cart: at rest and rolling
+    if not test and part == 0 and not names[1:]:                  # the empty cart: at rest and rolling
         for i in range(6): shot(f'cart{i:02d}', None, dict(spin=i*15))
 if __name__ == '__main__': main()
