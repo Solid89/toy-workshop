@@ -24,7 +24,7 @@ const workshopPortrait = (() => {
     function wear(k) { const slot = TABS[tab][0]; if (k && slot !== 'pal' && !save().owns(k)) { hint = {k, t0:now()}; sfx('bump'); return; } if (!save().wear(slot, k)) return sfx('bump'); cheer = now(); name = k ? slot === 'pal' ? C.toy(k).name : C.NAMES[k] : ''; news?.delete(k); hint = null; sfx(k ? 'dress' : 'tap'); if (k) { const y = PY(); F.sprinkle(512-W*.4, y, 9, 420); F.sprinkle(512+W*.4, y, 9, 420); } refresh(); }
     const how = k => { const w = +(/w(\d+)$/.exec(k)?.[1] ?? 0); if (w) return 'Finish ' + C.WORLDS[w-1]; if (C.FESTIVE.includes(k)) return 'A special event prize'; return 'Win it from chests, the wheel or every tenth level'; };
     function draw() {
-      F.backdrop('#5b2a63'); scroll.step(); const l = look(), t = now(), y = PY(), slot = TABS[tab][0], mood = t-cheer < 1500 ? 1 : .5, hop = calm() ? 0 : Math.sin(clamp((t-cheer)/420)*Math.PI)*16;
+      F.backdrop('#7a3580'); scroll.step(); const l = look(), t = now(), y = PY(), slot = TABS[tab][0], mood = t-cheer < 1500 ? 1 : .5, hop = calm() ? 0 : Math.sin(clamp((t-cheer)/420)*Math.PI)*16;
       D.baked(g, 'spotlight', [-430,-330,860,660], q => { const v = q.createRadialGradient(0, 0, 60, 0, 0, 420); v.addColorStop(0, 'rgba(255,226,170,.55)'); v.addColorStop(1, 'rgba(255,200,120,0)'); q.fillStyle = v; q.fillRect(-430, -330, 860, 660); }, 512, y);
       A.draw(g, l, 512, y-hop, W, {now:t, calm:calm(), mood, look:0, cache:'big'}); if (name) F.fitText(name, 512, y+PH/2+54, 38, 640, '#ffd65c');
       // tabs in two rows: what she wears, and everything round it

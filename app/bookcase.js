@@ -15,7 +15,7 @@ const workshopBookcase = (() => {
     const find = k => { for (const [t, list] of units.entries()) for (const [u, unit] of list.entries()) if (unit.items.some(([id]) => id === k)) return {tab:t, u}; return null; };
     const lift = id => { if (!landing) return null; const i = landing.list.indexOf(id); return i < 0 ? null : now()-landing.t0-i*420; };
     function draw() {
-      F.backdrop('#5a3a1c'); scroll.step(); const y0 = Y0(), s = have(), list = units[tab], first = Math.max(0, Math.floor((scroll.pos-TOP)/UNIT)), last = Math.min(list.length-1, Math.floor((scroll.pos+view()-TOP)/UNIT)), t = now();
+      F.backdrop('#7a4a22'); scroll.step(); const y0 = Y0(), s = have(), list = units[tab], first = Math.max(0, Math.floor((scroll.pos-TOP)/UNIT)), last = Math.min(list.length-1, Math.floor((scroll.pos+view()-TOP)/UNIT)), t = now();
       g.save(); g.beginPath(); g.rect(-600, y0, 2224, view()+20); g.clip(); g.translate(0, y0-scroll.pos);
       const tall = TOP+list.length*UNIT; F.shadowed('casetop', [0,0,1024,TOP], q => q.drawImage(img.case_top, 0, 0, 1024, TOP), 20, 4); D.text(g, count() + ' of ' + TOTAL + ' toys', 512, 66, 36, '#ffe2a0');
       for (let u = first; u <= last; u++) { const unit = list[u], y = TOP+u*UNIT; g.drawImage(img.case_unit, 0, y-1, 1024, UNIT+2); S.want(unit.q.id); let n = 0;

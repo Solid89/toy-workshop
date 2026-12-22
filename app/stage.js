@@ -33,8 +33,9 @@ const workshopStage = (() => {
     }
     // ----- the room -----
     function backdrop(tint, name = tint) {
-      const h = H(); D.baked1(g, 'room'+name+Math.round(h), [0,0,1024,h], q => { q.fillStyle = q.createPattern(img.fabric, 'repeat'); q.fillRect(0, 0, 1024, h); q.fillStyle = tint; q.globalAlpha = .34; q.fillRect(0, 0, 1024, h); q.globalAlpha = 1;
-        const far = Math.hypot(512, h*.55), v = q.createRadialGradient(512, h*.45, 80, 512, h*.45, far); v.addColorStop(0, 'rgba(255,206,130,.28)'); v.addColorStop(.5, 'rgba(255,190,110,.05)'); v.addColorStop(1, 'rgba(0,4,8,.66)'); q.fillStyle = v; q.fillRect(0, 0, 1024, h); });
+      const h = H(); D.baked1(g, 'room'+name+Math.round(h), [0,0,1024,h], q => { const all = (op, style, alpha = 1) => { q.globalCompositeOperation = op; q.globalAlpha = alpha; q.fillStyle = style; q.fillRect(0, 0, 1024, h); };
+        all('source-over', q.createPattern(img.fabric, 'repeat')); all('color', tint); all('screen', tint, .42);          // the workshop's cloth, dyed for this room
+        const lamp = q.createRadialGradient(512, h*.4, 40, 512, h*.4, h*.55), dusk = q.createRadialGradient(512, h*.45, h*.2, 512, h*.45, Math.hypot(512, h*.55)); lamp.addColorStop(0, 'rgba(255,224,170,.26)'); lamp.addColorStop(1, 'rgba(255,224,170,0)'); dusk.addColorStop(0, 'rgba(0,3,10,0)'); dusk.addColorStop(1, 'rgba(0,3,10,.6)'); all('source-over', lamp); all('source-over', dusk); });
     }
     function brassPlate(q, x, y, w, h, r) { q.fillStyle = '#8d5c1c'; D.round(q, x, y, w, h, r); q.fill(); q.shadowColor = 'transparent'; const m = q.createLinearGradient(0, y, 0, y+h); m.addColorStop(0, '#f0c777'); m.addColorStop(.5, '#b07a2c'); m.addColorStop(1, '#7a4c14'); q.fillStyle = m; D.round(q, x+2, y+1, w-4, h-5, r-2); q.fill(); const v = q.createLinearGradient(0, y+8, 0, y+h-10); v.addColorStop(0, '#0d4b4d'); v.addColorStop(1, '#06292c'); q.fillStyle = v; D.round(q, x+10, y+9, w-20, h-21, r-10); q.fill(); }
     function header(title, purse = true) {
@@ -66,7 +67,7 @@ const workshopStage = (() => {
       g.moveTo(l+r, top); g.arcTo(R, top, R, b, r); g.arcTo(R, b, l, b, r); g.lineTo(tx+size*.42, b); g.lineTo(x, y); g.lineTo(tx-size*.42, b); g.arcTo(l, b, l, top, r); g.arcTo(l, top, R, top, r); g.closePath(); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 4; g.strokeStyle = '#1b4a4d'; g.stroke(); lines.forEach((line, i) => ink(line, cx, top+size*.62+(i+.5)*size*1.18, size, '#12393c')); g.restore();
     }
     // ----- prizes held up for all to see, one after another -----
-    function award(list, title, then, o = {}) { prize = {list:list.filter(p => p.kind !== 'event' && p.kind !== 'perfect'), title, then, t0:now(), said:0, ...o}; env.refresh(); }
+    function award(list, title, then, o = {}) { env.prized?.(list); prize = {list:list.filter(p => p.kind !== 'event' && p.kind !== 'perfect'), title, then, t0:now(), said:0, ...o}; env.refresh(); }
     const spots = n => { const cols = n < 4 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n/cols), size = n === 1 ? 330 : n < 4 ? 290 : 262; return Array.from({length:n}, (_, i) => { const row = Math.floor(i/cols), inRow = Math.min(cols, n-row*cols); return [512+(i%cols-(inRow-1)/2)*(size+36), (row-(rows-1)/2)*(size+78), size]; }); };
     function drawPrize() {
       const p = prize, t = now()-p.t0, n = p.list.length, cy = H()*.44, place = spots(n), gap = 260, low = Math.max(...place.map(q => q[1]+q[2]/2)), high = Math.min(...place.map(q => q[1]-q[2]/2)); dim(.8*soft(t/220)); p.under?.(); if (!p.under) rays(512, cy, 620, soft(t/400));

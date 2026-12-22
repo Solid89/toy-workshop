@@ -12,7 +12,7 @@ const workshopLove = (() => {
     function mood() { const got = save().mood(); if (!got) return sfx('bump'); sfx('kiss'); F.sprinkle(512, H()*.44, 70, 1000, ['#ff5a78','#ff8a84','#ffd65c','#fff3c4']); F.award(got, 'All your hearts are back!', null, {note:'Have a lovely evening, you two.'}); }
     function enter(_, tab) { t0 = now(); dealt = []; drawn = ''; F.clear(); if (tab !== undefined) side = tab; }
     function draw() {
-      F.backdrop('#c2185b'); F.header('Love Notes'); const s = save().peek(), n = s.hearts, t = now(), hy = HY(), list = deeds(), full = n >= C.HEARTS, card = CARD(), size = 1+e()/4000;
+      F.backdrop('#b3245c'); F.header('Love Notes'); const s = save().peek(), n = s.hearts, t = now(), hy = HY(), list = deeds(), full = n >= C.HEARTS, card = CARD(), size = 1+e()/4000;
       const beat = calm() ? 0 : .05*Math.max(0, Math.sin(t/240))*(t%2400 < 760 ? 1 : 0); for (let i = 0; i < C.HEARTS; i++) workshopHearts.heart(g, img, 512+(i-(C.HEARTS-1)/2)*128, hy, 112*(i < n ? 1+beat : 1), i >= n);
       F.fitText(full ? 'All your hearts are full' : 'All five hearts come back in ' + untilMidnight(), 512, hy+84, 33, 900, '#ffd65c'); F.tabs(TABS, side, TAB());
       list.forEach((d, i) => { const id = d?.id ?? '-', was = dealt[i]; if (!was || was.id !== id) dealt[i] = {id, t0:t+(was ? 0 : i*110)}; const k = calm() ? 1 : spring(clamp((t-dealt[i].t0)/650)), y = CY(i), mid = card/2;

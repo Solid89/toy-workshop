@@ -1,28 +1,54 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#06262b;color:#fbefd2;overscroll-behavior:none}
 body{font-family:Toy,'Trebuchet MS',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
 #app,#view,#hits{position:fixed;inset:0;width:100%;height:100%}
 #view{display:block;touch-action:none}
 #hits{pointer-events:none;overflow:hidden}
 #road{position:absolute;left:0;top:0;width:100%;height:0}
-#hits button{position:absolute;pointer-events:auto;background:none;border:0;padding:0;margin:0;border-radius:18%;color:transparent;font-size:1px;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+#hits .clip{position:absolute;left:0;right:0;bottom:0;overflow:hidden}
+#hits .clip>div{position:absolute;left:0;width:100%;height:0}
+#hits button,#hits input{position:absolute;background:none;border:0;padding:0;margin:0;border-radius:18%;-webkit-appearance:none;appearance:none}
+#hits button{pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+#hits input{pointer-events:none;opacity:0}
 #hits button:focus-visible{outline:3px solid #ffd65c}
+#hits input:focus-visible{opacity:1;outline:3px solid #ffd65c;color:transparent}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-dialog{border:3px solid #c9972f;border-radius:24px;padding:20px;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 32px);color:#fbefd2;background:linear-gradient(#0f4a4d,#072b30);box-shadow:0 20px 60px #000a;text-align:center}
+dialog{border:5px solid transparent;border-radius:28px;padding:20px 18px;width:min(364px,calc(100vw - 28px));max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden auto;color:#fbefd2;text-align:center;box-shadow:0 20px 60px #000a,inset 0 2px 0 #ffffff26,inset 0 0 40px #0005;
+ background:radial-gradient(120% 80% at 50% 0,#1b6b6c,#0b3f44 62%,#062a2f) padding-box,linear-gradient(135deg,#ffe9ae,#c98f34 38%,#8a5616 62%,#f3cd7c) border-box}
 dialog::backdrop{background:#01090bb8}
-dialog h2{margin:0 0 8px;font-size:30px;line-height:1.1}
-#dialog-body{font-size:17px;line-height:1.4;white-space:pre-line}
+dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #0006}
+#dialog-body{font-size:17px;line-height:1.38;white-space:pre-line;text-wrap:balance}
 #stars{height:112px;margin:2px 0 6px}
-#stars[hidden],#party[hidden]{display:none}
 #party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-#dialog-actions{display:grid;gap:10px;margin-top:16px}
-#dialog-actions button,#dialog-actions a{font:700 19px Toy,'Trebuchet MS',sans-serif;min-height:52px;border-radius:16px;border:2px solid #e8c36a;background:#123f44;color:#fbefd2}
-#dialog-actions .go{background:linear-gradient(#ffa323,#d96a00);border-color:#ffd88a;text-shadow:0 2px #0006}
+#scene{display:block;width:100%;height:142px;margin:0 0 10px;border-radius:18px;background:#04191c;box-shadow:inset 0 0 0 2px #ffffff14}
+#extras p{margin:8px 0 0}
+#extras .purse{display:flex;align-items:center;justify-content:center;gap:8px;font-size:25px}
+#extras .purse canvas{width:38px;height:38px}
+#extras .purse small{font-size:14px;opacity:.85}
+#extras .bar{display:block;width:264px;height:45px;margin:6px auto 0}
+#stickers{margin-top:8px}
+#stickers .row{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px}
+#stickers .tag{min-height:22px;margin:2px 0 0;font-size:15px;color:#ffd65c}
+#stickers .sticker{width:calc(var(--s)*var(--z,1));height:calc(var(--s)*var(--z,1));padding:0;border:0;background:none;opacity:0;transform:scale(2.1) rotate(24deg);-webkit-tap-highlight-color:transparent;cursor:pointer}
+#stickers .sticker.on{opacity:1;transform:rotate(var(--r));transition:transform .24s cubic-bezier(.3,1.7,.5,1),opacity .1s}
+#stickers .sticker.wiggle{animation:wiggle .5s}
+#stickers .sticker canvas{display:block;width:100%;height:100%}
+@keyframes wiggle{0%,100%{transform:rotate(var(--r))}25%{transform:rotate(calc(var(--r) - 9deg)) scale(1.1)}70%{transform:rotate(calc(var(--r) + 8deg)) scale(1.06)}}
+#stamps{display:block;width:264px;height:62px;margin:6px auto 0}
+#dialog-actions{display:grid;gap:10px;position:sticky;bottom:-20px;margin:4px -18px -20px;padding:12px 18px 20px;background:linear-gradient(#07303500,#073035 14px);z-index:1}
+#dialog-actions button,#dialog-actions a{font:700 19px Toy,'Trebuchet MS',sans-serif;min-height:50px;padding:0 8px;border-radius:17px;border:2px solid #e8c36a;background:linear-gradient(#1a5a5e,#0d373c);color:#fbefd2;box-shadow:0 3px 0 #03191c,inset 0 1px 0 #ffffff2e;-webkit-tap-highlight-color:transparent}
+#dialog-actions button:active,#dialog-actions a:active{transform:translateY(2px);box-shadow:0 1px 0 #03191c}
+#dialog-actions .go{background:linear-gradient(#ffad35,#dd6c00);border-color:#ffd88a;text-shadow:0 2px #0006;box-shadow:0 3px 0 #7c3900,inset 0 1px 0 #ffffff66}
 #dialog-actions button:disabled{opacity:.45}
+#dialog :focus-visible{outline:3px solid #ffd65c;outline-offset:2px}
 #dialog-actions a{display:grid;place-items:center;text-decoration:none}
-#dialog-actions .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#words{width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border:2px solid #c9972f;border-radius:14px;background:#fff6e2;color:#3c1c06;font:600 18px/1.35 Toy,'Trebuchet MS',sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}
-#words-hint{margin:8px 0 0;font-size:15px;color:#ffd65c}
+#dialog-actions .pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.pick{display:flex;gap:10px;margin-top:12px}
+.pick select{flex:1;min-width:0;height:52px;padding:0 12px;border:2px solid #c9972f;border-radius:14px;background:#fff6e2;color:#3c1c06;font:700 18px Toy,'Trebuchet MS',sans-serif}
+#words{width:100%;margin-top:4px;padding:12px;border:2px solid #c9972f;border-radius:14px;background:#fff6e2;color:#3c1c06;font:600 18px/1.35 Toy,'Trebuchet MS',sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}
+#words-hint{font-size:15px;color:#ffd65c}
 #save-status{font-size:13px;margin:8px 0 0;opacity:.75}
 #save-status:empty{display:none}
-#offline-status{font-size:12px;opacity:.7}
+@media (max-height:720px){#stars{height:88px}#stickers{--z:.82}dialog h2{font-size:26px}}
+@media (prefers-reduced-motion:reduce){#stickers .sticker,#stickers .sticker.on{transition:none;animation:none}}

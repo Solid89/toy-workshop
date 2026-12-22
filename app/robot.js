@@ -61,8 +61,17 @@ const workshopRobot = (() => {
     if (t > 2060 && t < 2240) p.lid = hump((t-2060)/180); if (t > 6350 && t < 6530) p.lid = hump((t-6350)/180);
     return p;
   }
+  // Tapped: a quick turn of his own on top of whatever he is doing, `u` running from 0 to 1. His hands stay on the placard when he jumps.
+  const POKES = {
+    giggle:[1250, (p, u, k) => { p.angle += .045*Math.sin(u*46)*k; p.y -= 7*Math.abs(Math.sin(u*23))*k; p.topY += 7*Math.abs(Math.sin(u*23))*k; p.sideY += 7*Math.abs(Math.sin(u*23))*k; p.lid = Math.max(p.lid, k); p.mouth = lerp(p.mouth, 1, k); p.browY -= 5*k; }],
+    jump:[950, (p, u, k) => { const h = 34*Math.sin(Math.PI*clamp(u/.42)) + 9*Math.sin(Math.PI*clamp((u-.42)/.26)); p.y -= h; p.topY += h*.9; p.sideY += h*.9; p.open += .2*k; p.pupil -= .32*k; p.browY -= 12*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.4, k); p.mouth = lerp(p.mouth, .8, k); }],
+    wave:[1500, (p, u, k) => { p.sideX += 26*k; p.sideY -= 92*k; p.sideA += k*(.25+.42*Math.sin(u*30)); p.angle += .045*k; p.mouth = lerp(p.mouth, 1, k); p.lookX = lerp(p.lookX, -.2, k); p.lookY = lerp(p.lookY, -.5, k); p.browY -= 5*k; }],
+    wink:[1100, (p, u, k) => { p.wink = smooth((u-.22)/.1)*(1-smooth((u-.62)/.12)); p.angle -= .05*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 3*k; p.lookX = lerp(p.lookX, -.3, k); p.lookY = lerp(p.lookY, -.4, k); }],
+    shiver:[1300, (p, u, k) => { p.x += 3.4*Math.sin(u*150)*k; p.angle += .012*Math.sin(u*120)*k; p.browA = lerp(p.browA, 24, k); p.mouth = lerp(p.mouth, -.7, k); p.open += .06*k; p.pupil -= .2*k; }]};
   function create() {
-    let state = null, entered = 0, shown = null, last = 0, drawn = null;
+    let state = null, entered = 0, shown = null, last = 0, drawn = null, touched = null;
+    const poke = (kind, now) => { touched = {kind, t0:now}; };
+    function bend(p, now, calm) { if (!touched) return p; const [ms, act] = POKES[touched.kind], u = (now-touched.t0)/ms; if (u >= 1 || state === 'failed') { touched = null; return p; } const q = {...p}; act(q, calm ? .3 : u, calm ? .6 : smooth(u/.14)*(1-smooth((u-.8)/.2))); return q; }
     function update(snap, total, {now, look=null, calm=false, hold=0, wait=0}) {
       const next = mode(snap); if (next !== state) { state = next; entered = now; }
       if (snap.suspended && drawn && state !== 'failed') { last = now; return drawn; }
@@ -70,9 +79,9 @@ const workshopRobot = (() => {
       // Ease between moods so nothing snaps.
       const k = !shown || calm || goal.leaving ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
       shown = shown && k < 1 ? Object.fromEntries(Object.entries(goal).map(([n, v]) => [n, typeof v === 'number' && !['sweat','lid','tear'].includes(n) ? lerp(shown[n] ?? v, v, k) : v])) : {...goal};
-      return drawn = shown;
+      return drawn = bend(shown, now, calm);
     }
-    return {update, get state() { return state; }, get pose() { return drawn; }};
+    return {update, poke, get state() { return state; }, get pose() { return drawn; }};
   }
   const hands = (g, art, p) => { part(g, art.robot_top, 698, 217, 0, p.topY, p.topA); part(g, art.robot_side, 790, 316, p.sideX, p.sideY, p.sideA); };
   // While he falls nothing of him shows outside the placard's lower half, whose right corner curves in.
@@ -91,7 +100,7 @@ const workshopRobot = (() => {
       const cx = x+ox+p.lookX*5, cy = y+oy+p.lookY*4-(p.pupil < 1 ? (1-p.pupil)*8 : 0), R = r*p.pupil;
       g.fillStyle = '#0d0b0b'; g.beginPath(); g.ellipse(cx, cy, R*.95, R*1.08, a, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(cx-R*.12, cy-R*.5, R*.25, 0, 7); g.fill();
-      if (p.lid > 0) { g.fillStyle = '#4a9395'; g.fillRect(x-rx-2, y-ry-2, 2*rx+4, (2*ry+4)*p.lid); g.fillStyle = '#1d4a4d'; g.fillRect(x-rx-2, y-ry-2+(2*ry+4)*p.lid, 2*rx+4, 1.6); }
+      const lid = k === 'r' ? Math.max(p.lid, p.wink ?? 0) : p.lid; if (lid > 0) { g.fillStyle = '#4a9395'; g.fillRect(x-rx-2, y-ry-2, 2*rx+4, (2*ry+4)*lid); g.fillStyle = '#1d4a4d'; g.fillRect(x-rx-2, y-ry-2+(2*ry+4)*lid, 2*rx+4, 1.6); }
       g.restore();
     }
     // Inner ends rise and outer ends fall as he worries.
@@ -116,6 +125,6 @@ const workshopRobot = (() => {
     hands(g, art, p);
     g.restore();
   }
-  return {create, back, front, worry, pose, mode, LET_GO, DROP, GONE};
+  return {create, back, front, worry, pose, mode, POKES:Object.keys(POKES), LET_GO, DROP, GONE};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = workshopRobot;

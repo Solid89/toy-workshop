@@ -93,7 +93,7 @@ const workshopLand = (() => {
   // ----- the picture box between two worlds -----
   // A toy theatre with the next world inside. The railway runs in through the arch at its foot and comes out behind its top.
   const BOX = {w:900, h:640, frame:46, arch:[112, 104]};
-  function box(g, img, w, y, archX, open) {                      // y: its middle on screen; `open`: she has got this far
+  function box(g, w, y, archX, open) {                      // y: its middle on screen; `open`: she has got this far
     const look = W.WORLDS[w-1], x0 = 512-BOX.w/2, y0 = y-BOX.h/2, f = BOX.frame, sx = x0+f, sy = y0+f+84, sw = BOX.w-2*f, sh = BOX.h-2*f-84-96, scene = S.scene(w);
     const c = keep('box'+w+Math.round(archX), () => { const K = 1.25, c = D.canvas((BOX.w+120)*K, (BOX.h+140)*K), q = c.getContext('2d'); q.scale(K, K); q.translate(60-x0, 50-y0); q.save(); q.shadowColor = 'rgba(0,0,0,.65)'; q.shadowBlur = 60; q.shadowOffsetY = 34; q.fillStyle = '#4b2a14'; D.round(q, x0, y0, BOX.w, BOX.h, 54); q.fill(); q.restore();
       const [wd, wm, wl] = ['#5a3218','#9c6233','#d49c62'], v = q.createLinearGradient(0, y0, 0, y0+BOX.h); v.addColorStop(0, wl); v.addColorStop(.12, wm); v.addColorStop(.9, D.mix(wm, '#000000', .18)); v.addColorStop(1, wd); q.save(); D.round(q, x0+4, y0+3, BOX.w-8, BOX.h-10, 50); q.clip(); q.fillStyle = v; q.fillRect(x0, y0, BOX.w, BOX.h); q.strokeStyle = 'rgba(70,34,12,.35)'; for (let i = 0; i < 46; i++) { q.lineWidth = 1+2*roll(i); const yy = y0+i*14.5+6*roll(i+9); q.beginPath(); q.moveTo(x0, yy); q.bezierCurveTo(x0+BOX.w*.3, yy+10*(roll(i+3)-.5), x0+BOX.w*.7, yy+14*(roll(i+5)-.5), x0+BOX.w, yy+4); q.stroke(); } q.restore();

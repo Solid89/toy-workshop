@@ -215,7 +215,7 @@ const workshopMap = (() => {
       const real = t-last, dt = Math.min(50, real); last = t; const was = cam;
       if (ride?.paused) { ride.t0 += real; if (glide) glide.t0 += real; }   // he waits in the tunnel while the next world is unveiled
       else if (ride?.gate && t-ride.t0 >= ride.ready+INTO+ride.dur/2) { const go = ride.gate; ride.gate = null; ride.paused = true; go(() => { if (ride) ride.paused = false; }); }
-      if (ride) { const k = t-ride.t0; if (!ride.hopped && k >= ride.ready) { ride.hopped = true; env.sfx('hop'); } if (!ride.off && k >= ride.ready+INTO) { ride.off = true; env.sfx('whistle'); }
+      if (ride) { const k = t-ride.t0; if (!ride.rolled && k >= 0) { ride.rolled = true; env.sfx('roll'); } if (!ride.hopped && k >= ride.ready) { ride.hopped = true; env.sfx('hop'); } if (!ride.off && k >= ride.ready+INTO) { ride.off = true; env.sfx('whistle'); }
         if (!ride.braked && k >= ride.stop-250) { ride.braked = true; env.sfx('brake'); } if (!ride.leapt && k >= ride.stop+OUT*.30) { ride.leapt = true; env.sfx('hop'); }
         if (!ride.landed && k >= ride.stop+OUT*.50) { ride.landed = true; burst = {n:ride.to, t0:t}; env.sfx('ready'); } if (!ride.down && k >= ride.stop+OUT*.90) { ride.down = true; env.sfx('land'); }
         if (k >= ride.stop+OUT) { const r = ride; ride = null; settled = t; r.done?.(); } }
@@ -228,15 +228,15 @@ const workshopMap = (() => {
     const INTO = 640, OUT = 1850;
     // Phones unpack a picture the first time it is drawn; doing that while the win dialog is up keeps the ride smooth.
     const warm = () => { for (const k of Object.keys(img)) if (k.startsWith('bot_')) img[k].decode?.().catch(() => {}); };
-    function travel(from, done, gate) {
+    function travel(from, done, gate, wait = 0) {
       act = word = null; if (from >= LAST || calm()) { look(height(Math.min(LAST, from+1))); if (gate) gate(() => done?.()); else done?.(); return; }
       const w = walk(rail(from), 40), way = w.len-2*LEAD, dur = 700+way*(from%WORLD ? 2.1 : 2.6), ready = 660; settled = now();
-      ride = {from, to:from+1, t0:now(), ready, dur, stop:ready+INTO+dur, done, gate, walk:w, way, tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+ready+INTO*.6, dur:dur+200}; env.sfx('roll');
+      ride = {from, to:from+1, t0:now()+wait, ready, dur, stop:ready+INTO+dur, done, gate, walk:w, way, tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+wait+ready+INTO*.6, dur:dur+200};
     }
     const soft = k => k < .5 ? 2*k*k : 1-2*(1-k)**2;
     // Draws whatever part of the journey the moment calls for, and returns how much of the track is lit.
     function journey(t) {
-      const r = ride, k = t-r.t0, s = r.s ?? (r.s = bulge(r.from)), flip = s < 0, x0 = across(r.from), y0 = screenY(height(r.from)), x1 = across(r.to), y1 = screenY(height(r.to));
+      const r = ride, k = Math.max(0, t-r.t0), s = r.s ?? (r.s = bulge(r.from)), flip = s < 0, x0 = across(r.from), y0 = screenY(height(r.from)), x1 = across(r.to), y1 = screenY(height(r.to));
       if (k < r.ready) { const u = Math.min(1, k/(r.ready-40)), gone = 2*STOP*soft(u); emptyCart(x0-s*STOP+s*gone, y0, gone, flip); const v = k/r.ready*(FR.ready.length-1); footing('ready', 0, x0+s*SIDE, y0+NEAR, flip); return () => sprite3('ready', Math.round(v), x0+s*SIDE, y0+NEAR, flip); }
       if (k < r.ready+INTO) { const v = (k-r.ready)/INTO*(FR.into.length-1), x = x0+s*STOP; cartShade(x, y0); if (v < 11) footing('into', Math.round(v), x, y0, flip); return () => sprite3('into', Math.round(v), x, y0, flip); }
       if (k < r.stop) {
@@ -260,12 +260,12 @@ const workshopMap = (() => {
       for (let i = Math.max(0, Math.floor((low-1)/10)-1); i <= Math.min(DISTRICTS.length-1, Math.floor((high-1)/10)+1); i++) sign(DISTRICTS[i]);
       const along = ride ? ride.lit ?? 0 : 0;
       if (low <= 2) { const a = trackArt(0, true); g.drawImage(a.can, a.x0, screenY(0)-a.M, a.w, a.h); }
-      for (let n = Math.max(1, low-1); n <= Math.min(LAST, high); n++) track(n, ride?.from === n ? along : n <= through && !(ride && n > ride.from) ? 1 : 0);
+      for (let n = Math.max(1, low-1); n <= Math.min(LAST-1, high); n++) track(n, ride?.from === n ? along : n <= through && !(ride && n > ride.from) ? 1 : 0);
       for (let w = worldOf(low); w <= Math.min(LAST/WORLD-1, worldOf(Math.min(LAST, high))); w++) { const n = w*WORLD, y = screenY(height(n)+portal(n).mid); if (y > -420 && y < H+420) L.box(g, w+1, y, portal(n).foot, through >= n); }
       if (high >= LAST-2) { const y = screenY(height(LAST)+GAP*.95); g.save(); g.translate(512, y); if (!calm()) env.F.rays(0, 0, 210, .5); S.toy(g, 'trophycup', 0, 0, 250); g.restore(); }   // the end of the line
       for (let n = Math.min(LAST, high+1); n >= Math.max(1, low-1); n--) {
         const lit = ride && n === ride.to && !ride.landed; const state = n <= through && !lit ? 'done' : n === current && !lit ? 'now' : 'locked'; let k = 1;
-        if (ride?.from === n) { const v = Math.min(1, (t-ride.t0)/420); k = 1 + .16*Math.sin(Math.PI*v); }
+        if (ride?.from === n) { const v = clamp((t-ride.t0)/420); k = 1 + .16*Math.sin(Math.PI*v); }
         if (burst?.n === n) { const v = Math.min(1, (t-burst.t0)/620); k = 1 + .3*Math.sin(Math.PI*v)*(1-v); }
         medal(n, k, state);
       }
@@ -305,7 +305,7 @@ const workshopMap = (() => {
     const release = id => { if (!finger || finger.id !== id) return; if (finger.moved) movedAt = now(); if (now()-finger.t > 90) speed = 0; finger = null; };
     const nudge = d => { glide = null; speed = 0; cam = limit(cam+d); };
     return {draw, travel, warm, look, down, drag, release, nudge, away, height, across, screenY, hud, justScrolled:() => now()-movedAt < 80,
-      goTo:(n, dur = 700) => { const h = height(n); Math.abs(h-cam) > 14*GAP ? look(h, dur, h+Math.sign(cam-h)*9*GAP) : look(h, dur); }, home, react, say, cart:(x, y, gone, k = 1) => { g.save(); g.translate(x, y); g.scale(k, k); emptyCart(0, 0, gone, false); g.restore(); }, bot:(name, u, x, y, flip, k = 1) => { const n = FR[name].length, i = Math.max(0, Math.min(n-1, Math.round(u*(n-1)))); g.save(); g.translate(x, y); g.scale(k, k); footing(name, i, 0, 0, flip); sprite3(name, i, 0, 0, flip); g.restore(); }, get acting() { return act?.name ?? null; }, get word() { return word?.text ?? null; }, get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, stop:() => { ride = burst = glide = finger = act = word = null; speed = 0; }, base};
+      goTo:(n, dur = 700) => { const h = height(n); Math.abs(h-cam) > 14*GAP ? look(h, dur, h+Math.sign(cam-h)*9*GAP) : look(h, dur); }, home, react, say, cart:(x, y, gone, k = 1) => { g.save(); g.translate(x, y); g.scale(k, k); emptyCart(0, 0, gone, false); g.restore(); }, bot:(name, u, x, y, flip, k = 1) => { const n = FR[name].length, i = Math.max(0, Math.min(n-1, Math.round(u*(n-1)))); g.save(); g.translate(x, y); g.scale(k, k); footing(name, i, 0, 0, flip); sprite3(name, i, 0, 0, flip); g.restore(); }, get acting() { return act?.name ?? null; }, get word() { return word?.text ?? null; }, get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, get moving() { return Boolean(ride) && now() >= ride.t0; }, stop:() => { ride = burst = glide = finger = act = word = null; speed = 0; }, base};
   }
   return {create, height, across, rail, at, slope, walk, scenery, portal, district, levelAt, seam, DISTRICTS, GAP, CROSSING, WORLD, LAST, STOP};
 })();

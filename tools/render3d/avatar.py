@@ -7,9 +7,12 @@ import shelf_d, shelf_h                                               # shelf_i 
 from shelf_i import flower, partyhat, circ
 from shelf_f import crown
 W, H, PX, EL, MID = 2.36, 2.84, 472, 8, (0, 0, 1.31)              # the frame in clay units, its width in pixels, how far the camera looks down, what it looks at
-TAU = 2*pi; WHITE = '#eceae6'
+TAU = 2*pi; WHITE = '#eceae6'; kit.THUMB = .4
+def skin():
+    """Smooth clay that light shines into a little, so the shadows on her face stay warm."""
+    m = kit.clay('#f4efe9'); b = m.node_tree.nodes['Principled BSDF']; b.inputs['Subsurface Weight'].default_value = .55; b.inputs['Subsurface Radius'].default_value = (1,.34,.2); b.inputs['Subsurface Scale'].default_value = .16; b.inputs['Roughness'].default_value = .58; b.inputs['Coat Weight'].default_value = .04; return m
 # ----- the sitter -----
-def head(k): mg(k, lambda: [s(0,0,1.50,(.62,.56,.58),k,sub=5), s(0,-.05,1.36,(.55,.50,.44),k,sub=5), *[s(q*.61,.05,1.44,(.10,.08,.145),k) for q in (-1,1)], cy(0,.04,.92,.17,.50,k)], .025, 6); s(0,-.565,1.38,(.055,.045,.045),k)
+def head(k): mg(k, lambda: [s(0,0,1.50,(.62,.56,.58),k,sub=5), s(0,-.05,1.36,(.55,.50,.44),k,sub=5), *[s(q*.61,.05,1.44,(.10,.08,.145),k) for q in (-1,1)], cy(0,.04,.92,.17,.50,k)], .025, 6); s(0,-.565,1.38,(.058,.045,.046),k if isinstance(k,str) else '#f6d9ca')
 def cap(k, r=0): s(0,.13,1.62,(.655+r,.585+r,.575+r),k,sub=5)
 def torso(k, r=0, sleeve=None, low=-.25):
     lt(k, [(0,low),(.50+r,low),(.53+r,.10),(.52+r,.40),(.43+r,.60),(.24+r,.74),(0,.78)], warp=lambda a,q,z: q*(1-.24*abs(sin(a))), sub=2)
@@ -190,7 +193,7 @@ def hide(make):
     before = set(kit.C.scene.objects); make(); kit.C.view_layer.update()
     for o in set(kit.C.scene.objects)-before: o.is_holdout = True
 def jobs():
-    yield 'skin', 'skin', '', lambda: head(WHITE)
+    yield 'skin', 'skin', '', lambda: head(skin())
     for n, (b, f) in HAIR.items():
         yield f'hair-{n}-back', 'hair', '', lambda b=b: b(WHITE)
         yield f'hair-{n}', 'hair', '', lambda f=f: (hide(lambda: head('W')), hide(lambda: torso('W')) if n in ('long','wavy','fringe','lob') and 0 else None, f(WHITE))
@@ -212,7 +215,7 @@ if __name__ == '__main__':
             if i%n != k or (only and id not in only) or (os.path.exists(path) and id not in force and force != ['all']): continue
             t0 = time.time()
             try:
-                reset(20); fresh(); lights(1.05, 1); make(); clay.g = None
+                reset(20); fresh(); lights(.95, 1); kit.area((0,-7,.6), (0,0,1.35), 4.5, 130, (1,.93,.87)); make(); clay.g = None
                 if not [o for o in kit.C.scene.objects if o.type in ('MESH','CURVE') and not o.is_holdout]: continue
                 camera(MID, EL, W, PX, aspect=H/W, dist=30); render(path); print(id, f'{time.time()-t0:.1f}s', flush=True)
             except Exception as e: print('FAILED', id, type(e).__name__, e, flush=True)
@@ -250,6 +253,6 @@ if __name__ == '__main__':
                 place.append((id, im, b, x, y)); x += im.width+4; row = max(row, im.height)
             if not place: continue
             sh = Image.new('RGBA', (max(p[3]+p[1].width for p in place), y+row))
-            for id, im, b, px, py in place: sh.paste(im, (px, py)); meta['parts'][id] = [px, py, im.width, im.height, b[0], b[1]]
+            for id, im, b, px, py in place: sh.paste(im, (px, py)); meta['parts'][id] = [px, py, im.width, im.height, b[0], b[1]]+([im.crop((0, 0, im.width//2, im.height)).getchannel('A').point(lambda v: 255 if v > 4 else 0).getbbox()[2]] if kind == 'ears' else [])   # earrings: how wide one is
             f = f'{dest}/{kind}.webp'; sh.save(f, quality=84, method=6, alpha_quality=88); total += os.path.getsize(f)
         json.dump(meta, open(f'{dest}/avatar.json','w'), separators=(',',':'), ensure_ascii=False); print(len(meta['parts']), 'parts', total//1024, 'kB')

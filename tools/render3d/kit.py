@@ -76,14 +76,15 @@ def plain(color, rough=.4, coat=0):
     m, nt, b = _mat('plain'+color); b.inputs['Base Color'].default_value = lin(color); b.inputs['Roughness'].default_value = rough; b.inputs['Coat Weight'].default_value = coat; return m
 def glazed(color, rough=.22):   # cream finger and eye enamel with faint brown specks
     m, nt, b = _mat('glazed'+color); c = lin(color); r = _ramp(nt, _noise(nt, 9, 6, .7).outputs['Fac'], .62, .78, c, lin('#a5774a')); nt.links.new(r.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = rough; b.inputs['Coat Weight'].default_value = .5; b.inputs['Coat Roughness'].default_value = .1; return m
+THUMB = 1                                                              # how rough the thumbed surface is; portraits turn it down
 def clay(color, scale=1):
     """Modelling clay: matt, a touch of light inside it, thumbed surface with faint finger ridges."""
     m, nt, b = _mat('clay'+color); c = lin(color); r = _ramp(nt, _noise(nt, 2.2*scale, 3).outputs['Fac'], .25, .8, tuple(v*.82 for v in c[:3])+(1,), tuple(min(1,v*1.1) for v in c[:3])+(1,)); nt.links.new(r.outputs[0], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = .52; b.inputs['Subsurface Weight'].default_value = .18; b.inputs['Subsurface Radius'].default_value = (.12,.07,.05); b.inputs['Subsurface Scale'].default_value = .5; b.inputs['Coat Weight'].default_value = .12; b.inputs['Coat Roughness'].default_value = .4
     w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'RINGS'; w.inputs['Scale'].default_value = 7*scale; w.inputs['Distortion'].default_value = 9; w.inputs['Detail'].default_value = 1; w.inputs['Detail Scale'].default_value = .6; tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Object'], w.inputs['Vector'])
     patch = _ramp(nt, _noise(nt, 1.7*scale, 1).outputs['Fac'], .5, .64); ridge = _mix(nt, 1, w.outputs['Color'], patch.outputs[0], 'MULTIPLY')
-    b1 = nt.nodes.new('ShaderNodeBump'); b1.inputs['Strength'].default_value = .16; b1.inputs['Distance'].default_value = .02; nt.links.new(ridge, b1.inputs['Height'])
-    b2 = nt.nodes.new('ShaderNodeBump'); b2.inputs['Strength'].default_value = .42; b2.inputs['Distance'].default_value = .07; nt.links.new(_noise(nt, 3.6*scale, 3, .5).outputs['Fac'], b2.inputs['Height']); nt.links.new(b1.outputs[0], b2.inputs['Normal']); nt.links.new(b2.outputs[0], b.inputs['Normal']); return m
+    b1 = nt.nodes.new('ShaderNodeBump'); b1.inputs['Strength'].default_value = .16*THUMB**2; b1.inputs['Distance'].default_value = .02; nt.links.new(ridge, b1.inputs['Height'])
+    b2 = nt.nodes.new('ShaderNodeBump'); b2.inputs['Strength'].default_value = .42*THUMB; b2.inputs['Distance'].default_value = .07; nt.links.new(_noise(nt, 3.6*scale, 3, .5).outputs['Fac'], b2.inputs['Height']); nt.links.new(b1.outputs[0], b2.inputs['Normal']); nt.links.new(b2.outputs[0], b.inputs['Normal']); return m
 def wood(color='#8a5228', dark='#4a2812', scale=1, axis=0):
     m, nt, b = _mat('wood'+color+str(axis)); tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = tuple(.35*scale if i == axis else 4.5*scale for i in range(3)); nt.links.new(tc.outputs['Object'], mp.inputs[0])
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 2.2; n.inputs['Detail'].default_value = 8; n.inputs['Distortion'].default_value = .8; nt.links.new(mp.outputs[0], n.inputs[0]); r = _ramp(nt, n.outputs['Fac'], .32, .7, lin(dark), lin(color)); nt.links.new(r.outputs[0], b.inputs['Base Color'])
