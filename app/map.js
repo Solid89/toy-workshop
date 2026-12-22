@@ -1,17 +1,15 @@
-/* The world map: one railway climbing through all 100 levels. Scrolls by finger, wheel or keys; the robot rides it after a win. */
+/* The world map: one railway climbing through twenty worlds of fifty levels. Scrolls by finger, wheel or keys; the robot rides it after a win. */
 const workshopMap = (() => {
-  const GAP = 208, CROSSING = 170, LAST = 100, EAR = 74, LEAD = 100, BOW = 140, TAU = Math.PI*2;
-  // Heights grow upward: level 1 is 0. The two worlds are parted by a wider crossing with a bridge.
-  const height = n => (n-1)*GAP + (n > 50 ? CROSSING : 0);
+  const LOOK = typeof workshopWorlds === 'undefined' ? require('./worlds.js') : workshopWorlds, {district} = LOOK;
+  const GAP = 208, CROSSING = 820, WORLD = 50, LAST = 1000, EAR = 74, LEAD = 100, BOW = 140, TAU = Math.PI*2, SPAN = WORLD*GAP+CROSSING;
+  // Heights grow upward: level 1 is 0. Between two worlds there is room for the picture box with its tunnel.
+  const worldOf = n => Math.ceil(n/WORLD), height = n => (n-1)*GAP + (worldOf(n)-1)*CROSSING;
   const OFFSET = [-46, 58, -82, 40, -28, 84, -64, 22];          // the track's sway repeats every eight levels
   const across = n => 512 + OFFSET[((n-1)%8+8)%8];
   const bulge = n => n % 2 ? 1 : -1;                             // which side the track to the next level swings out on
-  const DISTRICTS = [
-    ['Button Bench','#254a35'], ['Spool Street','#4d3b1f'], ['Block Yard','#4c2826'], ['Cog Corner','#3b2c4a'], ["Toymaker's Row",'#1f423e'],
-    ['Blueprint Loft','#17223a'], ['Clock Gallery','#2f2a27'], ['Key Cabinet','#0f363d'], ['Boiler Walk','#431f25'], ['Starlight Attic','#141a3c']].map(([name, color], i) => ({name, color, first:i*10+1, last:i*10+10, world:i < 5 ? 1 : 2}));
-  const district = n => DISTRICTS[Math.max(0, Math.min(9, Math.floor((n-1)/10)))];
-  const seam = d => (height(d*10) + height(d*10+1))/2;           // height of the edge above district number d (1-9)
-  const levelAt = h => { let n = Math.round(h/GAP)+1; if (n > 50) n = Math.max(h < seam(5) ? 50 : 51, Math.round((h-CROSSING)/GAP)+1); return Math.max(1, Math.min(LAST, n)); };
+  const DISTRICTS = Array.from({length:LAST/10}, (_, i) => district(i*10+1));
+  const seam = d => (height(d*10) + height(d*10+1))/2;           // height of the edge above neighbourhood number d (1-99)
+  const levelAt = h => { const w = Math.max(0, Math.min(LAST/WORLD-1, Math.floor((h+(GAP+CROSSING)/2)/SPAN))); return w*WORLD + 1 + Math.max(0, Math.min(WORLD-1, Math.round((h-w*SPAN)/GAP))); };
   // Track from level n to n+1 in stage units, y running up: straight out from the medal, round a bow, and straight in to the next.
   // The straights are where the cart stops, STOP from the middle of a medal.
   const STOP = EAR+LEAD, T = .2;
@@ -49,10 +47,14 @@ const workshopMap = (() => {
   const WALL = {blueprint:-1, pocket:1, cabinet:1};              // pieces cropped by one screen edge in the source art
   function scenery(n) {                                          // the piece on the open side of the track between n and n+1
     if (n % 10 === 0 || n < 1 || n >= LAST) return null;         // name plates stand at the seams
-    const list = SCENERY[Math.floor((n-1)/10)], side = -bulge(n); let item = list[(n-1)%10%list.length];
+    const look = LOOK.world(n), side = -bulge(n), k = (n-1)%WORLD, spot = {side, h:height(n)+GAP*(.5 + .16*(roll(n)-.5)), seed:n};
+    if (look.toys) return {...spot, world:look.n, item:look.toys[(k-Math.floor(k/10))%look.toys.length]};
+    const list = SCENERY[Math.floor((n-1)/10)]; let item = list[(n-1)%10%list.length];
     if (WALL[item] && WALL[item] !== side) item = list.find((v, i) => i >= n%6 && !WALL[v]) ?? list.find(v => !WALL[v]);
-    return {item, side, h:height(n)+GAP*(.5 + .16*(roll(n)-.5)), seed:n};
+    return {...spot, world:look.n, item};
   }
+  // Where the rails pass into the tunnel under the picture box after level n, and where they come out behind it.
+  const doors = {}, portal = n => doors[n%8] ??= (() => { const c = rail(n), mid = c.to[1]/2, find = y => { let a = T, b = 1-T; for (let i = 0; i < 30; i++) { const m = (a+b)/2; if (at(c, m)[1] < y) a = m; else b = m; } return at(c, a)[0]; }; return {foot:find(mid-320), top:find(mid+320), mid}; })();
 
   function create(env) {
     const {g, D, now, calm} = env, img = D.images;
@@ -65,44 +67,41 @@ const workshopMap = (() => {
     function look(h, dur = 0, from) { speed = 0; if (from !== undefined) cam = limit(from); h = limit(h); if (!dur || calm()) { cam = h; glide = null; } else glide = {from:cam, to:h, t0:now(), dur}; }
 
     // ----- cloth -----
-    const wave = (d, x) => 15*Math.sin(x/1024*TAU*1.15 + d*1.7) + 7*Math.sin(x/1024*TAU*2.3 + d);
-    function cloth(y, h, dist, clip) {                           // y,h in stage units; the weave stays fixed to the ground
-      g.save(); if (clip) { clip(); g.clip(); } g.fillStyle = dist.color; g.fillRect(0, y, 1024, h);
-      const pat = view.pat[dist.world], off = ((base()+cam) % 384 + 384) % 384; g.translate(0, off); g.fillStyle = pat; g.fillRect(0, y-off, 1024, h); g.restore();
+    const L = workshopLand, S = workshopSheets;
+    function cloth(y, h, dist) {                                 // y,h in stage units; weave and pattern stay fixed to the ground
+      const look = LOOK.WORLDS[dist.world-1], off = ((base()+cam) % 384 + 384) % 384; g.fillStyle = dist.color; g.fillRect(0, y, 1024, h);
+      g.save(); g.translate(0, off); if (look.motif) { g.fillStyle = L.tile(g, look.motif); g.fillRect(0, y-off, 1024, h); } g.fillStyle = view.pat[dist.world%2]; g.fillRect(0, y-off, 1024, h); g.restore();
     }
-    function edge(d) {
-      const y = screenY(seam(d)), up = DISTRICTS[d]; if (y < -60 || y > env.H()+60) return;
-      const line = dy => { g.beginPath(); for (let x = -20; x <= 1044; x += 28) g.lineTo(x, y + dy + wave(d, x)); };
-      g.save(); g.lineJoin = 'round';
-      for (const [w, a, o] of [[46,.10,16],[30,.14,12],[16,.22,8]]) { line(o); g.lineWidth = w; g.strokeStyle = `rgba(0,0,0,${a})`; g.stroke(); }
-      cloth(y-60, 120, up, () => { line(0); g.lineTo(1044, y-60); g.lineTo(-20, y-60); g.closePath(); });
-      line(0); g.lineWidth = 13; g.strokeStyle = D.mix(up.color, '#000000', .45); g.stroke();
-      line(-2); g.lineWidth = 7; g.strokeStyle = D.mix(up.color, '#ffffff', .16); g.stroke();
-      g.lineCap = 'round'; g.setLineDash([17, 13]);
-      line(-21); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke(); line(-23); g.lineWidth = 5.5; g.strokeStyle = '#d9b478'; g.stroke(); line(-24.2); g.lineWidth = 2; g.strokeStyle = '#fbe6b8'; g.stroke();
-      g.restore();
+    // Each neighbourhood lies over the one below, cut along its lower edge.
+    function ground(H) {
+      const lo = Math.max(0, Math.floor((levelAt(cam-(H-base())-GAP)-1)/10)), hi = Math.min(DISTRICTS.length-1, Math.floor((levelAt(cam+base()+GAP)-1)/10));
+      for (let d = lo; d <= hi; d++) {
+        const foot = d > lo ? screenY(seam(d)) : H+60, top = d < hi ? screenY(seam(d+1))-70 : 0, y = Math.max(0, top), dist = DISTRICTS[d]; if (d === lo) { cloth(y, H-y, dist); continue; }
+        const f = L.outline(d, dist); g.save(); g.beginPath(); g.moveTo(-4, y); for (let x = -4; x <= 1034; x += 6) g.lineTo(x, foot-f(x)); g.lineTo(1034, y); g.closePath(); g.clip(); cloth(y, Math.min(H, foot+70)-y, dist); g.restore();
+        if (foot > -110 && foot < H+110) { const e = L.edge(g, d, dist, DISTRICTS[d-1]); g.drawImage(e.c, 0, foot-e.top, 1024, e.h); }
+      }
     }
 
     // ----- track -----
     const Z = 1.25;
     const START = {from:[across(1)-EAR-190,0], c:[[across(1)-EAR-150,0],[across(1)-EAR-110,0],[across(1)-EAR-70,0],[across(1)-EAR-35,0]], to:[across(1)-EAR,0]};   // where the line begins
-    function trackArt(n, lit) {
-      const key = n === 0 ? 'start' : n === 50 ? 'x' : (n-1)%8;
-      return D.memo('rail'+key+lit, () => {
+    function trackArt(n, lit, w = worldOf(Math.max(1, n))) {
+      const key = n === 0 ? 'start' : (n-1)%8 + (n%WORLD ? '' : 'x'), look = LOOK.WORLDS[w-1];
+      return L.keep('rail'+key+lit+look.wood[1]+look.metal[1], () => {
         const c = n ? rail(n) : START, top = c.to[1], M = 50, xs = Array.from({length:61}, (_, i) => at(c, i/60)[0]), x0 = Math.min(...xs)-M, w = Math.max(...xs)-x0+M, h = top+2*M, can = D.canvas(w*Z, h*Z), q = can.getContext('2d');
         q.scale(Z, Z); q.translate(-x0, top+M); q.scale(1, 1);
         const pt = (t, off = 0) => { const [x, y] = at(c, t), [dx, dy] = slope(c, t); return [x - dy*off, -(y + dx*off)]; };
         const run = off => { q.beginPath(); for (let i = 0; i <= 60; i++) q.lineTo(...pt(i/60, off)); };
         q.lineCap = 'butt'; q.lineJoin = 'round';
         q.save(); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 14*Z; q.shadowOffsetY = 9*Z;
-        const wood = lit ? ['#5d3318','#9a5f34','#c08650'] : ['#2c221b','#51443a','#6a5b4d'];
+        const faded = list => list.map(c => D.mix(c, '#2c2722', .62)), wood = lit ? look.wood : faded(look.wood);
         for (const t of walk(c, 33).ts) { const [x, y] = pt(t), [dx, dy] = slope(c, t); q.save(); q.translate(x, y); q.rotate(Math.atan2(-dy, dx));
           q.fillStyle = wood[0]; D.round(q, -9, -32, 18, 66, 3); q.fill(); q.restore(); }
         q.restore();
         for (const t of walk(c, 33).ts) { const [x, y] = pt(t), [dx, dy] = slope(c, t), v = roll(t*97+n); q.save(); q.translate(x, y); q.rotate(Math.atan2(-dy, dx));
           q.fillStyle = D.mix(wood[1], '#000000', v*.22); D.round(q, -8, -31, 15, 61, 2.5); q.fill(); q.strokeStyle = wood[2]; q.globalAlpha = .75; q.lineWidth = 1.6; q.beginPath(); q.moveTo(-6.5, -28); q.lineTo(-6.5, 27); q.stroke();
           q.globalAlpha = .25; q.strokeStyle = '#000'; q.lineWidth = 1; q.beginPath(); q.moveTo(1+v*3, -26); q.lineTo(v*4, 25); q.stroke(); q.restore(); }
-        const metal = lit ? ['#3b2107','#b77a2b','#ffdf97'] : ['#1a1815','#6b6357','#a79d8b'];
+        const metal = lit ? look.metal : [D.mix(look.metal[0], '#14110e', .6), D.mix(look.metal[1], '#4a453d', .72), D.mix(look.metal[2], '#7d7466', .7)];
         for (const off of [-17, 17]) {
           q.save(); q.translate(1.5, 5); run(off); q.lineWidth = 11; q.strokeStyle = 'rgba(0,0,0,.4)'; q.stroke(); q.restore();
           run(off); q.lineWidth = 11; q.strokeStyle = metal[0]; q.stroke(); run(off); q.lineWidth = 8; q.strokeStyle = metal[1]; q.stroke();
@@ -110,10 +109,11 @@ const workshopMap = (() => {
         }
         if (!n) { const x = c.from[0]; q.save(); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 12*Z; q.shadowOffsetY = 7*Z; q.fillStyle = '#7d1f19'; D.round(q, x-14, -40, 24, 80, 6); q.fill(); q.restore(); q.fillStyle = '#c23a30'; D.round(q, x-12, -40, 18, 74, 5); q.fill(); for (const y of [-17, 17]) { q.fillStyle = '#c98a34'; q.beginPath(); q.arc(x+4, y, 11, 0, 7); q.fill(); q.fillStyle = '#ffdf97'; q.beginPath(); q.arc(x+2, y-3, 6, 0, 7); q.fill(); } }
         return {can, x0, w, h, M, top};
-      });
+      }, 34);
     }
     function track(n, part = 1) {                                // part: how much of it already shines
-      const y = screenY(height(n)), put = lit => { const a = trackArt(n, lit); g.drawImage(a.can, a.x0, y-a.top-a.M, a.w, a.h); return a; };
+      const y = screenY(height(n)), put = lit => { // the line changes to the next world's rails inside the tunnel
+        const a = trackArt(n, lit); if (n%WORLD) return g.drawImage(a.can, a.x0, y-a.top-a.M, a.w, a.h); const b = trackArt(n, lit, worldOf(n)+1), half = a.h/2, cut = a.can.height/2; g.drawImage(b.can, 0, 0, a.can.width, cut, a.x0, y-a.top-a.M, a.w, half); g.drawImage(a.can, 0, cut, a.can.width, cut, a.x0, y-a.top-a.M+half, a.w, half); };
       if (part >= 1) return put(true); const a = put(false); if (part <= 0) return;
       const c = rail(n), [cx, cy] = at(c, part), left = c.s > 0 ? 0 : cx, wide = c.s > 0 ? cx : 1024-cx; g.save(); g.beginPath();
       if (part < T) g.rect(left, y-40, wide, 90); else if (part <= 1-T) g.rect(0, y-cy, 1024, cy+60); else { g.rect(0, y-cy+45, 1024, cy+15); g.rect(c.s > 0 ? cx : 0, y-cy-45, c.s > 0 ? 1024-cx : cx, 95); }
@@ -129,8 +129,16 @@ const workshopMap = (() => {
       workshopGears.draw(g, i, x, y, a, k); }
     const BRICKS = [[['red',[[0,0],[1,0],[0,1]],-86,-80],['yellow',[[0,0],[1,0]],-20,16]], [['blue',[[0,0],[1,0],[2,0]],-100,-60],['green',[[0,0],[0,1]],10,-10],['orange',[[0,0]],-72,20]],
       [['purple',[[0,0],[0,1],[1,1]],-80,-90],['cyan',[[0,0],[1,0]],-40,50]], [['green',[[0,0],[1,0]],-90,-70],['red',[[0,0]],30,-60],['blue',[[0,0],[1,0],[1,1]],-50,6]]];
+    // A clay toy standing on the cloth, lit like everything else: its shadow falls to the lower right.
+    const names = {}, listOf = w => names[w] ??= [...new Set(LOOK.WORLDS[w-1].toys)].filter(t => S.where(t));
+    function clay(p, y) {
+      const r = S.prop(p.world, listOf(p.world).indexOf(p.item)); if (!r) return; const size = 236, x = 512 + p.side*(356 + 22*roll(p.seed+5));
+      g.save(); g.translate(x, y); D.baked(g, 'clayshade', [-150,-60,310,140], q => { q.scale(1, .36); const v = q.createRadialGradient(8, 26, 14, 8, 26, 122); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(.6, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-150, -140, 310, 330); }, 0, size*.40);
+      if (p.side < 0) g.scale(-1, 1); g.drawImage(r.im, r.x, r.y, r.s, r.s, -size/2, -size/2, size, size); g.restore();
+    }
     function prop(p, spin) {
       const [kind, arg] = p.item.split(':'), y = screenY(p.h); if (y < -240 || y > env.H()+240) return;
+      if (LOOK.WORLDS[p.world-1].toys && !/^(gears|keys|clock)$/.test(kind)) return clay(p, y);
       const wall = WALL[kind], x = 512 + p.side*(362 + 24*roll(p.seed+5)), tilt = (roll(p.seed+9)-.5)*.3;
       g.save(); g.translate(x, y);
       if (wall) { const i = img['map_'+kind]; g.translate((wall < 0 ? i.width/2 : 1024-i.width/2) - x, 0); if (kind === 'pocket') g.drawImage(i, -i.width/2, -i.height/2); else sprite(kind); }
@@ -159,10 +167,9 @@ const workshopMap = (() => {
         q.setLineDash([r*.13, r*.1]); q.lineCap = 'round'; q.lineWidth = Math.max(2, r*.05); q.strokeStyle = '#6d4710'; star(r*.7); q.stroke(); }); g.restore(); } }
       g.restore();
     }
-    function sign(d) {                                           // name plate at the start of each district
-      const h = d.first === 1 ? -GAP*.76 : seam((d.first-1)/10) + 74, side = d.first === 1 ? -1 : -bulge(d.first-1), y = screenY(h); if (y < -90 || y > env.H()+90) return;
-      const x = 512 + side*(d.first === 1 ? 0 : 372); g.save(); g.translate(x, y); g.scale(1.12, 1.12); sprite('plaque');
-      D.text(g, d.first % 50 === 1 ? 'WORLD ' + d.world : `LEVELS ${d.first}–${d.last}`, 0, -18, 17, '#ffc93d', 800, 'center', 1.5); D.text(g, d.name, 0, 10, 25); g.restore();
+    function sign(d) {                                           // name plate at the start of each neighbourhood
+      const first = d.first%WORLD === 1, h = d.first === 1 ? -GAP*.76 : seam((d.first-1)/10) + (first ? L.BOX.h/2+78 : 80), side = d.first === 1 ? 0 : -bulge(d.first-1), y = screenY(h); if (y < -90 || y > env.H()+90) return;
+      g.save(); g.translate(512 + side*372, y); g.scale(1.12, 1.12); sprite('plaque'); D.text(g, first ? 'WORLD ' + d.world : `LEVELS ${d.first}–${d.last}`, 0, -18, 17, '#ffc93d', 800, 'center', 1.5); env.F.fitText(d.name, 0, 10, 25, 172); g.restore();
     }
 
     // ----- medals, robot, cart -----
@@ -171,10 +178,12 @@ const workshopMap = (() => {
       g.save(); g.translate(x, y); g.scale(k, k);
       D.baked(g, 'under', [-120,-100,240,230], q => { const v = q.createRadialGradient(0, 12, 50, 0, 12, 100); v.addColorStop(0, 'rgba(0,0,0,.75)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-120, -100, 240, 230); });
       if (current) { g.save(); g.globalAlpha = calm() ? .85 : .72 + .28*Math.sin(now()/330); D.baked(g, 'halo', [-170,-170,340,340], q => { const v = q.createRadialGradient(0, 0, 60, 0, 0, 168); v.addColorStop(0, 'rgba(255,170,50,.95)'); v.addColorStop(.35, 'rgba(255,140,30,.4)'); v.addColorStop(1, 'rgba(255,120,20,0)'); q.fillStyle = v; q.fillRect(-170, -170, 340, 340); }); g.restore(); }
-      g.drawImage(img[done ? 'node_done' : current ? 'node_now' : 'node_locked'], -110, -110);
-      if (n > LAST) D.text(g, 'SOON', 0, -10, 32); else D.text(g, String(n), 0, current ? -2 : -17, (current ? 76 : 58)*(n > 99 ? .8 : 1), done || current ? '#fdf0d4' : '#cfc5b0');
-      if (done && n <= LAST) { const won = stars[n] ?? 0; D.baked(g, 'won'+won, [-76,46,152,72], q => workshopStars.row(q, 0, 79, 21, won, 2.05, -.42)); }
-      if (!done && n <= LAST && n%workshopCampaign.PLAY_EVERY === 0) { g.save(); g.translate(84, -66); g.rotate(.12); g.globalAlpha = current ? 1 : .85; workshopArcade.card(g, img, 62); g.restore(); }   // a toy hunt play waits here
+      g.drawImage(done ? L.medal(img, worldOf(n)) : img[current ? 'node_now' : 'node_locked'], -110, -110);
+      D.text(g, String(n), 0, current ? -2 : -17, (current ? 76 : 58)*(n > 999 ? .66 : n > 99 ? .8 : 1), done || current ? '#fdf0d4' : '#cfc5b0');
+      if (done) { const won = stars[n] ?? 0; D.baked(g, 'won'+won, [-76,46,152,72], q => workshopStars.row(q, 0, 79, 21, won, 2.05, -.42)); }
+      // what waits here: a toy for all three stars, a wheel spin at the end of a neighbourhood, a trophy at the end of a world
+      const toy = workshopCampaign.toyLevel(n) && !env.marks()['toy-'+n], spin = !done && n%10 === 0; if (toy || spin) { const bob = calm() ? 0 : Math.sin(now()/520+n)*4; g.save(); g.translate(86, -70+bob); g.rotate(.1); g.globalAlpha = done || current ? 1 : .9;
+        if (n%WORLD === 0) S.toy(g, 'tr'+String(worldOf(n)).padStart(2, '0'), 4, -22, 128); else if (spin) env.F.fit('wheel', 0, 0, 78); else env.F.fit('gift', 0, 0, 70); g.restore(); }
       g.restore();
     }
     // The robot and his cart are rendered from one 3D model in every pose they need (tools/render3d). A frame knows where the
@@ -189,14 +198,26 @@ const workshopMap = (() => {
     const cartShade = (x, y, a = 0) => shade3(x, y+8, 92-30*Math.abs(Math.sin(a*Math.PI/180)), 44+30*Math.abs(Math.sin(a*Math.PI/180)));
     const emptyCart = (x, y, gone, flip) => { cartShade(x, y); sprite3('cart', ((Math.floor(gone/8)%6)+6)%6, x, y, flip); };
     const HOLD = 48/11;                                        // seconds in one idle loop
-    function waiting(n) { const s = bulge(n), x = across(n), y = screenY(height(n)); if (y < -260 || y > env.H()+260) return; emptyCart(x-s*STOP, y, 0, s < 0);
-      const v = calm() ? 0 : (now()-settled)/1000/HOLD*48 % 48; footing('idle', 0, x+s*SIDE, y+NEAR, s < 0); flow('idle', v, x+s*SIDE, y+NEAR, s < 0, true); }
+    const home = n => { const s = bulge(n); return [across(n)+s*SIDE, screenY(height(n))+NEAR, s < 0]; };
+    let act = null;
+    function waiting(n) {
+      const s = bulge(n), y = screenY(height(n)), [x, y1, flip] = home(n); if (y < -260 || y > env.H()+260) return; emptyCart(across(n)-s*STOP, y, 0, s < 0);
+      const v = calm() ? 0 : (now()-settled)/1000/HOLD*48 % 48; if (!act) { footing('idle', 0, x, y1, flip); return flow('idle', v, x, y1, flip, true); }
+      const list = FR[act.name], k = (now()-act.t0)/act.ms*(list.length-1), i = calm() ? 0 : Math.min(list.length-1, Math.round(k)); footing(act.name, i, x, y1, flip); if (now()-act.t0 < 130 && !calm()) sprite3('idle', Math.floor(act.from), x, y1, flip, 1-(now()-act.t0)/130); sprite3(act.name, i, x, y1, flip, calm() ? 1 : Math.min(1, (now()-act.t0)/90)); if (k >= list.length-1) { act = null; settled = now(); }
+    }
+    // Something to say, in a bubble over his head for a moment.
+    let word = null; const say = (text, hold = 2100) => { word = {text, t0:now(), hold}; };
+    function speak(n) { if (!word) return; const t = now()-word.t0; if (t > word.hold) { word = null; return; } const [x, y] = home(n); if (y < 260 || y > env.H()) return; const k = calm() ? 1 : t < 380 ? 1-Math.exp(-t/70)*Math.cos(t/60) : t > word.hold-160 ? (word.hold-t)/160 : 1; env.F.bubble(word.text, x, y-206, k, {size:33, wide:360, side:x < 512 ? 1 : -1}); }
+    const ACTS = {joy:1350, giggle:1300, dance:2300};
+    function react(name, text, hold) { if (ride) return; act = {name, t0:now(), ms:ACTS[name], from:calm() ? 0 : (now()-settled)/1000/HOLD*48 % 48}; if (text) say(text, hold); }
     // ----- one frame -----
     function step(t) {
-      const dt = Math.min(50, t-last); last = t; const was = cam;
-      if (ride) { const k = t-ride.t0; if (!ride.hopped && k >= ride.ready) { ride.hopped = true; env.sfx('hop'); } if (!ride.off && k >= ride.ready+INTO) { ride.off = true; env.sfx('exit'); }
+      const real = t-last, dt = Math.min(50, real); last = t; const was = cam;
+      if (ride?.paused) { ride.t0 += real; if (glide) glide.t0 += real; }   // he waits in the tunnel while the next world is unveiled
+      else if (ride?.gate && t-ride.t0 >= ride.ready+INTO+ride.dur/2) { const go = ride.gate; ride.gate = null; ride.paused = true; go(() => { if (ride) ride.paused = false; }); }
+      if (ride) { const k = t-ride.t0; if (!ride.hopped && k >= ride.ready) { ride.hopped = true; env.sfx('hop'); } if (!ride.off && k >= ride.ready+INTO) { ride.off = true; env.sfx('whistle'); }
         if (!ride.braked && k >= ride.stop-250) { ride.braked = true; env.sfx('brake'); } if (!ride.leapt && k >= ride.stop+OUT*.30) { ride.leapt = true; env.sfx('hop'); }
-        if (!ride.landed && k >= ride.stop+OUT*.50) { ride.landed = true; burst = {n:ride.to, t0:t}; env.sfx('unlock'); } if (!ride.down && k >= ride.stop+OUT*.90) { ride.down = true; env.sfx('land'); }
+        if (!ride.landed && k >= ride.stop+OUT*.50) { ride.landed = true; burst = {n:ride.to, t0:t}; env.sfx('ready'); } if (!ride.down && k >= ride.stop+OUT*.90) { ride.down = true; env.sfx('land'); }
         if (k >= ride.stop+OUT) { const r = ride; ride = null; settled = t; r.done?.(); } }
       if (glide) { const k = Math.min(1, (t-glide.t0)/glide.dur); cam = glide.from + (glide.to-glide.from)*ease(k); if (k >= 1) glide = null; }
       else if (!finger && Math.abs(speed) > .01) { cam += speed*dt; speed *= Math.exp(-dt/(calm() ? 60 : 420)); const c = limit(cam); if (c !== cam) { cam += (c-cam)*Math.min(1, dt/90); speed *= .7; } if (Math.abs(speed) <= .01) { speed = 0; cam = limit(cam); } }
@@ -207,10 +228,10 @@ const workshopMap = (() => {
     const INTO = 640, OUT = 1850;
     // Phones unpack a picture the first time it is drawn; doing that while the win dialog is up keeps the ride smooth.
     const warm = () => { for (const k of Object.keys(img)) if (k.startsWith('bot_')) img[k].decode?.().catch(() => {}); };
-    function travel(from, done) {
-      if (from >= LAST || calm()) { look(height(Math.min(LAST, from+1))); done?.(); return; }
-      const w = walk(rail(from), 40), way = w.len-2*LEAD, dur = 700+way*2.1, ready = 660; settled = now();
-      ride = {from, to:from+1, t0:now(), ready, dur, stop:ready+INTO+dur, done, walk:w, way, tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+ready+INTO*.6, dur:dur+200}; env.sfx('roll');
+    function travel(from, done, gate) {
+      act = word = null; if (from >= LAST || calm()) { look(height(Math.min(LAST, from+1))); if (gate) gate(() => done?.()); else done?.(); return; }
+      const w = walk(rail(from), 40), way = w.len-2*LEAD, dur = 700+way*(from%WORLD ? 2.1 : 2.6), ready = 660; settled = now();
+      ride = {from, to:from+1, t0:now(), ready, dur, stop:ready+INTO+dur, done, gate, walk:w, way, tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+ready+INTO*.6, dur:dur+200}; env.sfx('roll');
     }
     const soft = k => k < .5 ? 2*k*k : 1-2*(1-k)**2;
     // Draws whatever part of the journey the moment calls for, and returns how much of the track is lit.
@@ -221,11 +242,13 @@ const workshopMap = (() => {
       if (k < r.stop) {
         const gone = LEAD + r.way*soft((k-r.ready-INTO)/r.dur), p = r.walk.find(gone), c = rail(r.from), [x, y] = at(c, p), [dx, dy] = slope(c, p), a = Math.atan2(dy, dx)*180/Math.PI, X = x, Y = y0-y, tick = Math.floor(gone/66); r.lit = p;
         if (tick !== r.tick) { r.tick = tick; env.sfx('tick'); } cartShade(X, Y, a);
-        return () => { g.save(); g.translate(X, Y); g.rotate(Math.sin(gone/15)*.012); g.translate(0, -Math.abs(Math.sin(gone/33))*1.6); if (a < 2 || a > 178) sprite3('roll', ((Math.floor(gone/8)%6)+6)%6, 0, 0, a > 90); else flow('ride', a/6, 0, 0); g.restore(); };
+        return () => { g.save(); if (r.from%WORLD === 0) tunnel(r.from, Y); g.translate(X, Y); g.rotate(Math.sin(gone/15)*.012); g.translate(0, -Math.abs(Math.sin(gone/33))*1.6); if (a < 2 || a > 178) sprite3('roll', ((Math.floor(gone/8)%6)+6)%6, 0, 0, a > 90); else flow('ride', a/6, 0, 0); g.restore(); };
       }
       r.lit = 1; const v = (k-r.stop)/OUT*(FR.out.length-1), x = x1+s*STOP, i = Math.round(v), bare = FR.out[i][9]; if (bare) emptyCart(x, y1, 0, !flip); else cartShade(x, y1);
       return () => { if (i > 16) footing('out', i, x, y1, !flip); sprite3('out', i, x, y1, !flip); };
     }
+    // Below the picture box he is in front of it, and vanishes into the arch; above it he comes out from behind.
+    function tunnel(n, y) { const mid = screenY(height(n)+portal(n).mid), {h, arch} = L.BOX, foot = mid+h/2, x = portal(n).foot; g.beginPath(); if (y > mid) { g.rect(0, foot, 1024, 2000); g.rect(x-arch[0]/2, foot-arch[1]*.55, arch[0], arch[1]*.55); g.moveTo(x+arch[0]/2, foot-arch[1]*.55); g.arc(x, foot-arch[1]*.55, arch[0]/2, 0, Math.PI, true); } else g.rect(0, -2000, 1024, 2000+mid-h/2); g.clip(); }
     function draw() {
       stars = env.stars(); const t = now(), H = env.H(), current = env.current(), through = env.through(), s = hud(); if (!last) last = t;
       view ??= {pat:{1:g.createPattern(img.map_grain1, 'repeat'), 2:g.createPattern(img.map_grain2, 'repeat')}}; gears ??= workshopGears.create([15]); const g0 = gears.update(t, calm())[0];
@@ -233,15 +256,14 @@ const workshopMap = (() => {
       const spin = turned + g0.angle;
       g.save(); g.beginPath(); g.rect(0, 0, 1024, H); g.clip();
       const low = levelAt(cam-(H-base())-GAP), high = levelAt(cam+base()+GAP);
-      for (let d = 0; d < 10; d++) { const top = d < 9 ? screenY(seam(d+1)) : 0, bottom = d ? screenY(seam(d)) : H; if (bottom < 0 || top > H) continue; const y = Math.max(0, d < 9 ? top-2 : 0); cloth(y, Math.min(H, bottom)-y, DISTRICTS[d]); }
-      for (let d = 1; d < 10; d++) edge(d);
-      for (let n = low; n <= high; n++) { const p = scenery(n); if (p) prop(p, spin); }
-      DISTRICTS.forEach(sign);
+      ground(H); for (let n = low; n <= high; n++) { const p = scenery(n); if (p) prop(p, spin); }
+      for (let i = Math.max(0, Math.floor((low-1)/10)-1); i <= Math.min(DISTRICTS.length-1, Math.floor((high-1)/10)+1); i++) sign(DISTRICTS[i]);
       const along = ride ? ride.lit ?? 0 : 0;
       if (low <= 2) { const a = trackArt(0, true); g.drawImage(a.can, a.x0, screenY(0)-a.M, a.w, a.h); }
       for (let n = Math.max(1, low-1); n <= Math.min(LAST, high); n++) track(n, ride?.from === n ? along : n <= through && !(ride && n > ride.from) ? 1 : 0);
-      { const y = screenY(seam(5)); if (y > -120 && y < H+120) { const [bx] = at(rail(50), .5); g.save(); g.translate(bx, y+6); g.scale(1.08, 1.08); sprite('bridge'); g.restore(); } }
-      for (let n = Math.min(LAST+1, high+1); n >= low; n--) {
+      for (let w = worldOf(low); w <= Math.min(LAST/WORLD-1, worldOf(Math.min(LAST, high))); w++) { const n = w*WORLD, y = screenY(height(n)+portal(n).mid); if (y > -420 && y < H+420) L.box(g, w+1, y, portal(n).foot, through >= n); }
+      if (high >= LAST-2) { const y = screenY(height(LAST)+GAP*.95); g.save(); g.translate(512, y); if (!calm()) env.F.rays(0, 0, 210, .5); S.toy(g, 'trophycup', 0, 0, 250); g.restore(); }   // the end of the line
+      for (let n = Math.min(LAST, high+1); n >= Math.max(1, low-1); n--) {
         const lit = ride && n === ride.to && !ride.landed; const state = n <= through && !lit ? 'done' : n === current && !lit ? 'now' : 'locked'; let k = 1;
         if (ride?.from === n) { const v = Math.min(1, (t-ride.t0)/420); k = 1 + .16*Math.sin(Math.PI*v); }
         if (burst?.n === n) { const v = Math.min(1, (t-burst.t0)/620); k = 1 + .3*Math.sin(Math.PI*v)*(1-v); }
@@ -251,28 +273,25 @@ const workshopMap = (() => {
         g.globalAlpha = (1-v)**2; g.strokeStyle = '#ffc45a'; g.lineWidth = 14*(1-v)+2; g.beginPath(); g.arc(x, y, 84+150*(1-(1-v)**3), 0, 7); g.stroke();
         for (let i = 0; i < 16; i++) { const a = i*TAU/16+.2, r = 90 + (130+60*roll(i))*(1-(1-v)**2); g.fillStyle = i%2 ? '#ffe9a8' : '#ff9d2e'; g.beginPath(); g.arc(x+Math.cos(a)*r, y+Math.sin(a)*r+60*v*v, 8*(1-v), 0, 7); g.fill(); } g.restore(); } }
       if (ride) journey(t)(); else waiting(current);
-      // warm dust in the lamplight, nearer than the cloth so it slides past faster
-      if (!calm()) { g.fillStyle = '#ffd890'; for (let i = 0; i < 16; i++) { const y = ((roll(i)*H*1.3 + cam*(1.25+.3*roll(i+40)) - t*.012*(1+roll(i+7))) % (H*1.3) + H*1.3) % (H*1.3), x = roll(i+20)*1024 + 26*Math.sin(t/2600+i*2); g.globalAlpha = .1 + .22*roll(i+60); g.beginPath(); g.arc(x, y, 1.8+2.6*roll(i+80), 0, 7); g.fill(); } g.globalAlpha = 1; }
-      shade(H, s); g.restore(); controls(s, current);
+      if (!calm()) L.air(g, LOOK.world(levelAt(cam+GAP)).air, t, cam, H);
+      if (!ride) speak(current); shade(H, s); g.restore(); controls(s, current);
     }
-    function shade(H, s) {                                       // lamplight from the top left, dusk toward the edges
+    function shade(H, s) {                                       // the edges of the screen fall back so the way ahead stands out
       D.baked1(g, 'dusk'+Math.round(H), [0,0,1024,H], q => {
-        let v = q.createRadialGradient(120, 160, 60, 420, 520, 1150); v.addColorStop(0, 'rgba(255,196,110,.30)'); v.addColorStop(.35, 'rgba(255,180,90,.10)'); v.addColorStop(1, 'rgba(255,180,90,0)'); q.fillStyle = v; q.fillRect(0, 0, 1024, H);
-        v = q.createRadialGradient(512, H*.52, H*.28, 512, H*.52, H*.68); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,4,8,.55)'); q.fillStyle = v; q.fillRect(0, 0, 1024, H);
-        v = q.createLinearGradient(0, 0, 0, s.top+190); v.addColorStop(0, 'rgba(4,10,18,.85)'); v.addColorStop(.6, 'rgba(4,10,18,.55)'); v.addColorStop(1, 'rgba(4,10,18,0)'); q.fillStyle = v; q.fillRect(0, 0, 1024, s.top+190);
+        let v = q.createRadialGradient(512, H*.5, H*.30, 512, H*.5, H*.70); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,4,8,.46)'); q.fillStyle = v; q.fillRect(0, 0, 1024, H);
+        v = q.createLinearGradient(0, 0, 0, s.top+200); v.addColorStop(0, 'rgba(4,10,18,.82)'); v.addColorStop(.6, 'rgba(4,10,18,.5)'); v.addColorStop(1, 'rgba(4,10,18,0)'); q.fillStyle = v; q.fillRect(0, 0, 1024, s.top+200);
         v = q.createLinearGradient(0, 1200+s.play, 0, H); v.addColorStop(0, 'rgba(3,12,14,0)'); v.addColorStop(.4, 'rgba(3,12,14,.6)'); v.addColorStop(1, 'rgba(3,12,14,.9)'); q.fillStyle = v; q.fillRect(0, 1200+s.play, 1024, H); });
     }
     const away = () => { const d = height(env.current()) - cam; return Math.abs(d) > GAP*2.4 ? Math.sign(d) : 0; };
     function controls(s, current) {
-      D.baked(g, 'lamp', [0,0,260,380], q => { q.drawImage(img.map_lamp, 0, 0); q.globalCompositeOperation = 'destination-in'; const v = q.createLinearGradient(0, 200, 0, 350); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, 0, 260, 380); });
       g.save(); g.translate(0, s.top); shadowed('title', 290, 6, 432, 134, q => q.drawImage(img.map_title, 290, 6)); shadowed('coin', 744, 28, 166, 72, q => q.drawImage(img.map_coin, 744, 28)); g.drawImage(img.map_gear, 916, 18);
-      D.text(g, String(env.coins()), 848, 63, 30); D.text(g, district(levelAt(cam)).name, 508, 110, 27); g.restore();
+      D.text(g, String(env.coins()), 848, 63, 30); env.F.fitText(district(levelAt(cam)).name, 494, 110, 27, 196); g.fillStyle = '#ffc93d'; g.beginPath(); g.moveTo(616, 104); g.lineTo(634, 104); g.lineTo(625, 116); g.fill(); g.restore();   // the arrow: tap for every world
       // hearts, on a pill of their own under the coins
       g.save(); g.translate(0, s.top); D.baked(g, 'heartpill', [730,96,196,92], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 16; q.shadowOffsetY = 8; q.fillStyle = '#9a6a26'; D.round(q, 752, 106, 150, 62, 31); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, 108, 0, 166); v.addColorStop(0, '#0b3f42'); v.addColorStop(1, '#052326'); q.fillStyle = v; D.round(q, 755, 109, 144, 56, 28); q.fill(); });
       const left = env.hearts(), beat = left > 0 && !calm() ? .05*Math.max(0, Math.sin(now()/240))*(now()%2400 < 760 ? 1 : 0) : 0; workshopHearts.heart(g, img, 792, 137, 52*(1+beat), left < 1); D.text(g, String(left), 856, 138, 32); g.restore();
       const dir = away(); if (dir && !ride) { g.save(); g.translate(512, 1226+s.play); D.baked(g, 'recall', [-150,-44,300,88], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 16; q.shadowOffsetY = 8; q.fillStyle = '#a56d22'; D.round(q, -126, -30, 252, 60, 30); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#0a3a3c'; D.round(q, -122, -26, 244, 52, 26); q.fill(); });
         D.text(g, 'Back to ' + current, 14, 1, 28); g.fillStyle = '#ffc93d'; g.beginPath(); g.moveTo(-100, dir*8); g.lineTo(-78, dir*8); g.lineTo(-89, -dir*9); g.fill(); g.restore(); }
-      g.save(); g.translate(0, s.play); shadowed('play', 130, 1256, 762, 230, q => q.drawImage(img.map_play, 130, 1256)); D.text(g, 'Play Level ' + env.selected(), 512, 1366, 76); g.restore();
+      g.save(); g.translate(0, s.play); shadowed('play', 130, 1256, 762, 230, q => q.drawImage(img.map_play, 130, 1256)); env.F.fitText('Play Level ' + env.selected(), 512, 1366, 76, 600); g.restore();
     }
 
     // ----- scrolling -----
@@ -286,8 +305,8 @@ const workshopMap = (() => {
     const release = id => { if (!finger || finger.id !== id) return; if (finger.moved) movedAt = now(); if (now()-finger.t > 90) speed = 0; finger = null; };
     const nudge = d => { glide = null; speed = 0; cam = limit(cam+d); };
     return {draw, travel, warm, look, down, drag, release, nudge, away, height, across, screenY, hud, justScrolled:() => now()-movedAt < 80,
-      goTo:(n, dur = 700) => look(height(n), dur), get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, stop:() => { ride = burst = glide = finger = null; speed = 0; }, base};
+      goTo:(n, dur = 700) => { const h = height(n); Math.abs(h-cam) > 14*GAP ? look(h, dur, h+Math.sign(cam-h)*9*GAP) : look(h, dur); }, home, react, say, cart:(x, y, gone, k = 1) => { g.save(); g.translate(x, y); g.scale(k, k); emptyCart(0, 0, gone, false); g.restore(); }, bot:(name, u, x, y, flip, k = 1) => { const n = FR[name].length, i = Math.max(0, Math.min(n-1, Math.round(u*(n-1)))); g.save(); g.translate(x, y); g.scale(k, k); footing(name, i, 0, 0, flip); sprite3(name, i, 0, 0, flip); g.restore(); }, get acting() { return act?.name ?? null; }, get word() { return word?.text ?? null; }, get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, stop:() => { ride = burst = glide = finger = act = word = null; speed = 0; }, base};
   }
-  return {create, height, across, rail, at, slope, walk, scenery, district, levelAt, seam, DISTRICTS, GAP, LAST, STOP};
+  return {create, height, across, rail, at, slope, walk, scenery, portal, district, levelAt, seam, DISTRICTS, GAP, CROSSING, WORLD, LAST, STOP};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = workshopMap;

@@ -54,7 +54,7 @@ const workshopBookcase = (() => {
     function order() { const got = save().order(look.id); if (!got) return sfx('bump'); const id = look.id; look = null; sfx('buy'); F.award(got, 'Special delivery!', () => { landing = {list:[id], t0:now()+150, said:new Set()}; }); }
     function place() {
       if (look) { const cy = LY(); if (!look.own && save().orderable(look.id)) button('Order ' + look.word + ' for ' + C.ORDER + ' coins', 192, cy+545, 640, 190, order); button('Close', -20, 0, 1064, H(), () => { look = null; sfx('close'); refresh(); }).style.zIndex = -1; return; }
-      const y = F.extra()*.2, strip = env.strip(), list = units[tab]; button('Back to world map', 64, 16+y, 108, 108, () => { sfx('close'); go('map'); }); F.tabButtons(TABS, y+188, show);
+      const y = F.extra()*.2, strip = env.strip(Y0()), list = units[tab]; button('Back to world map', 64, 16+y, 108, 108, () => { sfx('close'); go('map'); }); F.tabButtons(TABS, y+188, show);
       const first = Math.max(0, Math.floor((scroll.pos-TOP)/UNIT)); placed = first; const s = have(); for (let u = first; u <= Math.min(list.length-1, first+Math.ceil(view()/UNIT)); u++) list[u].items.forEach(([id, word], i) => { const [x, floor] = spot(u, i); strip.append(button(s[id] ? word : 'Not found yet', x-74, Y0()+floor-172, 148, 184, () => tap(list[u].q, id, word))); });
     }
     function down(x, y) { if (look || F.prize || y < Y0()-6) return; if (x > 962 && scroll.max > UNIT*2) { knob = true; move(x, y); return; } scroll.down(y); }
