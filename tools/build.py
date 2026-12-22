@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app"
-SCRIPTS = ["geometry.js", "drag.js", "session.js", "saves.js", "app/campaign.js", "app/sound.js", "app/draw.js", "app/robot.js", "app/main.js"]
+SCRIPTS = ["geometry.js", "session.js", "saves.js", "app/campaign.js", "app/sound.js", "app/draw.js", "app/robot.js", "app/glide.js", "app/main.js"]
 
 
 def uri(path, mime):

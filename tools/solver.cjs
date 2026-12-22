@@ -1,8 +1,9 @@
-/* Best-first search over the game's gestures (straight slides and gate exits).
+/* Best-first search. solve() works in straight slides; solveDrags() in whole free drags, as played
+   (one drag may turn any number of corners and leave through a gate), so its count is the par shown.
    Fast mirror of geometry.js rules; every result is re-verified with the real engine. */
 const SIDE={left:[-1,0],right:[1,0],top:[0,-1],bottom:[0,1]};
 const ALLOW={horizontal:['left','right'],vertical:['top','bottom'],left:['left'],right:['right'],up:['top'],down:['bottom']};
-function solve(level,shapes,{cap=40000,weight=3}={}){
+function solve(level,shapes,{cap=40000,weight=3,drags=false,ms=Infinity}={}){
   const C=level.columns,R=level.rows,N=level.pieces.length,crates=level.crates??[];
   const P=level.pieces.map(p=>({...p,m:shapes[p.shape].cells}));
   const crateOpen=p=>p.crate?crates.find(c=>c.id===p.crate).open:0;
@@ -52,19 +53,45 @@ function solve(level,shapes,{cap=40000,weight=3}={}){
       if(!found)return s;
     }
   }
+  // Every cell one held block can be carried to, with the straight legs that get it there.
+  function reach(s,i){
+    const from=s[i],prev=new Map([[from,null]]),queue=[from];
+    for(let q=0;q<queue.length;q++){const x=queue[q]%C,y=(queue[q]/C)|0;
+      for(const side in SIDE){if(P[i].movement&&!ALLOW[P[i].movement].includes(side))continue;
+        const [sx,sy]=SIDE[side],to=(y+sy)*C+x+sx;if(x+sx<0||x+sx>=C||prev.has(to)||!free(i,x+sx,y+sy))continue;prev.set(to,[queue[q],sx,sy]);queue.push(to);}}
+    const legs=to=>{const out=[];for(let at=to;prev.get(at);at=prev.get(at)[0]){const [,dx,dy]=prev.get(at),l=out[0];
+      if(l&&Math.sign(l.dx)===dx&&Math.sign(l.dy)===dy){l.dx+=dx;l.dy+=dy;}else out.unshift({pieceId:P[i].id,dx,dy,action:'move'});}return out;};
+    return {cells:queue,legs};
+  }
+  function leave(s,i){ // carry the block to any gate it can reach
+    const {cells,legs}=reach(s,i),t=s.slice();
+    for(const c of cells){t[i]=c;for(const side in SIDE){const e=exitAt(t,i,side);if(e){const [n,m]=apply(t,i,e);return [n,[...legs(c),m]];}}}
+    return null;
+  }
+  function settleDrags(s,path){
+    for(;;){const exits=info(s);let hit=null;
+      for(let i=0;i<N&&!hit;i++)if(s[i]>=0&&!stuck(s,i,exits)&&!(P[i].inner&&!s[N+i]))hit=leave(s,i);
+      if(!hit)return s;s=hit[0];path.push(hit[1]);}
+  }
   const heap=[];const push=(f,v)=>{heap.push([f,v]);let c=heap.length-1;while(c){const q=(c-1)>>1;if(heap[q][0]<=heap[c][0])break;[heap[q],heap[c]]=[heap[c],heap[q]];c=q;}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let c=0;for(;;){let l=2*c+1,m=c;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(l+1<heap.length&&heap[l+1][0]<heap[m][0])m=l+1;if(m===c)break;[heap[m],heap[c]]=[heap[c],heap[m]];c=m;}}return top[1];};
   const remaining=s=>{let r=0;for(let i=0;i<N;i++)if(s[i]>=0)r+=P[i].inner&&!s[N+i]?2:1;return r;};
   const seen=new Set();
   const add=(s,moves,slides)=>{const k=s.join();if(seen.has(k))return;seen.add(k);push(moves.length+weight*remaining(s),{s,moves,slides});};
-  {const path=[];add(settle(start,path),path,0);}
-  let nodes=0;
-  while(heap.length&&nodes++<cap){
+  const calm=drags?settleDrags:settle;
+  {const path=[];add(calm(start,path),path,0);}
+  let nodes=0;const t0=Date.now();
+  while(heap.length&&nodes++<cap&&Date.now()-t0<ms){
     const {s,moves,slides}=pop();
     if(!remaining(s))return {moves,slides,nodes};
     const exits=info(s),next=[];
     for(let i=0;i<N;i++){
       if(s[i]<0||stuck(s,i,exits))continue;
+      if(drags){
+        if(P[i].inner&&!s[N+i]){const e=leave(s,i);if(e)next.push([...e,0]);}
+        const {cells,legs}=reach(s,i);for(const c of cells)if(c!==s[i]){const n=s.slice();n[i]=c;next.push([n,legs(c),1]);}
+        continue;
+      }
       const x=s[i]%C,y=(s[i]/C)|0;
       for(const side in SIDE){
         if(P[i].movement&&!ALLOW[P[i].movement].includes(side))continue;
@@ -73,8 +100,17 @@ function solve(level,shapes,{cap=40000,weight=3}={}){
         for(let k=1;free(i,x+sx*k,y+sy*k);k++){const n=s.slice();n[i]=(y+sy*k)*C+x+sx*k;next.push([n,{pieceId:P[i].id,dx:sx*k,dy:sy*k,action:'move'},1]);}
       }
     }
-    for(const [n,m,sl] of next){const path=[...moves,m];add(settle(n,path),path,slides+sl);}
+    for(const [n,m,sl] of next){const path=[...moves,m];add(calm(n,path),path,slides+sl);}
   }
   return null;
 }
-module.exports={solve};
+// Fewest drags. `proven` is true when the exhaustive search finished, so no shorter solution exists.
+function solveDrags(level,shapes,{ms=6000}={}){
+  let best=null;for(const weight of [3,1.5]){const r=solve(level,shapes,{drags:true,weight,cap:Infinity,ms:ms/6});if(r&&(!best||r.moves.length<best.moves.length))best=r;}
+  const least=level.pieces.length+level.pieces.filter(p=>p.inner).length;
+  if(best&&best.moves.length===least)return {drags:best.moves,proven:true};
+  const exact=solve(level,shapes,{drags:true,weight:1,cap:Infinity,ms});
+  if(exact)return {drags:exact.moves,proven:true};
+  return best&&{drags:best.moves,proven:false};
+}
+module.exports={solve,solveDrags};

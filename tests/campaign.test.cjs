@@ -6,14 +6,16 @@ const mem=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=
 test('100 levels, two worlds, every one solvable without tools by its stored replay',()=>{
   a.equal(entries.length,100);
   entries.forEach((e,i)=>{const L=e.level;a.equal(L.number,i+1);a.equal(L.world,i<50?'toy-workshop':'clockwork-atelier');
-    a.ok(L.columns<=9&&L.rows<=9);a.equal(e.par,e.replay.moves.length);a.ok(L.countdownSeconds>=45);
+    a.ok(L.columns<=9&&L.rows<=9);a.equal(e.par,e.drags.length);a.equal(e.drags.reduce((x,y)=>x+y),e.replay.moves.length);
+    let k=0;for(const n of e.drags)a.equal(new Set(e.replay.moves.slice(k,k+=n).map(m=>m.pieceId)).size,1); // one block per drag
+    a.ok(L.countdownSeconds>=45);
     const r=verifyReplay(L,shapes,e.replay);a.equal(r.ok,true,`level ${i+1}: ${r.reason}`);});
 });
 test('no board repeats, including recolours',()=>{
   const seen=new Set(entries.map(e=>e.level.columns+'x'+e.level.rows+':'+e.level.pieces.map(p=>[p.shape,p.column,p.row]).sort().join(';')));
   a.equal(seen.size,100);
 });
-test('difficulty rises across bands (average solution length and block count)',()=>{
+test('difficulty rises across bands (average drags and block count)',()=>{
   const avg=(f,t,k)=>entries.slice(f,t).reduce((s,e)=>s+k(e),0)/(t-f);
   for(const k of [e=>e.par,e=>e.level.pieces.length]){a.ok(avg(0,10,k)<avg(10,25,k));a.ok(avg(10,25,k)<avg(25,50,k));a.ok(avg(50,70,k)<avg(80,100,k));}
 });

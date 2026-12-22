@@ -6,6 +6,8 @@ const workshopDraw = (() => {
   function load(art){return Promise.all(Object.entries(art).map(([k,src])=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=src;images[k]=i;})));}
   function canvas(w,h){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;}
   function memo(key,make){let v=cache.get(key);if(!v){v=make();cache.set(key,v);}return v;}
+  // Draw once at double size into a stage rectangle, then reuse: glows and shadows are costly every frame.
+  function baked(g,key,[x,y,w,h],draw){const c=memo('z'+key,()=>{const c=canvas(w*2,h*2),q=c.getContext('2d');q.scale(2,2);q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x,y,w,h);}
   function mix(hex,to,t){const a=parseInt(hex.slice(1),16),b=parseInt(to.slice(1),16);
     return '#'+[16,8,0].map(s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t).toString(16).padStart(2,'0')).join('');}
   function round(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
@@ -173,18 +175,27 @@ const workshopDraw = (() => {
       if(d<Math.PI*r){const a=-Math.PI/2+d/r;return [x1-r+Math.cos(a)*r,y0+r+Math.sin(a)*r];}d-=Math.PI*r;
       if(d<straight)return [x1-r-d,y1];d-=straight;
       const a=Math.PI/2+d/r;return [x0+r+Math.cos(a)*r,y0+r+Math.sin(a)*r];};
-    return Array.from({length:16},(_,i)=>{const d=straight-total/32+i*total/16;return Array.from({length:7},(_,k)=>at(d+(k/6-.5)*total/16*.7));});
+    const span=total/16*.7;return Array.from({length:16},(_,i)=>{const d=straight-total/32+i*total/16-span/2;return fill=>Array.from({length:13},(_,k)=>at(d+k/12*span*fill));});
   })();
-  function clock(g,{seconds,total,frozen,failed}){
+  const FACE=[300,230,420,190];
+  // Each lamp is a small bar that drains smoothly before the next one starts. The red one, last to go, pulses.
+  function clock(g,{seconds,left=seconds*1000,total,frozen,failed,now=0,calm=false}){
     g.save();g.fillStyle=frozen?'#04121c':'#100d0b';round(g,314,244,392,156,78);g.fill();
     g.strokeStyle=frozen?'#0d3a52':'#2a211a';g.lineWidth=5;g.stroke();g.lineCap='round';g.lineJoin='round';
-    const lit=failed?0:Math.min(16,Math.ceil(16*seconds/total));
-    LAMPS.forEach((pts,i)=>{
-      const on=i<lit,red=i===0||seconds<=10,col=!on?'#40372c':frozen?(i===0?'#ff4a45':'#4fd8ff'):red?'#ff3b30':'#ffbc2b';
-      g.strokeStyle=col;g.lineWidth=15;g.shadowColor=on?col:'transparent';g.shadowBlur=on?14:0;
-      g.beginPath();pts.forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.stroke();
-      if(on){g.shadowBlur=0;g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=5;g.stroke();}
-    });
+    const level=failed?0:Math.min(16,16*left/(total*1000)),late=!frozen&&seconds<=10;
+    const beat=calm||frozen?1:.5+.5*Math.cos(now/(late?70:190));
+    const stroke=(q,pts,w)=>{q.lineWidth=w;q.beginPath();pts.forEach((p,k)=>k?q.lineTo(...p):q.moveTo(...p));q.stroke();};
+    const lampArt=(q,i,fill,col,glow,shine,w,thin)=>{const pts=LAMPS[i](fill);q.lineCap=q.lineJoin='round';q.strokeStyle=col;q.shadowColor=col;q.shadowBlur=glow;stroke(q,pts,w*thin);
+      q.shadowBlur=0;q.strokeStyle=`rgba(255,255,255,${shine})`;stroke(q,pts,5*thin);};
+    baked(g,'track',FACE,q=>{q.lineCap=q.lineJoin='round';q.strokeStyle='#40372c';for(const lamp of LAMPS)stroke(q,lamp(1),15);});
+    const full=Math.floor(level),ice=frozen?'#4fd8ff':'#ffbc2b';
+    if(!late&&full>1)baked(g,'lamps'+ice+full,FACE,q=>{for(let i=1;i<full;i++)lampArt(q,i,1,ice,14,.45,15,1);});
+    for(let i=0;i<Math.min(16,Math.ceil(level));i++){
+      if(!late&&i>0&&i<full)continue;
+      const fill=Math.min(1,level-i),red=i===0||late,thin=Math.min(1,.35+fill*6);
+      if(red&&!frozen)lampArt(g,i,fill,mix('#a3130f','#ff4a3d',beat),4+26*beat,.1+.45*beat,14+3*beat,thin);
+      else lampArt(g,i,fill,red?'#ff4a45':ice,14,.45,15,thin);
+    }
     g.shadowBlur=0;
     const label=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(frozen){g.strokeStyle='#9fe8ff';g.lineWidth=5;for(let i=0;i<6;i++){g.save();g.translate(378,324);g.rotate(i*Math.PI/3);
@@ -197,5 +208,5 @@ const workshopDraw = (() => {
     const gr=g.createLinearGradient(x,y-27,x,y+27);gr.addColorStop(0,'#ffd65c');gr.addColorStop(1,'#eea00c');g.fillStyle=gr;g.beginPath();g.arc(x,y,27,0,7);g.fill();g.restore();
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.min(n,999)),x,y+2);
   }
-  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,mech,crate,clock,badge,mix};
+  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,mech,crate,clock,badge,mix,baked};
 })();

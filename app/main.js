@@ -118,10 +118,10 @@ function startLevel(n) {
   const intro = {arrows:['Arrow blocks','Arrow blocks only slide the way their arrows point.'], ice:['Frozen blocks','The number shows how many blocks must leave before the ice melts.'],
     crate:['Crates','A crate opens after enough blocks have left the board.'], screw:['Screws','Screwed blocks stay put until the screwdriver of their color leaves.'],
     keys:['Key and lock','Send the key block out through its gate to open the lock.'], shell:['Nested blocks','The first gate peels off the outer color. The block inside needs its own gate.']}[entry.intro];
-  if (n === 1) info('Welcome!', 'Drag each block straight out through the gate that matches its color. Clear the board before time runs out.', [['Start', () => {}, 'go']]);
+  if (n === 1) info('Welcome!', 'Drag blocks anywhere there is room, and take each one to the exit of its color. Clear the board before time runs out.', [['Start', () => {}, 'go']]);
   else if (intro) info(intro[0], intro[1], [['Got it', () => {}, 'go']]);
 }
-const makeDrag = engine => workshopDrag.create(engine, {axisThresholdCells:.08, edgeExitOnRelease:true});
+const makeDrag = engine => workshopGlide.create(engine, data.shapes, workshopGeometry.occupiedCells);
 function leavePlay() { play = null; anims = []; }
 function restart() {
   if (!play) return; const n = play.n, from = new Map(play.engine.snapshot().map(p => [p.id, p])), shown = play;
@@ -165,24 +165,17 @@ function move(e) {
   const o = play.offsets.get(d.id), step = [Math.round(d.dx), Math.round(d.dy)];
   if (step.join() !== o.cell.join()) sfx('tick');
   o.dx = d.dx; o.dy = d.dy; o.cell = step; o.pull = 0;
-  attract(d, o);
+  // Exits are magnetic: the block leans toward its own exit, then is taken without letting go.
+  if (!d.exit) return;
+  o.pull = d.exit.pull; o.gate = d.exit.gateId;
+  const lean = .22*o.pull*o.pull; o.dx += d.exit.dir[0]*lean; o.dy += d.exit.dir[1]*lean;
+  if (d.exit.take) drop(d.exit);
 }
-// Exits are magnetic: a block heading for its own open exit leans toward it, then is taken without letting go.
-const PULL_FROM = 1.1, TAKE_AT = .5, INTENT = .2;
-function attract(d, o) {
-  const engine = play.engine, dir = [Math.sign(d.dx), Math.sign(d.dy)], travelled = Math.abs(d.dx) + Math.abs(d.dy);
-  if (travelled < INTENT) return;
-  const path = engine.exitPath(d.id, ...dir); if (!path) return;
-  const piece = engine.snapshot().find(p => p.id === d.id), cells = workshopGeometry.occupiedCells(piece, data.shapes);
-  const toWall = Math.min(...cells.map(([x,y]) => dir[0] < 0 ? x : dir[0] > 0 ? engine.columns-1-x : dir[1] < 0 ? y : engine.rows-1-y));
-  const left = toWall - travelled;
-  if (left > PULL_FROM) return;
-  o.pull = Math.min(1, (PULL_FROM-left)/(PULL_FROM-TAKE_AT)); o.gate = path.gateId;
-  const lean = .22*o.pull*o.pull; o.dx += dir[0]*lean; o.dy += dir[1]*lean;
-  if (left > TAKE_AT) return;
-  play.drag.finish(false); play.pointer = play.held = null;
-  const dx = dir[0]*path.distance, dy = dir[1]*path.distance;
-  settle(d.id, piece, o, {id:d.id, dx, dy, ...engine.exit(d.id, dx, dy)});
+// Lets go of the held block: into an exit, or onto the squares beneath it.
+function drop(exit) {
+  const id = play.held, before = play.engine.snapshot().find(p => p.id === id), o = play.offsets.get(id);
+  const result = play.drag.finish(true, exit); play.pointer = play.held = null;
+  settle(id, before, o, result);
 }
 function cancel(e) {
   if (!play || play.pointer === null || (e?.pointerId !== undefined && e.pointerId !== play.pointer)) return;
@@ -191,22 +184,19 @@ function cancel(e) {
 function up(e) {
   if (!play || e.pointerId !== play.pointer) return;
   if (!play.session.canCommit()) return cancel();
-  play.drag.update(...cellAt(...toStage(e)));
-  const id = play.held, engine = play.engine, before = engine.snapshot().find(p => p.id === id), o = play.offsets.get(id);
-  const result = play.drag.finish(true); play.pointer = play.held = null;
-  settle(id, before, o, result);
+  move(e); if (play.pointer !== null) drop(null);
 }
 // Shows whatever the engine decided: a departure, a peeled shell or a slide into place.
 function settle(id, before, o, result) {
   const engine = play.engine;
   const after = engine.snapshot().find(p => p.id === id);
   if (result.exited || result.peeled) {
-    const gate = play.level.gates.find(gt => gt.id === result.gateId), dir = [Math.sign(result.dx), Math.sign(result.dy)];
+    const gate = play.level.gates.find(gt => gt.id === result.gateId), {dir, land} = result, at = {column:before.column+land[0], row:before.row+land[1]};
     const cells = cellsOf(before), wide = Math.max(...cells.map(c => c[0]))+1, tall = Math.max(...cells.map(c => c[1]))+1;
-    const reach = (dir[0] < 0 ? before.column+wide : dir[0] > 0 ? engine.columns-before.column : dir[1] < 0 ? before.row+tall : engine.rows-before.row) + .6;
-    const from = [o.dx, o.dy], far = Math.max(.5, reach - Math.abs(o.dx+o.dy)), piece = {...before, inner:null};
-    const ghost = {piece, cells, from, to:[dir[0]*reach, dir[1]*reach], gate}, gulp = {gate}, p = play;
-    p.ghosts.push(ghost); ghost.a = tween(170 + 75*Math.min(4, far), () => { p.ghosts = p.ghosts.filter(x => x !== ghost); });
+    const reach = (dir[0] < 0 ? at.column+wide : dir[0] > 0 ? engine.columns-at.column : dir[1] < 0 ? at.row+tall : engine.rows-at.row) + .6;
+    const from = [o.dx, o.dy], far = reach, piece = {...before, inner:null};
+    const ghost = {piece, cells, from, to:[land[0]+dir[0]*reach, land[1]+dir[1]*reach], dir, gate}, gulp = {gate}, p = play;
+    p.ghosts.push(ghost); ghost.a = tween(190 + 70*Math.min(4, far), () => { p.ghosts = p.ghosts.filter(x => x !== ghost); });
     p.gulps.push(gulp); gulp.a = tween(ghost.a.dur + 260, () => { p.gulps = p.gulps.filter(x => x !== gulp); });
   }
   if (result.exited) {
@@ -302,8 +292,8 @@ function drawGame() {
   D.text(g, 'Moves ' + snap.moves + '  ·  par ' + p.par, 511, 146, 25);
   D.text(g, String(stock().coins), 806, 66, 30);
   const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:gaze(p), calm:calm()});
-  if (!frozen) { workshopRobot.back(g, D.images, robot); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetY = 7; g.drawImage(D.images.placard, 235, 210); g.restore(); }
-  D.clock(g, {seconds:snap.seconds, total:p.level.countdownSeconds, frozen, failed:snap.state === 'failed'});
+  if (!frozen) { workshopRobot.back(g, D.images, robot, D.baked); D.baked(g, 'placard', [205,190,610,270], q => { q.shadowColor = 'rgba(0,0,0,.55)'; q.shadowBlur = 28; q.shadowOffsetY = 14; q.drawImage(D.images.placard, 235, 210); }); }
+  D.clock(g, {seconds:snap.seconds, left:snap.remainingMs, now:now(), calm:calm(), total:p.level.countdownSeconds, frozen, failed:snap.state === 'failed'});
   if (!frozen) workshopRobot.front(g, D.images, robot);
   if (p.sandFx) { const t = prog(p.sandFx); g.globalAlpha = 1 - t*t; D.text(g, '+30s', 512, 420 - t*60, 56, '#ffd65c'); g.globalAlpha = 1; }
   g.restore();
@@ -340,8 +330,7 @@ function drawBoard(p, frozen) {
   for (const piece of order) {
     if (piece.crate && engine.crateAt(piece.column + cellsOf(piece)[0][0], piece.row + cellsOf(piece)[0][1])) continue;
     const [x,y] = at(piece), held = piece.id === p.held;
-    if (held) { g.save(); g.shadowColor = 'rgba(255,255,255,.75)'; g.shadowBlur = 22; drawPiece(piece, x, y-4, engine); g.restore(); }
-    else drawPiece(piece, x, y, engine);
+    drawPiece(piece, x, held ? y-4 : y, engine);
     if (p.armed && engine.canDestroy(piece.id)) { g.save(); g.strokeStyle = '#ffd65c'; g.setLineDash([10,9]); g.lineWidth = 4;
       for (const [cx,cy] of cellsOf(piece)) g.strokeRect(x+cx*b.s+12, y+cy*b.s+12, b.s-24, b.s-24); g.restore(); }
   }
@@ -349,7 +338,9 @@ function drawBoard(p, frozen) {
   g.restore();
   // A departing block accelerates over the chute floor and under the lip, as if drawn in.
   for (const ghost of p.ghosts) {
-    const t = prog(ghost.a)**1.9, dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*t, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*t;
+    // it squares up with the opening first, then goes
+    const p1 = prog(ghost.a), go = p1**1.9, line = ease(Math.min(1, p1*2.5)), tx = ghost.dir[0] ? go : line, ty = ghost.dir[1] ? go : line;
+    const dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*tx, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*ty;
     g.save(); D.openings(g, [ghost.gate], b); g.clip(); drawPiece(ghost.piece, b.x + (ghost.piece.column+dx)*b.s, b.y + (ghost.piece.row+dy)*b.s, engine); g.restore();
   }
   for (const gt of p.level.gates) D.gateLip(g, gt, b, look(gt));

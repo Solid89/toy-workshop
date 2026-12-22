@@ -37,10 +37,7 @@ for tag,name in (('','game.png'),('_ice','frozen.png')):
             al=np.maximum(al,rmask(t.shape,x-12,1306,x1+12,1488,38,7)*.85)
         save('tool%d%s'%(i,tag),crop(t,x-18,1290,x1+18,1496,al))
     if not tag:
-        # fabric swatch for any screen size, and the two corner gears
-        sw=raw[1000:1256,0:88,:3]; sw=np.concatenate([sw,sw[:,::-1]],1); sw=np.concatenate([sw,sw[::-1]],0)
-        sw=sw-cv2.GaussianBlur(sw,(0,0),12)+np.array(raw[1100:1200,20:80,:3].mean((0,1)))
-        save('fabric',np.dstack([sw,np.full(sw.shape[:2],255)]),92)
+        # the two corner gears
         for n,(cx,cy,r,box) in {'gearl':(22,1462,82,(0,1378,110,1536)),'gearr':(1005,1500,82,(918,1415,1024,1536))}.items():
             m=np.zeros(im.shape[:2],np.uint8); cv2.circle(m,(cx,cy),r,255,-1); save(n,crop(raw,*box,cv2.GaussianBlur(m,(0,0),3).astype(np.float32)))
     else:

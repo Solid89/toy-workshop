@@ -1,7 +1,7 @@
 /* Builds content/campaign.json: 100 original boards, each with a solution replayed by the real engine.
-   Deterministic. Usage: node tools/generate.cjs [first last]  (writes content/campaign/NNN.json) */
+   The search is time-limited, so the stored JSON files, not this script, are the campaign. Usage: node tools/generate.cjs [first last]  (writes content/campaign/NNN.json) */
 const fs=require('node:fs'),path=require('node:path');
-const geometry=require('../geometry.js'),{verifyReplay}=require('./replay.cjs'),{solve}=require('./solver.cjs');
+const geometry=require('../geometry.js'),{verifyReplay}=require('./replay.cjs'),{solve,solveDrags}=require('./solver.cjs');
 const root=path.resolve(__dirname,'..');
 const shapes=require('./shapes.cjs'),MASKS=Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,v.rows]));
 const COLORS=['red','yellow','blue','green','orange','purple','cyan'],SIDES=['left','right','top','bottom'];
@@ -104,12 +104,15 @@ function make(n){
   }
   if(!best)throw Error('No solvable board for '+n);
   best.moves=tighten(best.level,best.moves);best.slides=best.moves.filter(m=>m.action==='move').length;
-  const replay={schemaVersion:1,levelId:best.level.id,moves:best.moves};
-  const checked=verifyReplay(best.level,shapes,replay);
-  if(!checked.ok)throw Error(`Level ${n} failed engine verification: ${JSON.stringify(checked)}`);
-  const par=best.moves.length;
-  best.level.countdownSeconds=Math.max(45,Math.ceil((25+par*(n<=10?6:4.5))/5)*5);
-  return {level:best.level,replay,par,slides:best.slides,intro:INTRO[n]??null};
+  best.level.countdownSeconds=Math.max(45,Math.ceil((25+best.moves.length*(n<=10?6:4.5))/5)*5);
+  return {...finish(best.level),slides:best.slides,intro:INTRO[n]??null};
+}
+// Par counts whole drags, as played. `drags` groups the engine-verified replay by drag.
+function finish(level){
+  const {drags,proven}=solveDrags(level,shapes),replay={schemaVersion:1,levelId:level.id,moves:drags.flat()};
+  const checked=verifyReplay(level,shapes,replay);
+  if(!checked.ok)throw Error(`${level.id} failed engine verification: ${JSON.stringify(checked)}`);
+  return {level,replay,drags:drags.map(d=>d.length),par:drags.length,proven};
 }
 // Drop detours: delete (or merge) slides while the engine still accepts the whole replay.
 function tighten(level,moves){
@@ -126,7 +129,11 @@ function tighten(level,moves){
   return moves;
 }
 module.exports={shapes,make};
-if(require.main===module){
+if(require.main===module&&process.argv[2]==='pars'){ // node tools/generate.cjs pars [from step]: re-solve the stored boards, leaving them unchanged
+  const [from=1,step=1]=process.argv.slice(3).map(Number),dir=path.join(root,'content/campaign');
+  for(let n=from;n<=100;n+=step){const f=path.join(dir,String(n).padStart(3,'0')+'.json'),e=JSON.parse(fs.readFileSync(f)),r=finish(e.level);
+    fs.writeFileSync(f,JSON.stringify({...r,slides:e.slides,intro:e.intro})+'\n');if(!r.proven)console.log(n,'par',r.par,'best found, not proven');}
+}else if(require.main===module){
   const [a=1,b=100]=process.argv.slice(2).map(Number),dir=path.join(root,'content/campaign');fs.mkdirSync(dir,{recursive:true});
   for(let n=a;n<=b;n++){const r=make(n);fs.writeFileSync(path.join(dir,String(n).padStart(3,'0')+'.json'),JSON.stringify(r)+'\n');
     console.log(n,r.level.columns+'x'+r.level.rows,'blocks',r.level.pieces.length,'moves',r.replay.moves.length,'slides',r.slides);}

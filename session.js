@@ -20,7 +20,7 @@ const workshopSession = (() => {
       }
       return snapshot();
     }
-    function snapshot(){return {state,seconds:Math.ceil(remaining/1000),moves,suspended,frozen:freezeRemaining>0,freezeRemainingMs:freezeRemaining};}
+    function snapshot(){return {state,seconds:Math.ceil(remaining/1000),remainingMs:remaining,moves,suspended,frozen:freezeRemaining>0,freezeRemainingMs:freezeRemaining};}
     function start(){
       if(state==='ready'&&!suspended){state='playing';startedAt=now();}
       return state==='playing'&&!suspended&&tick().state==='playing';

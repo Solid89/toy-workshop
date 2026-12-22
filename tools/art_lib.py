@@ -23,3 +23,11 @@ def smooth(img,x0,y0,x1,y1,inset,noise=2.0,order=2,mask=None):
     al=cv2.GaussianBlur(inner.astype(np.float32),(0,0),3)[...,None]; img[y0:y1,x0:x1,:3]=a*(1-al)+fit*al
 def crop(img,x0,y0,x1,y1,al):
     c=img[y0:y1,x0:x1].copy(); c[...,3]=al[y0:y1,x0:x1]; return c
+def weave(patch,size,seed):
+    """endless cloth from a small swatch: same thread spectrum, random phase, so no seams, repeats or grid lines (zero mean)"""
+    p=patch-cv2.GaussianBlur(patch,(0,0),9); p=p-p.mean((0,1)); h,w=p.shape[:2]
+    win=np.outer(np.hanning(h+2)[1:-1],np.hanning(w+2)[1:-1])[...,None]; noise=np.fft.fft2(np.random.default_rng(seed).normal(0,1,(size,size)))
+    out=np.zeros((size,size,3),np.float32)
+    for c in range(3):
+        k=np.zeros((size,size)); k[:h,:w]=(p*win)[...,c]; out[...,c]=np.fft.ifft2(np.fft.fft2(k)*noise).real
+    return out*(p.std()/out.std())

@@ -43,11 +43,11 @@ const {chromium}=require('playwright'),path=require('node:path');const shots=pro
   await p.evaluate(()=>{const c=workshopCampaign.open(localStorage);for(let n=1;n<=49;n++)c.win(n,9);});
   await p.reload();await p.waitForSelector('body[data-ready]');check('reload resumes at level 50',(await save()).completedThrough===49);
   await start();
-  const moves=require('../../content/campaign/050.json').replay.moves;
-  for(const m of moves){const pts=await p.evaluate(({id,dx,dy})=>{const P=workshopDebug.play,q=P.engine.snapshot().find(q=>q.id===id);const cells=workshopGeometry.occupiedCells(q,workshopCampaignData.shapes);
-      cells.sort((a,b)=>(a[0]*dx+a[1]*dy)-(b[0]*dx+b[1]*dy));const [x,y]=cells[0];const c=([a,b])=>[Math.max(1,Math.min(innerWidth-1,a)),Math.max(1,Math.min(innerHeight-1,b))];
-      return [workshopDebug.toClient(x+.5,y+.5),c(workshopDebug.toClient(x+.5+dx,y+.5+dy))];},{id:m.pieceId,dx:m.dx,dy:m.dy});
-    await p.mouse.move(...pts[0]);await p.mouse.down();await p.mouse.move(...pts[1],{steps:2});await p.mouse.up();}
+  const fifty=require('../../content/campaign/050.json');let k=0;
+  for(const n of fifty.drags){const legs=fifty.replay.moves.slice(k,k+=n);const pts=await p.evaluate(legs=>{const {pieceId:id,dx,dy}=legs.at(-1),q=workshopDebug.play.engine.snapshot().find(q=>q.id===id),cells=workshopGeometry.occupiedCells(q,workshopCampaignData.shapes);
+      cells.sort((a,b)=>(a[0]*dx+a[1]*dy)-(b[0]*dx+b[1]*dy));let [X,Y]=cells[0];X+=.5;Y+=.5;const c=([a,b])=>[Math.max(1,Math.min(innerWidth-1,a)),Math.max(1,Math.min(innerHeight-1,b))];
+      return [workshopDebug.toClient(X,Y),...legs.map(l=>c(workshopDebug.toClient(X+=l.dx,Y+=l.dy)))];},legs);
+    await p.mouse.move(...pts[0]);await p.mouse.down();for(const at of pts.slice(1))await p.mouse.move(...at,{steps:2});await p.mouse.up();}
   await p.waitForSelector('dialog[open]');check('level 50 win screen',(await title())==='Level 50 complete!');await p.screenshot({path:shots+'/features_win.png'});
   await p.click('dialog >> text=Next level');await p.waitForTimeout(450);await p.screenshot({path:shots+'/features_travel.png'});
   await p.waitForSelector('dialog[open]');check('travel ends at the Clockwork Atelier',(await title())==='Clockwork Atelier');await p.click('dialog >> text=Continue');

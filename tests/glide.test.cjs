@@ -1,0 +1,44 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');
+const geometry=require('../geometry.js'),glide=require('../app/glide.js'),shapes=require('../tools/shapes.cjs');
+const board=(pieces,gates=[{id:'g',side:'left',start:0,span:1,color:'red'}],columns=6,rows=6)=>{const e=geometry.create({columns,rows,pieces,gates},shapes);return [e,glide.create(e,shapes,geometry.occupiedCells)];};
+const P=(id,shape,color,column,row,more={})=>({id,shape,color,column,row,...more});
+test('a block follows the finger diagonally and lands on the nearest squares as one move',()=>{
+  const [e,d]=board([P('x','o','blue',1,1)]);a.ok(d.begin('x',1.5,1.5));
+  const u=d.update(3.9,4.8);a.ok(Math.abs(u.dx-2.4)<.02&&Math.abs(u.dy-3.3)<.02);
+  a.deepEqual(d.finish(),{id:'x',dx:2,dy:3,ok:true});a.equal(e.at(3,4),'x');a.equal(e.at(1,1),null);
+});
+test('it slides along walls and blocks, never through them, even in one fast flick',()=>{
+  const wall=[0,1,2,3,4,5].map(r=>P('w'+r,'o','blue',3,r));const [e,d]=board([P('x','o','blue',0,0),...wall]);
+  d.begin('x',.5,.5);const u=d.update(5.5,3.5);a.ok(u.dx<=2.07&&Math.abs(u.dy-3)<.02);const r=d.finish();a.deepEqual([r.dx,r.dy],[2,3]);a.equal(e.at(3,3),'w3');
+});
+test('it eases into a one-square gap when slightly out of line, and can turn corners in one drag',()=>{
+  const wall=[0,1,3,4,5].map(r=>P('w'+r,'o','blue',2,r));const [e,d]=board([P('x','o','blue',0,0),...wall]);
+  d.begin('x',.5,.5);d.update(.5,2.8);d.update(4.5,2.8);d.update(4.5,5.5);const r=d.finish();a.deepEqual([r.dx,r.dy],[4,5]);a.equal(e.at(4,5),'x');
+});
+test('arrow blocks keep to their arrows',()=>{
+  for(const [movement,want] of [['horizontal',[2,0]],['vertical',[0,2]],['right',[2,0]],['left',[0,0]],['down',[0,2]],['up',[0,0]]]){
+    const [,d]=board([P('x','o','blue',2,2,{movement})]);d.begin('x',2.5,2.5);d.update(4.5,4.5);const r=d.finish();a.deepEqual([r.dx,r.dy],want,movement);}
+});
+test('its own exit takes it at the wall; other exits, other colours and pulling away do not',()=>{
+  const go=(color,path)=>{const [e,d]=board([P('x','o',color,2,0)]);d.begin('x',2.5,.5);let u;for(const p of path)u=d.update(...p);const r=d.finish(true,u.exit?.take?u.exit:null);return [u,r,e];};
+  let [u,r,e]=go('red',[[1,.7]]);a.ok(u.exit.take);a.ok(r.exited);a.equal(e.snapshot().length,0);
+  [u,r]=go('blue',[[.2,.5]]);a.equal(u.exit,null);a.ok(!r.exited);
+  [u,r]=go('red',[[.5,3.5]]);a.equal(u.exit,null);
+  // starting against its exit, a drag along the wall is not swallowed at once
+  const [,d]=board([P('x','o','red',0,0)]);d.begin('x',.5,.5);a.equal(d.update(.5,.7).exit,null);a.ok(d.update(.2,.5).exit.take);
+});
+test('fuzz: 20,000 random drag samples over all 100 boards never overlap, and every release lands legally',()=>{
+  let seed=7;const rnd=()=>(seed=seed*48271%2147483647)/2147483647;let samples=0,landed=0,exits=0;
+  for(let n=1;n<=100;n++){const {level}=JSON.parse(fs.readFileSync(`content/campaign/${String(n).padStart(3,'0')}.json`));
+    const e=geometry.create(level,shapes),d=glide.create(e,shapes,geometry.occupiedCells);
+    for(let k=0;k<20;k++){const all=e.snapshot();if(!all.length)break;const p=all[Math.floor(rnd()*all.length)],[c]=geometry.occupiedCells(p,shapes);
+      if(!d.begin(p.id,c[0]+.5,c[1]+.5))continue;let u;
+      for(let s=0;s<10;s++){u=d.update(rnd()*(level.columns+2)-1,rnd()*(level.rows+2)-1);samples++;
+        for(const [x,y] of geometry.occupiedCells(p,shapes))for(const fx of [.07,.93])for(const fy of [.07,.93]){
+          const X=Math.floor(x+u.dx+fx),Y=Math.floor(y+u.dy+fy);a.ok(X>=0&&Y>=0&&X<level.columns&&Y<level.rows);const o=e.at(X,Y);a.ok(o===null||o===p.id,`level ${n} ${p.id} overlaps ${o}`);}
+        if(u.exit?.take)break;}
+      const want=[Math.round(u.dx)||0,Math.round(u.dy)||0],take=u.exit?.take?u.exit:null,r=d.finish(true,take);
+      a.ok(r.ok,`level ${n} ${p.id}`);if(take){a.ok(r.exited||r.peeled);exits++;}else{a.deepEqual([r.dx,r.dy],want);landed++;}
+    }}
+  a.ok(samples>8000&&landed>300&&exits>100,`${samples} ${landed} ${exits}`);
+});

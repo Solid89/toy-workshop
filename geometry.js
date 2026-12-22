@@ -125,9 +125,10 @@ const workshopGeometry = (() => {
       return {ok:true,clearSteps:distance};
     }
     // An exit is a straight swept path through one matching gate. No partial removal.
-    function exitPath(id,dx,dy) {
+    // `from` asks the same question for a block carried to another position.
+    function exitPath(id,dx,dy,from=null) {
       if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
-      const p=pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
+      const p=from?{...pieces.get(id),column:from.column,row:from.row}:pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
       if (isLocked(id)||isScrewed(id)||isFrozen(id)||!permits(p,dx,dy)) return null;
       const side=sideFor(dx,dy);
       const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
@@ -196,6 +197,29 @@ const workshopGeometry = (() => {
       for(const [x,y] of mask) occupancy.set(key(p.column+x,p.row+y),id);
       return result;
     }
+    // A free drag: any net displacement the block can really be carried to, square by square.
+    function glide(id,dx,dy) {
+      if (!pieces.has(id)) return {ok:false,reason:'unknown-piece'};
+      if (![dx,dy].every(integer)) return {ok:false,reason:'invalid-displacement'};
+      if (!dx&&!dy) return {ok:true};
+      if (isLocked(id)||isFrozen(id)||isScrewed(id)) return {ok:false,reason:'held-piece'};
+      const p=pieces.get(id), mask=masks.get(id), seen=new Set([key(0,0)]), queue=[[0,0]];
+      const clear=(ox,oy)=>mask.every(([x,y])=>{const c=p.column+x+ox,r=p.row+y+oy,o=at(c,r);return inside(c,r)&&(o===null||o===id);});
+      for(const [ox,oy] of queue){
+        if(ox===dx&&oy===dy){
+          for(const [x,y] of mask) occupancy.delete(key(p.column+x,p.row+y));
+          p.column+=dx; p.row+=dy;
+          for(const [x,y] of mask) occupancy.set(key(p.column+x,p.row+y),id);
+          return {ok:true};
+        }
+        for(const [sx,sy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+          const nx=ox+sx,ny=oy+sy;
+          if(seen.has(key(nx,ny))||!permits(p,sx,sy)||!clear(nx,ny))continue;
+          seen.add(key(nx,ny));queue.push([nx,ny]);
+        }
+      }
+      return {ok:false,reason:'unreachable'};
+    }
     function crateAt(x,y){return [...crates.values()].find(c=>c.open>exits&&within(c,x,y))??null;}
     function exitCount(){return exits;}
     function movementAxis(id) {
@@ -203,7 +227,7 @@ const workshopGeometry = (() => {
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,exitCount,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
+    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,exitCount,movementAxis,inspect,move,glide,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

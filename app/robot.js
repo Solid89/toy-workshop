@@ -49,7 +49,7 @@ const workshopRobot = (() => {
       if (snap.suspended && drawn && state !== 'failed') { last = now; return drawn; }
       const goal = pose(state, now-entered, worry(snap, total), look, calm);
       // Ease between moods so nothing snaps; the retreat already carries its own timing.
-      const k = !shown || calm || state === 'failed' ? 1 : 1 - Math.exp(-(now-last)/90); last = now;
+      const k = !shown || calm || state === 'failed' ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
       shown = shown && k < 1 ? Object.fromEntries(Object.entries(goal).map(([n, v]) => [n, typeof v === 'number' && !['sweat','lid'].includes(n) ? lerp(shown[n] ?? v, v, k) : v])) : {...goal};
       return drawn = shown;
     }
@@ -57,10 +57,10 @@ const workshopRobot = (() => {
   }
   const whole = (g, p) => { g.translate(784+p.x, 250+p.y); g.rotate(p.angle); g.scale(p.scale, p.scale); g.translate(-784, -250); };
   function part(g, img, px, py, dx, dy, a) { g.save(); g.translate(px+dx, py+dy); g.rotate(a); g.translate(-px, -py); g.drawImage(img, X, Y, S, S); g.restore(); }
-  function back(g, art, p) {
+  function back(g, art, p, baked) {
     if (p.hidden) return;
     g.save(); whole(g, p);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16; g.shadowOffsetX = 5; g.shadowOffsetY = 8; g.drawImage(art.robot_body, X, Y, S, S); g.restore();
+    baked(g, 'robot', [X,Y,S,S], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 32; q.shadowOffsetX = 10; q.shadowOffsetY = 16; q.drawImage(art.robot_body, X, Y, S, S); });
     for (const k of ['l','r']) {
       const [x,y,rx,ry,a] = EYES[k], [ox,oy,r] = PUPIL[k];
       g.save(); g.translate(x, y); g.scale(1+(p.open-1)*.5, p.open); g.translate(-x, -y);
