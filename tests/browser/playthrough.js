@@ -1,7 +1,7 @@
 // Plays levels FROM..TO one after another without ever reloading, as one long session: every block is dragged by a real pointer along the stored
 // solution, corners included, with the finger on the screen. After each win: three stars, the win saved, time left on the clock, and on to the next
 // level through the map, its new sections and its new worlds. At the end the page must not have grown.
-// usage: node tests/browser/playthrough.js            the whole game in four workers side by side (about six minutes)
+// usage: node tests/browser/playthrough.js            the whole game in four workers side by side (about ten minutes)
 //        node tests/browser/playthrough.js FROM TO    one worker
 const kit=require('./kit.js'),{spawn}=require('node:child_process'),[from,to]=process.argv.slice(2).map(Number);
 if(!from)Promise.all([[1,250],[251,500],[501,750],[751,1000]].map(r=>new Promise(done=>spawn(process.execPath,[__filename,...r],{stdio:'inherit'}).on('exit',done)))).then(all=>process.exit(all.some(Boolean)?1:0));
@@ -18,7 +18,7 @@ else(async()=>{
       const s=await p.evaluate(n=>{const s=workshopDebug.save(),P=workshopDebug.play;return {won:s.completedThrough===n,stars:s.stars['level-'+String(n).padStart(3,'0')],title:document.getElementById('dialog-title').textContent,left:P.session.snapshot().remainingMs/1000,all:P.level.countdownSeconds};},n);
       if(!s.won)fail(n,'win not saved: '+s.title);if(s.stars!==3)fail(n,'no items used, but '+s.stars+' stars');if(s.left<1)fail(n,'won with no time left');tight=Math.min(tight,s.left/s.all);if(s.title!==(n===1000?'You finished Toy Workshop!':`Level ${n} complete!`))fail(n,s.title);
       await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());
-      if(n%50===0){worlds++;await p.waitForFunction(()=>workshopDebug.party.busy,null,{timeout:8000});for(let i=0;i<90&&await p.evaluate(()=>workshopDebug.party.busy);i++){await p.evaluate(()=>[...document.querySelectorAll('#hits button')].at(-1)?.click());await p.waitForTimeout(150);}}
+      if(n%50===0){worlds++;await p.waitForFunction(()=>workshopDebug.party.busy,null,{timeout:8000});for(let i=0;i<90&&await p.evaluate(()=>workshopDebug.party.busy);i++){await p.evaluate(()=>[...document.querySelectorAll('#hits button')].find(b=>/^(Continue|Let’s go!)$/.test(b.getAttribute('aria-label')))?.click());await p.waitForTimeout(150);}}
       if(n===from+9)first=await size();
     }catch(e){fail(n,String(e.message).split('\n')[0]);await use(kit.saved(n,quiet));}
     if(bad>8)break;

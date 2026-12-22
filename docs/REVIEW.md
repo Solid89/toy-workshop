@@ -1,6 +1,6 @@
 # Code and game review, December 22, 2026
 
-Everything that ships was read and measured: rules, puzzle engine, levels, drawing, sound, saving, offline use. What was wrong was fixed on the spot.
+This covers the rules, puzzle engine, levels, drawing, sound, saving and offline use. What was wrong was fixed on the spot.
 
 ## Found and fixed
 
