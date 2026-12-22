@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-arrows-intro",
+  "moves": [
+    {
+      "pieceId": "slider",
+      "dx": 1,
+      "dy": 0,
+      "action": "move"
+    },
+    {
+      "pieceId": "crossbar",
+      "dx": 0,
+      "dy": 4,
+      "action": "exit",
+      "gateId": "red-bottom"
+    },
+    {
+      "pieceId": "slider",
+      "dx": 5,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-right"
+    },
+    {
+      "pieceId": "oneway",
+      "dx": -5,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    }
+  ]
+}

@@ -10,7 +10,11 @@ const workshopDrag = (() => {
       if(!active || ![x,y].every(Number.isFinite)) return null;
       active.lastX=x;active.lastY=y;
       const dx=x-active.x,dy=y-active.y;
-      if(!active.axis && Math.max(Math.abs(dx),Math.abs(dy))>=axisThresholdCells) active.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+      if(!active.axis){
+        const constrained=engine.movementAxis(active.id);
+        const magnitude=constrained==='x'?Math.abs(dx):constrained==='y'?Math.abs(dy):Math.max(Math.abs(dx),Math.abs(dy));
+        if(magnitude>=axisThresholdCells) active.axis=constrained??(Math.abs(dx)>=Math.abs(dy)?'x':'y');
+      }
       if(active.axis){
         const raw=active.axis==='x'?dx:dy;
         const requested=Math.sign(raw)*Math.min(9,Math.ceil(Math.abs(raw)));

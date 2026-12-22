@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-arrows-route",
+  "world": "toy-workshop",
+  "number": 29,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 65,
+  "pieces": [
+    {
+      "id": "tee",
+      "shape": "tee-down",
+      "color": "orange",
+      "column": 0,
+      "row": 3,
+      "movement": "right"
+    },
+    {
+      "id": "lift",
+      "shape": "bar-vertical-2",
+      "color": "red",
+      "column": 4,
+      "row": 3,
+      "movement": "up"
+    },
+    {
+      "id": "drop",
+      "shape": "bar-horizontal-2",
+      "color": "yellow",
+      "column": 2,
+      "row": 0,
+      "movement": "down"
+    },
+    {
+      "id": "return",
+      "shape": "single",
+      "color": "red",
+      "column": 6,
+      "row": 7,
+      "movement": "horizontal"
+    }
+  ],
+  "gates": [
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 3,
+      "span": 2,
+      "color": "orange"
+    },
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 4,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-bottom",
+      "side": "bottom",
+      "start": 2,
+      "span": 2,
+      "color": "yellow"
+    },
+    {
+      "id": "red-left",
+      "side": "left",
+      "start": 7,
+      "span": 1,
+      "color": "red"
+    }
+  ]
+}

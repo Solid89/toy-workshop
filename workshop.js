@@ -17,7 +17,8 @@ globalThis.addEventListener?.('hashchange',()=>{
   if(selectedFixture()!==fixtureId)globalThis.location?.reload();
 });
 const world = data.worlds[level.world];
-const levelTitle = fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`;
+const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes']]).get(fixtureId);
+const levelTitle = directionalTitle ?? (fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`);
 document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
 document.querySelector('.titleplate span').textContent = world.name;
@@ -62,6 +63,7 @@ function renderPieces(){
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
   workshopPlasticRenderer.draw(group,cells,color,workshopPlastic,addShape);
+  workshopPlasticRenderer.drawMovement(group,cells,piece.movement,addShape);
 }
   syncGates();
 }

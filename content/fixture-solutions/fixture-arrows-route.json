@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-arrows-route",
+  "moves": [
+    {
+      "pieceId": "drop",
+      "dx": 0,
+      "dy": 2,
+      "action": "move"
+    },
+    {
+      "pieceId": "lift",
+      "dx": 0,
+      "dy": -5,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "tee",
+      "dx": 7,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-right"
+    },
+    {
+      "pieceId": "drop",
+      "dx": 0,
+      "dy": 6,
+      "action": "exit",
+      "gateId": "yellow-bottom"
+    },
+    {
+      "pieceId": "return",
+      "dx": -7,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-left"
+    }
+  ]
+}

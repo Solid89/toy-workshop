@@ -79,6 +79,30 @@ const workshopPlasticRenderer = (() => {
       add(group,'use',{href:'#plastic-stud',transform:`translate(${col*unit+dx} ${row*unit+dy-lift}) scale(${scale})`,style:`color:${paint}`,'data-piece-stud':'true'});
     }
   }
-  return Object.freeze({boundaryLoops,corners,path,draw});
+  const arrowPaths = new Map([
+    ['right','M-22 0 H22 M10 -11 L22 0 L10 11'],
+    ['left','M22 0 H-22 M-10 -11 L-22 0 L-10 11'],
+    ['up','M0 22 V-22 M-11 -10 L0 -22 L11 -10'],
+    ['down','M0 -22 V22 M-11 10 L0 22 L11 10'],
+    ['horizontal','M-22 0 H22 M-10 -11 L-22 0 L-10 11 M10 -11 L22 0 L10 11'],
+    ['vertical','M0 -22 V22 M-11 -10 L0 -22 L11 -10 M-11 10 L0 22 L11 10']
+  ]);
+  function drawMovement(group,cells,movement,add){
+    const arrow=arrowPaths.get(movement);
+    if(!arrow)return;
+    const center=cells.reduce(([x,y],[cx,cy])=>[x+cx/cells.length,y+cy/cells.length],[0,0]);
+    // The cue always sits inside a filled cell, including on concave pieces.
+    const distance=([x,y])=>(x-center[0])**2+(y-center[1])**2;
+    const [column,row]=cells.reduce((closest,cell)=>distance(cell)<distance(closest)?cell:closest);
+    const cue=add(group,'g',{transform:`translate(${column*100+50} ${row*100+47})`,
+      'data-movement-cue':movement,'pointer-events':'none'});
+    add(cue,'circle',{cy:2,r:31,fill:'#101719',opacity:.85});
+    add(cue,'circle',{r:30,fill:'#16363b',stroke:'#c8a76c','stroke-width':2});
+    add(cue,'path',{d:arrow,fill:'none',stroke:'#07181e','stroke-width':7,transform:'translate(0 2)',
+      'stroke-linecap':'round','stroke-linejoin':'round'});
+    add(cue,'path',{d:arrow,fill:'none',stroke:'#fff1ca','stroke-width':5,
+      'stroke-linecap':'round','stroke-linejoin':'round'});
+  }
+  return Object.freeze({boundaryLoops,corners,path,draw,drawMovement});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=workshopPlasticRenderer;

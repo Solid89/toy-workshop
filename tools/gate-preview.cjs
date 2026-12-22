@@ -1,7 +1,7 @@
 // Board-only display fixture for the real gate + plastic renderer, not a campaign level.
 const fs=require('node:fs'),vm=require('node:vm'),plastic=require('../plastic.js'),gates=require('../gates.js'),stitches=require('../stitches.js');
 const fixtureId=process.argv.find(a=>a.startsWith('--fixture='))?.split('=')[1];
-if(fixtureId&&!/^fixture-(6x6|7x8|9x9)$/.test(fixtureId))throw Error('Unknown board fixture');
+if(fixtureId&&!/^fixture-(6x6|7x8|9x9|arrows-intro|arrows-route)$/.test(fixtureId))throw Error('Unknown board fixture');
 const level=fixtureId?require('../content/fixtures/'+fixtureId+'.json'):require('../content/levels/003.json'),catalog=require('../content/catalog.json');
 const shapes=Object.fromEntries(catalog.shapes.map(s=>[s.id,s.rows.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='X'?[[x,y]]:[]))]));
 const colors=Object.fromEntries(catalog.colors.map(c=>[c.id,c]));
@@ -42,6 +42,7 @@ for(const part of level.pieces.filter(p=>(actual||p.color!=='red')&&(!hammerRemo
  const group=make(wrapper,'g',state?{transform:'translate('+state.offset.join(' ')+')'}:exiting?{transform:'translate(-242 0)'}:{});
  if(rewindFrame?.focus===part.id)group.attrs.style='filter:drop-shadow(0 0 4px #ffe2a080)';
  plastic.draw(group,cells,'var('+paint+')',config,make);
+ plastic.drawMovement(group,cells,part.movement,make);
 }
 renderer.sync(level.pieces.filter(p=>actual||p.color!=='red'));
 const outer=width+depth*2,margin=14;

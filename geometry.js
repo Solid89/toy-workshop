@@ -3,6 +3,13 @@ const workshopGeometry = (() => {
   const MAX = 9;
   const integer = Number.isSafeInteger;
   const key = (x,y) => `${x},${y}`;
+  const movementSides = new Map([
+    ['horizontal', ['left','right']], ['vertical', ['top','bottom']],
+    ['left',['left']], ['right',['right']], ['up',['top']], ['down',['bottom']]
+  ]);
+  const sideFor = (dx,dy) => dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'top' : 'bottom';
+  const permits = (piece,dx,dy) => (dx===0&&dy===0) ||
+    !Object.hasOwn(piece,'movement') || movementSides.get(piece.movement).includes(sideFor(dx,dy));
   function occupiedCells(piece, shapes) {
     const cells = shapes[piece.shape]?.cells;
     if (!Array.isArray(cells) || !cells.length || !integer(piece.column) || !integer(piece.row)) throw new Error('Invalid piece geometry');
@@ -21,6 +28,7 @@ const workshopGeometry = (() => {
     const occupancy = new Map();
     for (const p of level.pieces) {
       if (typeof p.id !== 'string' || !p.id || pieces.has(p.id)) throw new Error('Invalid or duplicate piece ID');
+      if (Object.hasOwn(p,'movement') && !movementSides.has(p.movement)) throw new Error('Invalid movement restriction');
       const cells = occupiedCells(p,shapes);
       for (const [x,y] of cells) {
         if (!inside(x,y) || occupancy.has(key(x,y))) throw new Error('Invalid initial placement');
@@ -35,6 +43,7 @@ const workshopGeometry = (() => {
       if (!pieces.has(id)) return {ok:false,reason:'unknown-piece'};
       if (![dx,dy].every(integer) || (dx!==0 && dy!==0)) return {ok:false,reason:'invalid-displacement'};
       const p=pieces.get(id), mask=masks.get(id);
+      if (!permits(p,dx,dy)) return {ok:false,reason:'restricted-direction',clearSteps:0};
       const distance=Math.abs(dx)+Math.abs(dy), sx=Math.sign(dx), sy=Math.sign(dy);
       // Check every intermediate cell, not only the destination. A blocked move is atomic.
       for(let step=1;step<=distance;step++) {
@@ -51,7 +60,8 @@ const workshopGeometry = (() => {
     function exitPath(id,dx,dy) {
       if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
       const p=pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
-      const side=sx<0?'left':sx>0?'right':sy<0?'top':'bottom';
+      if (!permits(p,dx,dy)) return null;
+      const side=sideFor(dx,dy);
       const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
       const cross=cells.map(([x,y])=>sx?y:x);
       const gate=(level.gates??[]).find(g=>g.side===side && g.color===p.color && cross.every(v=>v>=g.start&&v<g.start+g.span));
@@ -63,11 +73,11 @@ const workshopGeometry = (() => {
       }
       return {gateId:gate.id,distance};
     }
-    // Destruction is not a gate traversal. Only ordinary pieces are eligible;
-    // future mechanic-bearing pieces require an explicit policy decision.
+    // Directional arrows constrain sliding, including exits. Hammer still
+    // destroys these ordinary pieces without traversing a gate.
     function canDestroy(id){
       const p=pieces.get(id);
-      return !!p&&Object.keys(p).every(k=>['id','shape','color','variant','column','row'].includes(k));
+      return !!p&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement'].includes(k));
     }
     function remove(id){
       const p=pieces.get(id);
@@ -94,7 +104,12 @@ const workshopGeometry = (() => {
       for(const [x,y] of mask) occupancy.set(key(p.column+x,p.row+y),id);
       return result;
     }
-    return Object.freeze({columns,rows,snapshot,at,inspect,move,exitPath,exit,canDestroy,destroy});
+    function movementAxis(id) {
+      const sides = movementSides.get(pieces.get(id)?.movement);
+      if (!sides) return null;
+      return sides.some(side=>side==='left'||side==='right')?'x':'y';
+    }
+    return Object.freeze({columns,rows,snapshot,at,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

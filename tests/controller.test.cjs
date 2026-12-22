@@ -627,3 +627,29 @@ for (const filename of process.env.WORKSHOP_SMOKE_HTML
     a.equal(game.read('JSON.stringify(boardEngine.snapshot())'), initial);
   });
 }
+
+test('directional controller: export cues, forbidden swipe, solution and rewind',()=>{
+  for(const file of ['dist/index.html','dist/offline/index.html']){
+    for(const fixture of ['fixture-arrows-intro','fixture-arrows-route']){
+      const b=boot(storage(),file,{animated:true,hash:'#'+fixture,scale:.33,offsetX:13,offsetY:150});
+      const original=JSON.stringify(b.read('boardEngine.snapshot()'));
+      const pieces=b.get('#pieces'),cueCount=()=>pieces.children.filter(wrapper=>
+        wrapper.children[0].children.some(node=>node.attrs['data-movement-cue'])).length;
+      assertDirectionalCues();
+      function assertDirectionalCues(){a.equal(cueCount(),b.read('boardEngine.snapshot().length'));}
+      const blocked=fixture.endsWith('intro')?'oneway':'tee';
+      b.gesture(blocked,fixture.endsWith('intro')?1:-1,0);
+      a.equal(b.read('session.snapshot().moves'),0);
+      for(const move of require('../content/fixture-solutions/'+fixture+'.json').moves){
+        b.gesture(move.pieceId,move.dx,move.dy);
+      }
+      a.equal(b.read('boardEngine.snapshot().length'),0);
+      a.equal(b.read('session.snapshot().state'),'won');
+      b.get('#restart').emit('click');
+      b.advance(2000);
+      a.equal(JSON.stringify(b.read('boardEngine.snapshot()')),original);
+      a.equal(b.read('session.snapshot().state'),'ready');
+      assertDirectionalCues();
+    }
+  }
+});

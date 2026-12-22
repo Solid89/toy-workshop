@@ -111,9 +111,25 @@ def validate_level(level, worlds, shapes, colors, board_limits):
             require(pos not in occupied, f"{pid}: overlaps {occupied.get(pos)} at {pos}")
             occupied[pos] = pid
         height, width = len(shape["rows"]), len(shape["rows"][0])
-        require(any(g["color"] == piece["color"] and g["span"] >=
-                    (height if g["side"] in ("left", "right") else width) for g in gates.values()),
-                f"{pid}: no matching gate wide enough")
+        allowed_sides = {
+            "horizontal": ("left", "right"), "vertical": ("top", "bottom"),
+            "left": ("left",), "right": ("right",), "up": ("top",), "down": ("bottom",)
+        }
+        restricted = "movement" in piece
+        movement = piece.get("movement")
+        require(not restricted or isinstance(movement, str) and movement in allowed_sides,
+                f"{pid}: invalid movement restriction")
+        def compatible(gate):
+            side = gate["side"]
+            horizontal = side in ("left", "right")
+            lane, span = (y, height) if horizontal else (x, width)
+            if gate["color"] != piece["color"] or gate["span"] < span:
+                return False
+            if not restricted:
+                return True
+            return side in allowed_sides[movement] and gate["start"] <= lane and lane+span <= gate["start"]+gate["span"]
+        require(any(compatible(gate) for gate in gates.values()),
+                f"{pid}: no matching gate wide enough in a permitted direction and lane")
 
 
 def load_content(root):

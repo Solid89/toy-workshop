@@ -7,7 +7,7 @@ const level=(w,h)=>content.fixtures['fixture-'+w+'x'+h];
 const cert=id=>JSON.parse(fs.readFileSync('content/fixture-solutions/'+id+'.json','utf8'));
 test('expanded fixtures: isolated from released campaign, larger distinct layouts and verified certificates',()=>{
  a.deepEqual(Object.keys(content.levels),['workshop-003']);a.equal(content.previewLevelId,'workshop-003');
- a.equal(Object.keys(content.fixtures).length,3);
+ a.equal(Object.keys(content.fixtures).filter(id=>/^fixture-\d+x\d+$/.test(id)).length,3);
  const report=verifyCampaign({...content,levels:content.fixtures},path.join('content','fixture-solutions'));a.equal(report.ok,true);
  for(const [w,h,count,moves] of specs){
    const l=level(w,h),b=geo.create(l,content.shapes),r=verifyReplay(l,content.shapes,cert(l.id),loadDragOptions());

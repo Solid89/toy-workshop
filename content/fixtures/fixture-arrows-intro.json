@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-arrows-intro",
+  "world": "toy-workshop",
+  "number": 29,
+  "columns": 6,
+  "rows": 6,
+  "countdownSeconds": 45,
+  "pieces": [
+    {
+      "id": "slider",
+      "shape": "bar-horizontal-2",
+      "color": "orange",
+      "column": 0,
+      "row": 2,
+      "movement": "horizontal"
+    },
+    {
+      "id": "crossbar",
+      "shape": "bar-vertical-2",
+      "color": "red",
+      "column": 3,
+      "row": 2,
+      "movement": "vertical"
+    },
+    {
+      "id": "oneway",
+      "shape": "single",
+      "color": "yellow",
+      "column": 4,
+      "row": 5,
+      "movement": "left"
+    }
+  ],
+  "gates": [
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 2,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "red-bottom",
+      "side": "bottom",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 5,
+      "span": 1,
+      "color": "yellow"
+    }
+  ]
+}

@@ -1,31 +1,31 @@
 {
-  "checkpoint": 28,
-  "stage": "Efficiency and visual audit before 29",
+  "checkpoint": 29,
+  "stage": "Directional movement restrictions",
   "referenceGameRecovery": {
-    "file": "Toy_Workshop_Checkpoint_28.zip",
-    "sha256": "992f42c65c8433686d2cfabbc4db6eead18ce882fefffc92033f5bc3fee79767",
-    "revision": "7aac0cee717d104a14dd8d71aaab516a90fd10db",
-    "verifiedTests": 166,
+    "file": "Toy_Workshop_Checkpoint_29.zip",
+    "testedChecks": 61,
     "verifiedReplayMoves": [
       9,
       18,
       29,
-      44
+      44,
+      4,
+      5
     ]
   },
-  "recoveryNote": "The audit handoff adds this manifest, reference originals, workflow and tools. Its external checksum and verified Library receipt identify that archive. The gameplay binaries retain Checkpoint 28.",
+  "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package.",
+  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards.",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9×9, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
     "Browser and iOS startup/rendering confirmation",
     "Visual refinement and missing map details in audit report",
     "Human timer and compact touch playtest"
   ],
-  "exportEvidence": "Exact standalone 27 and 28 plus offline 28 passed Node controller startup checks. Browser unavailable. Renderer-derived sample and Freeze composites reviewed separately.",
+  "exportEvidence": "Standalone and offline controller smoke passed. Real browser startup remains blocked by missing Chromium.",
   "next": {
-    "checkpoint": 29,
-    "goal": "Directional and axis-only movement, cues, restrictions and replay",
+    "checkpoint": 30,
+    "goal": "Linked keys and locks, visible lock state, matching IDs, blocked access and verified replay",
     "model": "Sol 6.2 Work Medium",
     "dependencies": [
       "geometry",
@@ -33,6 +33,7 @@
       "gates",
       "replay",
       "restart",
+      "hammer",
       "playable startup"
     ]
   },
