@@ -4,7 +4,7 @@ const workshopGame = (() => {
   const GEO = workshopGeometry, X = workshopFittings, S = workshopSound;
   const SAND = 15, FREEZE = 10;                               // seconds an hourglass adds, and seconds the clock stands still
   const FLIP = 8000, FLASH = 1700;                            // running time between two colours of an exit, and how long before the change it flashes
-  const WAIT = 4000, TAP = 380, COMBO = 4500;                 // how long he lets you think, how short a tap is, how close together exits count as a run
+  const WAIT = 4000, YAWN = 24000, TAP = 380, COMBO = 4500;   // how long he lets you think before he fidgets, and before he yawns; how short a tap is; how close together exits count as a run
   const STAR_X = [557, 599, 641], STAR_Y = 146, PAPER = {red:'#f7b9a8', blue:'#a9cbff', green:'#a8e6b8', yellow:'#ffe9a0', purple:'#e0b3ea', rainbow:'#ffffff', wood:'#f2d6ae'};
   const ease = t => t < .5 ? 2*t*t : 1-(-2*t+2)**2/2, cap = s => s[0].toUpperCase()+s.slice(1);
   // What he says when he is tapped: how he moves, the words, his voice.
@@ -66,7 +66,7 @@ const workshopGame = (() => {
     function move(e, x, y) {
       const p = play; if (!p) return; if (e.buttons && !p.result) light(x, y); if (e.pointerId !== p.pointer) return; if (!p.session.canCommit()) return cancel();
       const finger = cellAt(x, y), d = p.glide.update(...finger), o = p.offsets.get(p.held); if (!d) return; if (d.base) carried(p, o, d);
-      const cell = [Math.round(d.dx), Math.round(d.dy)]; if (cell.join() !== o.cell.join()) sfx('tick', {gain:.55}); o.cell = cell; o.pull = 0;
+      const cell = [Math.round(d.dx), Math.round(d.dy)]; if (cell.join() !== o.cell.join()) sfx(oneWay(p, o.cell, cell) ? 'oneway' : 'tick', oneWay(p, o.cell, cell) ? {} : {gain:.55}); o.cell = cell; o.pull = 0;
       // Exits are magnetic: the block leans toward its own exit, then is taken without letting go.
       let end = [d.dx, d.dy]; if (d.exit) { o.pull = d.exit.pull; o.gate = d.exit.gateId; const lean = .22*o.pull*o.pull; end = [end[0]+d.exit.dir[0]*lean, end[1]+d.exit.dir[1]*lean]; }
       // A block held up by another can suddenly have a long way to go once the finger finds a way round. It rushes there along that way.
@@ -74,6 +74,8 @@ const workshopGame = (() => {
       if (o.trail) o.trail.push(...d.path, end); else if (jump > .4 && !calm()) { o.trail = [...d.path, end]; sfx('rush'); } else [o.dx, o.dy] = end;
       if (d.exit?.take) drop(d.exit);
     }
+    // Did the held block, or its partner, just roll onto a one-way square?
+    const oneWay = (p, from, to) => (p.level.ratchets ?? []).some(r => [p.held, p.mate].filter(Boolean).some(id => { const q = find(id), on = ([dx, dy]) => cellsOf(q).some(c => q.column+c[0]+dx === r.column && q.row+c[1]+dy === r.row); return on(to) && !on(from); }));
     // The held block touched paint or the button on its way: its home square moved under it, and the drag goes on.
     function carried(p, o, d) { const [bx, by] = d.base; o.dx -= bx; o.dy -= by; o.cell = [o.cell[0]-bx, o.cell[1]-by]; o.trail = o.trail?.map(([a, b]) => [a-bx, b-by]) ?? null; p.based = true; touched(p, p.held, d); }
     function touched(p, id, r) {
@@ -107,7 +109,7 @@ const workshopGame = (() => {
         const after = find(id); if (!after) { p.offsets.delete(id); continue; } const rest = {dx:piece.column+o.dx-after.column, dy:piece.row+o.dy-after.row};
         if (o.trail) { const turn = ([x, y]) => [piece.column+x-after.column, piece.row+y-after.row]; p.offsets.set(id, {...rest, settle:true, trail:[...o.trail.map(turn), [0, 0]]}); } else if (rest.dx || rest.dy) glideHome(p, id, rest, 120); else p.offsets.delete(id);
       }
-      if (result.exited) consequences(p, out, result); else if (result.peeled) { chuted(p); note(find(result.gone)?.inner ? 'One layer off' : 'The inside is ' + find(result.gone)?.color); }
+      if (result.exited) consequences(p, out, result); else if (result.peeled) { chuted(p); sfx('doll', {wait:.1}); note(find(result.gone)?.inner ? 'One layer off' : 'The inside is ' + find(result.gone)?.color); }
       else { touched(p, result.id, result); const stop = barrierTo(find(result.id)); if (stop) refuse(stop); else if (!result.dx && !result.dy && !p.based) sfx('bump'); else sfx('put'); }
       record(p, {...result, dx:result.dx || +p.based});
     }
@@ -153,7 +155,7 @@ const workshopGame = (() => {
     // The stars go one by one, the last hanging on longest while the robot watches. Then he drops out of sight, and only then the dialog.
     // `rung`: the alarm blocks that went off, when it was not the clock.
     function fail(rung) {
-      const p = play, lit = C.rate(p.uses), lag = rung ? 900 : 0; p.result = 'failed'; cancel(); p.armed = false; p.lost = true; S.speed(1); if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000});
+      const p = play, lit = C.rate(p.uses), lag = rung ? 900 : 0; p.result = 'failed'; cancel(); p.armed = false; p.lost = true; S.speed(1); if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000}); sfx('bot_sad', {wait:lag/1000+1.1, gain:.8});
       let left = {hearts:0, stamps:0}; try { left = save().lose(); } catch { left.hearts = save().peek().hearts; }
       if (!calm()) for (let k = 0; k < lit; k++) p.falls.push({i:lit-1-k, t0:now()+lag+350+k*430, hang:k === lit-1 ? 1250 : 560}); p.grief = lag+350+(lit-1)*430+1250;
       if (!calm()) tween(p.grief+workshopRobot.LET_GO, () => { if (play === p) sfx('tumble'); }); tween(p.grief+1250, () => { if (play === p) env.lost(p, left, rung ? 'The alarm went off!' : 'Time’s up!'); });
@@ -199,7 +201,7 @@ const workshopGame = (() => {
       if (solid) rime(g); else if (!bare) for (const [i, edge] of [[0, 0, 200, h], [824, 0, 200, h], [200, h-170, 624, 170], [200, 0, 624, 60+s.head]].entries()) frost.icy('frost'+i, edge, 0, rime, .7);   // it only touches the edges
       if (p.thawing) frost.water(ice, p.board, s); if (p.lost) { const k = calm() ? 1 : Math.min(1, (t-(p.lostAt ??= t))/1600), v = g.createLinearGradient(0, s.head+430, 0, s.head+620); v.addColorStop(0, 'rgba(1,8,14,0)'); v.addColorStop(1, `rgba(1,8,14,${.58*k})`); fill(v, s.head+430); }
       drawFalls(p, s); if (p.word) { const u = t-p.word.t0, k = calm() ? 1 : u < 420 ? workshopStage.spring(u/420) : u > 1960 ? (2100-u)/140 : 1; if (u > 2100) p.word = null; else F.bubble(p.word.text, 704, 204+s.head, k, {size:33, wide:330, side:-1}); }
-      const msg = t < p.noteUntil ? p.note : ''; if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width+48; g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
+      if (tick.state === 'ready' && !tick.suspended && !p.yawned && t-p.idleAt > YAWN) { p.yawned = true; p.robot.poke('wave', t); p.word = {text:'Take your time… yaaawn.', t0:t}; sfx('bot_yawn'); } const msg = t < p.noteUntil ? p.note : ''; if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width+48; g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
     }
     // What the running clock drives: two-colour exits, and the last ten seconds.
     function clockwork(p, snap) {

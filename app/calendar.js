@@ -4,7 +4,7 @@ const workshopCalendar = (() => {
   function create(env) {
     const {g, D, C, now, calm, sfx, save, button, H, refresh, F, go} = env, scroll = T.scroller(now, calm); let t0 = 0, named = null;
     const Y0 = () => F.extra()*.2+196, live = () => save().live(), coming = () => save().coming(), view = () => H()-Y0();
-    function enter() { t0 = now(); named = null; F.clear(); scroll.pos = 0; }
+    function enter() { if (live().some(e => /carols|christmas/.test(e.tune ?? ''))) sfx('jingle', {wait:.12}); t0 = now(); named = null; F.clear(); scroll.pos = 0; }
     const art = (g, kind, id, x, y, s, ghost) => kind === 'toy' ? S.toy(g, id, x, y, s, ghost) : workshopAvatar.item(g, id, x, y, s*.82, ghost, save().look());
     const nameOf = (kind, id) => kind === 'toy' ? C.toy(id).name : C.NAMES[id];
     function poster(e, y, i) {

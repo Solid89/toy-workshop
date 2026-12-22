@@ -1,9 +1,9 @@
 // Shared by the browser checks: a small local server (the game loads sounds and toys from files beside the page), a phone-size page, saves made
-// with the real rules, and solving a level with real pointer drags from its stored solution.
+// with the real rules, and solving a level with real pointer drags from its stored solution. DIST=folder tests a copy of the build.
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),C=require('../../app/campaign.js');
 const TYPES={html:'text/html',js:'text/javascript',webp:'image/webp',m4a:'audio/mp4',mp3:'audio/mpeg',json:'application/json',webmanifest:'application/manifest+json',png:'image/png'};
-const serve=(dir=root+'/dist',port=0)=>new Promise(done=>{const s=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url.split(/[?#]/)[0]));if(f.endsWith('/'))f+='index.html';
+const serve=(dir=process.env.DIST||root+'/dist',port=0)=>new Promise(done=>{const s=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url.split(/[?#]/)[0]));if(f.endsWith('/'))f+='index.html';
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':TYPES[f.split('.').pop()]||'application/octet-stream','cache-control':'no-store'});r.end(d);});});
   s.listen(port,'127.0.0.1',()=>done({port:s.address().port,close:()=>new Promise(ok=>{s.closeAllConnections();s.close(ok);})}));});
 // A save as it stands after winning every level up to `through`; `edit(state)` can change it further.

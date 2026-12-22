@@ -58,6 +58,7 @@ const workshopStars = (() => {
       s.landed++; if (count > 1) s.sfx('star'+s.landed); }
     if (!calm && count === 3 && t > end+260 && !s.cheered) { s.cheered = true; s.sfx('cheer'); confetti(s, cx, cy, 70, 640); }
     if (!calm && count === 3 && t > end+900 && s.cheered === true) { s.cheered = 2; confetti(s, 0, h*.8, 34, 900); confetti(s, w, h*.8, 34, 900); }
+    if (!calm && count === 2 && t > end+240 && !s.cheered) { s.cheered = true; s.sfx('nice'); }
     if (!calm && count === 1 && t > 1150 && !s.cheered) { s.cheered = true; s.sfx('sad'); }
     if (calm && !s.cheered) { s.cheered = true; s.landed = count; s.sfx(['sad', 'star2', 'cheer'][count-1]); }
     // turning rays behind three stars

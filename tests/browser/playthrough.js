@@ -1,34 +1,29 @@
-// Plays levels FROM..TO with real pointer drags from their stored solutions, corners included; the finger never leaves the screen.
-// usage: node tests/browser/playthrough.js [from to step]
-const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'../..');const [from=1,to=100,step=1]=process.argv.slice(2).map(Number);
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:375,height:667},hasTouch:true});
-  const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+root+'/dist/index.html');
-  let failures=0;
-  for(let n=from;n<=to;n+=step){
-    const {replay,drags}=JSON.parse(fs.readFileSync(`${root}/content/campaign/${String(n).padStart(3,'0')}.json`));
-    await p.evaluate(n=>{localStorage.clear();localStorage.setItem('toy-workshop.save',JSON.stringify({version:1,revision:1,completedThrough:n-1,coins:0,inventory:{freeze:0,hammer:0,sand:0},settings:{motion:'reduced',sound:false,haptics:false},practiceBestMoves:{}}));},n);
-    await p.reload();await p.waitForSelector('body[data-ready]');
-    await p.click(`text=Play Level ${n}`);
-    if(await p.locator('dialog[open]').count())await p.click('dialog[open] .go');
-    let bad=null;
-    let k=0;
-    for(const [i,count] of drags.entries()){const legs=replay.moves.slice(k,k+=count),m=legs[0];
-      const pts=await p.evaluate(legs=>{const {pieceId:id,dx,dy}=legs.at(-1);const P=workshopDebug.play,piece=P.engine.snapshot().find(q=>q.id===id);
-        const cells=workshopGeometry.occupiedCells(piece,workshopCampaignData.shapes);
-        // grab the trailing cell so the finger has the most room ahead
-        cells.sort((a,b)=>(a[0]*dx+a[1]*dy)-(b[0]*dx+b[1]*dy));const [x,y]=cells[0];
-        const clamp=([a,b])=>[Math.max(1,Math.min(innerWidth-1,a)),Math.max(1,Math.min(innerHeight-1,b))];
-        let X=x+.5,Y=y+.5;return [workshopDebug.toClient(X,Y),...legs.map(l=>clamp(workshopDebug.toClient(X+=l.dx,Y+=l.dy)))];},legs);
-      await p.mouse.move(...pts[0]);await p.mouse.down();for(const at of pts.slice(1))await p.mouse.move(...at);await p.mouse.up();
-      const moved=await p.evaluate(()=>workshopDebug.play.session.snapshot().moves);
-      if(moved!==i+1){bad=`drag ${i+1} (${legs.map(l=>l.action+' '+l.pieceId+' '+l.dx+','+l.dy).join(' | ')}) counted ${moved}`;break;}
-    }
-    if(!bad&&!(await p.evaluate(n=>workshopDebug.save().completedThrough===n,n)))bad='win not saved';
-    if(!bad&&!(await p.evaluate(n=>workshopDebug.save().stars['level-'+String(n).padStart(3,'0')]===3,n)))bad='no items used, but not three stars';
-    if(!bad){const left=await p.evaluate(()=>workshopDebug.play.session.snapshot().seconds);if(left<1)bad='won with no time left';}
-    if(bad){failures++;console.log('FAIL level',n,bad);}
+// Plays levels FROM..TO one after another without ever reloading, as one long session: every block is dragged by a real pointer along the stored
+// solution, corners included, with the finger on the screen. After each win: three stars, the win saved, time left on the clock, and on to the next
+// level through the map, its new sections and its new worlds. At the end the page must not have grown.
+// usage: node tests/browser/playthrough.js            the whole game in four workers side by side (about six minutes)
+//        node tests/browser/playthrough.js FROM TO    one worker
+const kit=require('./kit.js'),{spawn}=require('node:child_process'),[from,to]=process.argv.slice(2).map(Number);
+if(!from)Promise.all([[1,250],[251,500],[501,750],[751,1000]].map(r=>new Promise(done=>spawn(process.execPath,[__filename,...r],{stdio:'inherit'}).on('exit',done)))).then(all=>process.exit(all.some(Boolean)?1:0));
+else(async()=>{
+  const quiet=s=>{s.settings={...s.settings,motion:'reduced',sound:false,music:false,haptics:false};s.daily.day='2026-08-20';},{p,errors,press,dialog,use,close}=await kit.open({w:375,h:667,save:kit.saved(from-1,quiet)});
+  const cdp=await p.context().newCDPSession(p),size=async()=>{await cdp.send('HeapProfiler.collectGarbage');const m=await cdp.send('Performance.getMetrics'),v=k=>m.metrics.find(q=>q.name===k).value;return {heap:v('JSHeapUsedSize')/1e6,nodes:v('Nodes')};};await cdp.send('Performance.enable');
+  let bad=0,first=null,worlds=0,tight=1;const fail=(n,why)=>{bad++;console.log('FAIL level',n,why);};
+  for(let n=from;n<=to;n++){
+    try{
+      await p.waitForFunction(n=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label')==='Play level '+n);return b&&workshopDebug.screen==='map'&&!workshopDebug.party.busy&&!workshopDebug.map.riding;},n,{timeout:15000});
+      await press('Play level');if(await dialog())await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());
+      const why=await kit.solve(p,n);if(why){fail(n,why);throw Error('level given up');}
+      await p.waitForFunction(()=>document.getElementById('dialog').open,null,{timeout:8000});
+      const s=await p.evaluate(n=>{const s=workshopDebug.save(),P=workshopDebug.play;return {won:s.completedThrough===n,stars:s.stars['level-'+String(n).padStart(3,'0')],title:document.getElementById('dialog-title').textContent,left:P.session.snapshot().remainingMs/1000,all:P.level.countdownSeconds};},n);
+      if(!s.won)fail(n,'win not saved: '+s.title);if(s.stars!==3)fail(n,'no items used, but '+s.stars+' stars');if(s.left<1)fail(n,'won with no time left');tight=Math.min(tight,s.left/s.all);if(s.title!==(n===1000?'You finished Toy Workshop!':`Level ${n} complete!`))fail(n,s.title);
+      await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());
+      if(n%50===0){worlds++;for(let i=0;i<60&&await p.evaluate(()=>workshopDebug.party.busy);i++){await p.evaluate(()=>[...document.querySelectorAll('#hits button')].at(-1)?.click());await p.waitForTimeout(150);}}
+      if(n===from+9)first=await size();
+    }catch(e){fail(n,String(e.message).split('\n')[0]);await use(kit.saved(n,quiet));}
+    if(bad>8)break;
   }
-  console.log(`worker ${from}: done, ${failures} failures, ${errors.length} page errors ${errors.slice(0,3).join(';')}`);await b.close();process.exit(failures||errors.length?1:0);
+  const end=await size();if(first&&end.heap>first.heap+40)fail(to,`memory grew from ${first.heap.toFixed(0)} to ${end.heap.toFixed(0)} MB`);if(first&&end.nodes>first.nodes*2+500)fail(to,`page grew from ${first.nodes} to ${end.nodes} nodes`);
+  if(errors.length)fail(to,errors.length+' page errors: '+[...new Set(errors)].slice(0,3).join('; '));
+  console.log(`levels ${from}-${to}: ${bad?bad+' problems':'all won with three stars'}, ${worlds} new worlds, memory ${first?.heap.toFixed(0)} to ${end.heap.toFixed(0)} MB, nodes ${first?.nodes} to ${end.nodes}`);await close();process.exit(bad?1:0);
 })();

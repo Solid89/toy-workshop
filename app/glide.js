@@ -4,6 +4,7 @@
 const workshopGlide = (() => {
   const SLACK = .06, STEP = .1, CATCH = .45;                 // cells: collision forgiveness, sweep step, gap-finding reach
   const PULL_FROM = 1.1, TAKE_AT = .5, INTENT = .2, ALIGNED = .35;
+  const TUG = .7;                                            // how far the finger must pull past a stuck partner before the rope gives
   const REACH = .85, DRAW = .22;                             // how far to the side an exit reaches for its block, and how much it shifts it per touch update
   const LANDED = .3;                                         // how close to a square counts as standing on it, for paint and buttons
   const DIRS = [[-1,0],[1,0],[0,-1],[0,1]], WAYS = {left:[-1,0], right:[1,0], up:[0,-1], down:[0,1]};
@@ -103,16 +104,15 @@ const workshopGlide = (() => {
       }
     }
     // An open exit for the held block, or for the one tied to it, if it is lined up with it and not being pulled away.
+    // A partner on the rope can be stuck while the way out is clear: then a good tug takes the block from where it stands, and the rope gives.
     function nearExit() {
-      const h = held, land = [whole(h.px), whole(h.py)]; let best = null;
+      const h = held, land = [whole(h.px), whole(h.py)], step = .02; let best = null;
       for (const {piece, lim} of h.who) for (const [sx,sy] of DIRS) {
-        const left = sx < 0 ? h.px-lim.l : sx > 0 ? lim.r-h.px : sy < 0 ? h.py-lim.t : lim.b-h.py;
-        const skew = sx ? Math.abs(h.py-land[1]) : Math.abs(h.px-land[0]);
-        if (left > PULL_FROM || skew > ALIGNED || (best && best.left <= left)) continue;
-        const asked = sx*h.tx + sy*h.ty, lead = sx*(h.tx-h.px) + sy*(h.ty-h.py), moved = land[0] !== 0 || land[1] !== 0;
-        if (asked < INTENT && !(moved && lead > -.15)) continue;
+        const left = sx < 0 ? h.px-lim.l : sx > 0 ? lim.r-h.px : sy < 0 ? h.py-lim.t : lim.b-h.py, skew = sx ? Math.abs(h.py-land[1]) : Math.abs(h.px-land[0]);
+        const asked = sx*h.tx + sy*h.ty, lead = sx*(h.tx-h.px) + sy*(h.ty-h.py), moved = land[0] !== 0 || land[1] !== 0, tug = h.who.length > 1 && left > TAKE_AT && lead > .1 && !free(h.px+sx*step, h.py+sy*step) ? lead/TUG : 0;
+        if ((left > PULL_FROM && !tug) || skew > ALIGNED || (best && best.left <= left) || (asked < INTENT && !(moved && lead > -.15))) continue;
         const path = engine.exitPath(piece.id, sx, sy, {column:piece.column+land[0], row:piece.row+land[1]});
-        if (path) best = {id:piece.id, gateId:path.gateId, dir:[sx,sy], left, distance:path.distance, land, pull:clamp((PULL_FROM-left)/(PULL_FROM-TAKE_AT), 0, 1), take:left <= TAKE_AT};
+        if (path) best = {id:piece.id, gateId:path.gateId, dir:[sx,sy], left, distance:path.distance, land, pull:clamp(Math.max(tug, (PULL_FROM-left)/(PULL_FROM-TAKE_AT)), 0, 1), take:left <= TAKE_AT || tug >= 1};
       }
       return best;
     }
