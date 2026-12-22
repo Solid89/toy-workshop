@@ -14,14 +14,18 @@ test('the cart leaves and arrives level, turning smoothly on the way, and stops 
     a.ok(Math.abs(M.slope(r,.05)[0]-s)<1e-9&&Math.abs(M.slope(r,.95)[0]+s)<1e-9);
     for(let d=0;d<=w.len;d+=4){const [x,y]=M.slope(r,w.find(d)),h=Math.atan2(y,x)*180/Math.PI;a.ok(h>=-1e-6&&h<=180+1e-6);if(last!==null)a.ok(Math.abs(h-last)<9,`level ${n}: turns ${Math.abs(h-last)} in 4 units`);last=h;}}
 });
-test('ten districts of ten levels, with the bridge between levels 50 and 51',()=>{
-  a.equal(M.DISTRICTS.length,10);a.equal(new Set(M.DISTRICTS.map(d=>d.name)).size,10);
-  for(let n=1;n<=100;n++){const d=M.district(n);a.ok(n>=d.first&&n<=d.last);a.equal(d.world,n<=50?1:2);a.equal(M.levelAt(M.height(n)),n);}
-  for(let d=1;d<10;d++)a.ok(M.seam(d)>M.height(d*10)&&M.seam(d)<M.height(d*10+1));
-  a.ok(M.height(51)-M.height(50)>M.height(50)-M.height(49));
+test('a hundred neighbourhoods of ten levels in twenty worlds, with room for a tunnel between two worlds',()=>{
+  a.equal(M.DISTRICTS.length,100);a.equal(new Set(M.DISTRICTS.map(d=>d.name)).size,100);a.equal(new Set(M.DISTRICTS.map(d=>d.world)).size,20);
+  for(let n=1;n<=M.LAST;n++){const d=M.district(n);a.ok(n>=d.first&&n<=d.last);a.equal(d.world,Math.ceil(n/50));a.equal(M.levelAt(M.height(n)),n);}
+  for(let d=1;d<100;d++)a.ok(M.seam(d)>M.height(d*10)&&M.seam(d)<M.height(d*10+1));
+  for(let w=1;w<20;w++)a.ok(M.height(w*50+1)-M.height(w*50)>M.height(w*50)-M.height(w*50-1));
+});
+test('every world has its own look: name, colors, toys beside the track and a picture',()=>{
+  const W=require('../app/worlds.js'),worlds=Array.from({length:20},(_,i)=>W.world(i*50+1));a.equal(new Set(worlds.map(w=>w.name)).size,20);a.deepEqual(worlds.map(w=>w.n),worlds.map((_,i)=>i+1));
+  const looks=new Set();for(let w=0;w<20;w++){const seen=[];for(let n=w*50+1;n<=w*50+49;n++){const p=M.scenery(n);if(p)seen.push(p.item);}looks.add([...new Set(seen)].sort().join());}a.equal(looks.size,20);
 });
 test('scenery stands on the open side of the track',()=>{
-  for(let n=1;n<100;n++){const p=M.scenery(n);if(n%10===0){a.equal(p,null);continue;}a.ok(p.item);const [x]=M.at(M.rail(n),.5);a.ok((x-512)*p.side<0||Math.abs(x-512)<60,`level ${n}`);}
+  for(let n=1;n<M.LAST;n++){const p=M.scenery(n);if(n%10===0){a.equal(p,null);continue;}a.ok(p.item);const [x]=M.at(M.rail(n),.5);a.ok((x-512)*p.side<0||Math.abs(x-512)<60,`level ${n}`);}
 });
 test('gears rest, then turn whole teeth, and no two start together',()=>{
   let seed=5;const random=()=>(seed=(seed*16807)%2147483647)/2147483647,teeth=[15,16,16,34,6,16],c=G.create(teeth,random);
