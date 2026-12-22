@@ -17,7 +17,7 @@ function verifyReplay(level, shapes, replay, dragOptions={}) {
   if (!ownKeys(level,['schemaVersion','id','world','number','columns','rows','pieces','gates','countdownSeconds','crates']) ||
       level.schemaVersion!==1 || !Array.isArray(level.pieces) || !level.pieces.length ||
       !Array.isArray(level.gates) || !level.gates.length ||
-      !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId','thaw','crate','screwed','driver']) &&
+      !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId','thaw','crate','screwed','driver','inner']) &&
         ownKeys(shapes?.[p.shape],['id','rows','cells'])) ||
       !level.gates.every(g=>ownKeys(g,['id','side','start','span','color'])))
     return fail('unsupported-level-schema');
@@ -36,8 +36,8 @@ function verifyReplay(level, shapes, replay, dragOptions={}) {
       typeof m.pieceId!=='string' ||
       ![m.dx,m.dy].every(Number.isSafeInteger) ||
       ((m.dx===0)===(m.dy===0)) || Math.abs(m.dx)+Math.abs(m.dy)>geometry.MAX ||
-      !['move','exit'].includes(m.action) ||
-      (m.action==='exit'?typeof m.gateId!=='string':Object.hasOwn(m,'gateId')))
+      !['move','exit','peel'].includes(m.action) ||
+      (m.action!=='move'?typeof m.gateId!=='string':Object.hasOwn(m,'gateId')))
       return fail('invalid-move',step);
     const piece=board.snapshot().find(p=>p.id===m.pieceId);
     if(!piece)return fail('unknown-or-exited-piece',step,m.pieceId);
@@ -57,7 +57,8 @@ function verifyReplay(level, shapes, replay, dragOptions={}) {
     const committed=controller.finish(true);
     if(!committed?.ok || committed.dx!==m.dx || committed.dy!==m.dy ||
       Boolean(committed.exited)!==(m.action==='exit') ||
-      (committed.exited&&committed.gateId!==m.gateId))
+      Boolean(committed.peeled)!==(m.action==='peel') ||
+      ((committed.exited||committed.peeled)&&committed.gateId!==m.gateId))
       return fail('drag-commit-mismatch',step);
     trace.push({step,pieceId:m.pieceId,action:m.action,remaining:board.snapshot().length});
   }

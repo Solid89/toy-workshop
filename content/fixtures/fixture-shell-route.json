@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-shell-route",
+  "world": "toy-workshop",
+  "number": 35,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 80,
+  "pieces": [
+    {
+      "id": "egg",
+      "shape": "single",
+      "color": "red",
+      "column": 3,
+      "row": 4,
+      "inner": "yellow"
+    },
+    {
+      "id": "nest",
+      "shape": "single",
+      "color": "orange",
+      "column": 1,
+      "row": 1,
+      "inner": "red"
+    },
+    {
+      "id": "stone",
+      "shape": "single",
+      "color": "yellow",
+      "column": 3,
+      "row": 2
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 0,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "yellow-right",
+      "side": "right",
+      "start": 2,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 1,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "red-bottom",
+      "side": "bottom",
+      "start": 6,
+      "span": 1,
+      "color": "red"
+    }
+  ]
+}

@@ -19,10 +19,11 @@ const workshopRestart=(()=>{
     for(const step of history){
       const current=final.get(step.id);
       if(!current||current.opacity!==1||!vector(step.from)||!vector(step.to)||!equal(step.from,current.offset))return null;
-      if(!['move','exit','destroy'].includes(step.kind)||step.kind==='exit'&&typeof step.gateId!=='string')return null;
+      if(!['move','exit','destroy','peel'].includes(step.kind)||step.kind==='exit'&&typeof step.gateId!=='string')return null;
       if(step.kind==='destroy'&&!equal(step.from,step.to))return null;
-      if(step.kind!=='destroy'&&(step.from[0]!==step.to[0]&&step.from[1]!==step.to[1]||equal(step.from,step.to)))return null;
-      final.set(step.id,{offset:step.to.slice(),opacity:step.kind==='move'?1:0,gateId:step.kind==='exit'?step.gateId:null});
+      if(step.kind==='peel'&&step.from[0]!==step.to[0]&&step.from[1]!==step.to[1])return null;
+      if(step.kind!=='destroy'&&step.kind!=='peel'&&(step.from[0]!==step.to[0]&&step.from[1]!==step.to[1]||equal(step.from,step.to)))return null;
+      final.set(step.id,{offset:step.to.slice(),opacity:step.kind==='move'||step.kind==='peel'?1:0,gateId:step.kind==='exit'?step.gateId:null});
     }
     return {final,keys:new Set(history.map(s=>s.keyId).filter(Boolean)),drivers:new Set(history.map(s=>s.driver).filter(Boolean)),reverse:history.slice().reverse().map(s=>({...s,from:s.from.slice(),to:s.to.slice()}))};
   }
@@ -45,13 +46,14 @@ const workshopRestart=(()=>{
     for(let i=0;i<completed;i++){
       const s=steps[i];keys.delete(s.keyId);drivers.delete(s.driver);states.set(s.id,{offset:s.from.slice(),opacity:1,gateId:null});
     }
+    const peeled=new Set(steps.slice(completed).filter(x=>x.kind==='peel').map(x=>x.id));
     const s=steps[completed];
     if(s){
       const progress=ease(position-completed);
       const offset=s.to.map((v,i)=>v+(s.from[i]-v)*progress);
       states.set(s.id,{offset,opacity:s.kind==='destroy'?progress:1,gateId:s.kind==='exit'?s.gateId:null});
     }
-    return {states,keys,drivers,exits:steps.slice(completed).filter(x=>x.kind==='exit').length,focus:s?.id??null,turn:-360*t};
+    return {states,peeled,keys,drivers,exits:steps.slice(completed).filter(x=>x.kind==='exit').length,focus:s?.id??null,turn:-360*t};
   }
   function animate({plan,duration,paint,done,raf,caf,now}){
     let frame=null,finished=false;

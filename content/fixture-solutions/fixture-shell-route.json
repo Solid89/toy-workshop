@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-shell-route",
+  "moves": [
+    {
+      "pieceId": "stone",
+      "dx": 4,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-right"
+    },
+    {
+      "pieceId": "egg",
+      "dx": 0,
+      "dy": -5,
+      "action": "peel",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "nest",
+      "dx": 6,
+      "dy": 0,
+      "action": "peel",
+      "gateId": "orange-right"
+    },
+    {
+      "pieceId": "egg",
+      "dx": -4,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    },
+    {
+      "pieceId": "nest",
+      "dx": 0,
+      "dy": 7,
+      "action": "exit",
+      "gateId": "red-bottom"
+    }
+  ]
+}

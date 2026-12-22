@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-shell-intro",
+  "moves": [
+    {
+      "pieceId": "egg",
+      "dx": 0,
+      "dy": -3,
+      "action": "peel",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "egg",
+      "dx": -3,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    }
+  ]
+}

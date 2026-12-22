@@ -123,6 +123,9 @@ def validate_level(level, worlds, shapes, colors, board_limits):
             if flag in piece:
                 require(piece[flag] is True and not {"keyId", "lockId"} & set(piece), f"{pid}: invalid screw or screwdriver")
         require(not (piece.get("screwed") and piece.get("driver")), f"{pid}: a screwdriver cannot be screwed down")
+        if "inner" in piece:
+            reference(piece, "inner", colors, pid)
+            require(piece["inner"] != piece.get("color") and "keyId" not in piece and not piece.get("driver"), f"{pid}: invalid nested shell")
         shape = reference(piece, "shape", shapes, pid)
         color = reference(piece, "color", colors, pid)
         if "variant" in piece:
@@ -148,13 +151,14 @@ def validate_level(level, worlds, shapes, colors, board_limits):
             side = gate["side"]
             horizontal = side in ("left", "right")
             lane, span = (y, height) if horizontal else (x, width)
-            if gate["color"] != piece["color"] or gate["span"] < span:
+            if gate["color"] != wanted or gate["span"] < span:
                 return False
             if not restricted:
                 return True
             return side in allowed_sides[movement] and gate["start"] <= lane and lane+span <= gate["start"]+gate["span"]
-        require(any(compatible(gate) for gate in gates.values()),
-                f"{pid}: no matching gate wide enough in a permitted direction and lane")
+        for wanted in filter(None, (piece["color"], piece.get("inner"))):
+            require(any(compatible(gate) for gate in gates.values()),
+                    f"{pid}: no matching gate wide enough in a permitted direction and lane")
 
     require(key_ids == lock_ids, f"{key}: every key and lock ID must be paired")
     drivers = [p["color"] for p in pieces.values() if p.get("driver")]

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-master",
+  "moves": [
+    {
+      "pieceId": "tool",
+      "dx": 0,
+      "dy": -2,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "iced",
+      "dx": -1,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    },
+    {
+      "pieceId": "gift",
+      "dx": 0,
+      "dy": -4,
+      "action": "exit",
+      "gateId": "orange-top"
+    },
+    {
+      "pieceId": "toy",
+      "dx": 5,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-right"
+    },
+    {
+      "pieceId": "egg",
+      "dx": 0,
+      "dy": 4,
+      "action": "peel",
+      "gateId": "red-bottom"
+    },
+    {
+      "pieceId": "egg",
+      "dx": 4,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-right"
+    }
+  ]
+}

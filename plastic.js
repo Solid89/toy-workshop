@@ -200,6 +200,14 @@ const workshopPlasticRenderer = (() => {
     }
     return on=>{screws.setAttribute('opacity',on?'1':'0');screws.setAttribute('data-screws',on?'on':'off');};
   }
-  return Object.freeze({drawScrew,drawCrate,drawIce,boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
+  // The inner block lies underneath; a window on the shell previews its color.
+  function drawShell(group,cells,paint,inner,config,add){
+    draw(add(group,'g',{}),cells,inner,config,add);
+    const shell=add(group,'g',{'data-shell':'on'});
+    draw(shell,cells,paint,config,add);
+    add(shell,'path',{d:path(boundaryLoops(cells),29,16),fill:inner,'fill-rule':'evenodd',stroke:'#fff','stroke-width':4,'pointer-events':'none'});
+    return on=>{shell.setAttribute('display',on?'inline':'none');shell.setAttribute('data-shell',on?'on':'off');};
+  }
+  return Object.freeze({drawShell,drawScrew,drawCrate,drawIce,boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=workshopPlasticRenderer;

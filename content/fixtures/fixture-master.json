@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-master",
+  "world": "toy-workshop",
+  "number": 35,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 90,
+  "pieces": [
+    {
+      "id": "tool",
+      "shape": "single",
+      "color": "red",
+      "column": 0,
+      "row": 1,
+      "driver": true,
+      "movement": "up"
+    },
+    {
+      "id": "iced",
+      "shape": "single",
+      "color": "yellow",
+      "column": 0,
+      "row": 3,
+      "thaw": 1,
+      "keyId": "brass"
+    },
+    {
+      "id": "gift",
+      "shape": "single",
+      "color": "orange",
+      "column": 3,
+      "row": 3,
+      "crate": "box",
+      "lockId": "brass"
+    },
+    {
+      "id": "toy",
+      "shape": "single",
+      "color": "red",
+      "column": 2,
+      "row": 3,
+      "crate": "box",
+      "screwed": true
+    },
+    {
+      "id": "egg",
+      "shape": "single",
+      "color": "red",
+      "column": 3,
+      "row": 4,
+      "crate": "box",
+      "inner": "yellow",
+      "thaw": 3
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 0,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "orange-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "red-right",
+      "side": "right",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "red-bottom",
+      "side": "bottom",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-right",
+      "side": "right",
+      "start": 7,
+      "span": 1,
+      "color": "yellow"
+    }
+  ],
+  "crates": [
+    {
+      "id": "box",
+      "column": 2,
+      "row": 3,
+      "width": 2,
+      "height": 2,
+      "open": 2
+    }
+  ]
+}

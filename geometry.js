@@ -50,6 +50,7 @@ const workshopGeometry = (() => {
       if (Object.hasOwn(p,'thaw')&&(!integer(p.thaw)||p.thaw<1)) throw new Error('Invalid thaw count');
       for(const flag of ['screwed','driver'])if(Object.hasOwn(p,flag)&&(p[flag]!==true||Object.hasOwn(p,'keyId')||Object.hasOwn(p,'lockId')))throw new Error('Invalid screw or screwdriver');
       if(p.screwed&&p.driver)throw new Error('A screwdriver cannot be screwed down');
+      if(Object.hasOwn(p,'inner')&&(typeof p.inner!=='string'||!p.inner||p.inner===p.color||Object.hasOwn(p,'keyId')||p.driver))throw new Error('Invalid nested shell');
       const cells = occupiedCells(p,shapes);
       if (Object.hasOwn(p,'crate')&&(!crates.has(p.crate)||
           !cells.every(([x,y])=>within(crates.get(p.crate),x,y)))) throw new Error('Invalid crate member');
@@ -160,6 +161,15 @@ const workshopGeometry = (() => {
       const path=exitPath(id,dx,dy);
       if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
       const keyId=pieces.get(id).keyId,driver=pieces.get(id).driver?pieces.get(id).color:null;
+      // A shell stays behind at the gate: the block remains, flush, in its inner color.
+      const piece=pieces.get(id);
+      if(piece.inner){
+        const sx=Math.sign(dx),sy=Math.sign(dy),cells=masks.get(id).map(([x,y])=>[piece.column+x,piece.row+y]);
+        const steps=Math.min(...cells.map(([x,y])=>sx<0?x:sx>0?columns-1-x:sy<0?y:rows-1-y));
+        move(id,sx*steps,sy*steps);
+        const moved=pieces.get(id);moved.color=moved.inner;delete moved.inner;delete moved.variant;
+        return {ok:true,peeled:true,gateId:path.gateId};
+      }
       const frozen=[...pieces.keys()].filter(isFrozen);
       remove(id);exits++;
       for(const [cell,open] of shells)if(open<=exits){occupancy.delete(cell);shells.delete(cell);}

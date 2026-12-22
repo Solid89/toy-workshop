@@ -17,7 +17,7 @@ globalThis.addEventListener?.('hashchange',()=>{
   if(selectedFixture()!==fixtureId)globalThis.location?.reload();
 });
 const world = data.worlds[level.world];
-const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes'],['fixture-crate-intro','Practice · Crate basics'],['fixture-crate-route','Practice · Crate routes'],['fixture-combo','Practice · Combined'],['fixture-screw-intro','Practice · Screw basics'],['fixture-screw-route','Practice · Screw routes']]).get(fixtureId);
+const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes'],['fixture-crate-intro','Practice · Crate basics'],['fixture-crate-route','Practice · Crate routes'],['fixture-combo','Practice · Combined'],['fixture-screw-intro','Practice · Screw basics'],['fixture-screw-route','Practice · Screw routes'],['fixture-shell-intro','Practice · Shell basics'],['fixture-shell-route','Practice · Shell routes'],['fixture-master','Practice · All mechanics']]).get(fixtureId);
 const levelTitle = directionalTitle ?? (fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`);
 document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
@@ -48,7 +48,7 @@ const gateRenderer=workshopGateRenderer.mount({
   pieces,defs:document.getElementById('deck-defs'),ramps:document.getElementById('gate-ramps'),lips:document.getElementById('gate-lips'),add:addShape
 });
 const departures=new Map();
-function syncGates(){gateRenderer.sync(boardEngine.snapshot(),[...departures.values()].map(d=>d.color));}
+function syncGates(){const left=boardEngine.snapshot();gateRenderer.sync(left,[...departures.values()].map(d=>d.color).concat(left.map(p=>p.inner).filter(Boolean)));}
 function finishDepartures(){for(const d of [...departures.values()])d.finish();}
 let boardEngine = workshopGeometry.create(level, data.shapes);
 const pieceNodes = new Map();
@@ -72,7 +72,10 @@ function renderPieces(){
   const palette = data.colors[piece.color];
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
-  workshopPlasticRenderer.draw(group,cells,color,workshopPlastic,addShape);
+  if(piece.inner){
+    const setShell=workshopPlasticRenderer.drawShell(group,cells,color,`var(${data.colors[piece.inner].paint})`,workshopPlastic,addShape);
+    Object.assign(pieceNodes.get(piece.id),{setShell});
+  }else workshopPlasticRenderer.draw(group,cells,color,workshopPlastic,addShape);
   const link=piece.keyId??piece.lockId;
   workshopPlasticRenderer.drawMovement(group,cells,piece.movement,addShape,Boolean(link));
   const setLocked=workshopPlasticRenderer.drawLink(group,cells,piece,linkNumbers.get(link),addShape);
@@ -221,6 +224,7 @@ function startRewind(plan){
       const node=pieceNodes.get(id);
       translatePiece(node,state.offset);writeClip(node,gateRenderer.clipFor(state.gateId));
       if(node.lockId)node.setLocked(!frame.keys.has(node.lockId));
+      if(node.setShell)node.setShell(!frame.peeled.has(id));
       if(node.setScrewed)node.setScrewed(!frame.drivers.has(node.screwColor));
       if(node.rewindOpacity!==state.opacity){node.wrapper.setAttribute('opacity',state.opacity);node.rewindOpacity=state.opacity;}
       const focus=id===frame.focus;
@@ -238,6 +242,7 @@ function startRewind(plan){
       node.wrapper.removeAttribute('opacity');node.wrapper.removeAttribute('data-rewind-focus');
       delete node.rewindOpacity;delete node.rewindFocus;writeClip(node,gateRenderer.clipFor(null));
       if(node.lockId)node.setLocked(true);
+      if(node.setShell)node.setShell(true);
       if(node.setScrewed)node.setScrewed(true);
     }
     showExits(0);
@@ -407,6 +412,12 @@ function endDrag(e,commit){
       for(const id of result.unlocked)pieceNodes.get(id)?.setLocked(false);
       lockNotice='KEY '+linkNumbers.get(result.keyId)+' COLLECTED';
     }
+  }
+  else if(result.peeled){
+    const to=translation(result.id,0,0),node=pieceNodes.get(result.id);
+    recordRewind({id:result.id,kind:'peel',from:base.slice(),to});
+    node.setShell(false);drawOffset(result.id,0,0);writeClip(node,gateRenderer.clipFor(null));syncGates();
+    lockNotice='SHELL OFF';
   }
   else {
     if(result.ok&&(result.dx||result.dy))recordRewind({id:result.id,kind:'move',from:base.slice(),to:translation(result.id,0,0)});

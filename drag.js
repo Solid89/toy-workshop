@@ -43,7 +43,7 @@ const workshopDrag = (() => {
         }
       }
       const result=commit&&path&&Math.abs(offset)>=path.distance-0.000001?engine.exit(id,dx,dy):engine.move(id,dx,dy);
-      if(result.exited)return {id,dx,dy,...result};
+      if(result.exited||result.peeled)return {id,dx,dy,...result};
       if(!result.ok&&path){const safe=engine.inspect(id,dx,dy).clearSteps??0;const x=Math.sign(dx)*safe,y=Math.sign(dy)*safe;const fallback=engine.move(id,x,y);return {id,dx:x,dy:y,ok:fallback.ok};}
       return {id,dx:result.ok?dx:0,dy:result.ok?dy:0,ok:result.ok};
     }
