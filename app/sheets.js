@@ -1,7 +1,7 @@
 /* Art that is only fetched when it is needed: the toys, her portrait and the clay scenes. A picture that has not arrived yet leaves a soft
    shape in its place and is asked for again a little later. Only the sheets used last stay in memory. */
 const workshopSheets = (() => {
-  const D = workshopDraw, SHELVES = workshopToys, CELL = 320, KEEP = 16, pics = new Map(), shapes = new Map(), where = new Map(SHELVES.flatMap(q => q.items.map(([id], i) => [id, [q.id, i]])));
+  const D = workshopDraw, SHELVES = workshopToys, CELL = 320, KEEP = 12, pics = new Map(), shapes = new Map(), where = new Map(SHELVES.flatMap(q => q.items.map(([id], i) => [id, [q.id, i]])));
   function pic(url) {
     let p = pics.get(url); if (p) { pics.delete(url); pics.set(url, p); if (p.failed && performance.now()-p.failed > 6000) p = null; else return p.ready ? p.img : null; }
     p = {img:new Image(), ready:false, failed:0}; p.img.onload = () => { p.ready = true; }; p.img.onerror = () => { p.failed = performance.now(); }; p.img.src = url; pics.set(url, p);

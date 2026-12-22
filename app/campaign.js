@@ -19,7 +19,7 @@ const workshopCampaign = (() => {
   const SQUARES = 16, CARS = 6, BUTTONS = 2, STAMPS = 3, CHEST_TOYS = 4;
   // ----- toys -----
   const SHOP = SHELVES.filter(q => !q.kind), kindOf = k => SHELVES.filter(q => q.kind === k), SHELF_PRIZE = 3, SPARE = 200;   // SPARE: coins in place of a toy or a hat when she has them all
-  const ORDER = 1000, ORDER_LAST = 4;                          // the last few toys of an ordinary shelf can be ordered from the toymaker for coins
+  const ORDER = 750;                                           // once half of an ordinary shelf is hers, its other toys can be ordered from the toymaker for coins
   const toyAt = new Map(SHELVES.flatMap((q, shelf) => q.items.map(([k, name], i) => [k, {id:k, name, shelf, i}]))), toy = k => toyAt.get(k);
   const reward = shelf => TOOLS[shelf%3];
   // ----- her wardrobe -----
@@ -76,8 +76,8 @@ const workshopCampaign = (() => {
     const plain = (s, kind, amount) => { if (kind === 'coins') s.coins += amount; else if (kind === 'heart') s.hearts = Math.min(HEARTS, s.hearts+amount); else s.inventory[kind] += amount; return [{kind, amount}]; };
     // A named toy. The one that fills its shelf also pays that shelf's tools.
     function giveToy(s, k) { if (s.shelf[k]) return plain(s, 'coins', SPARE); s.shelf = {...s.shelf, [k]:1}; const t = toy(k), q = SHELVES[t.shelf], full = q.items.every(([i]) => s.shelf[i]); if (full) plain(s, reward(t.shelf), SHELF_PRIZE); return [{kind:'toy', id:k, name:t.name, shelf:t.shelf}, ...full ? [{kind:'shelf', shelf:t.shelf, name:q.name, reward:[reward(t.shelf), SHELF_PRIZE]}] : []]; }
-    // A surprise toy comes from the first four shelves with gaps, so shelves fill up steadily. When there are none left it is coins.
-    function anyToy(s) { const pool = SHOP.map(q => q.items.filter(([k]) => !s.shelf[k])).filter(q => q.length).slice(0, 4).flat(); return pool.length ? giveToy(s, pick(pool)[0]) : plain(s, 'coins', SPARE); }
+    // A surprise toy comes from the first three shelves with gaps, so shelves fill up steadily. When there are none left it is coins.
+    function anyToy(s) { const pool = SHOP.map(q => q.items.filter(([k]) => !s.shelf[k])).filter(q => q.length).slice(0, 3).flat(); return pool.length ? giveToy(s, pick(pool)[0]) : plain(s, 'coins', SPARE); }
     function giveItem(s, k) { if (s.closet[k] || !(k in NAMES)) return plain(s, 'coins', SPARE); s.closet = {...s.closet, [k]:1}; return [{kind:'item', id:k, name:NAMES[k]}]; }
     function anyItem(s) { const pool = PRIZES.filter(k => !s.closet[k]); return pool.length ? giveItem(s, pick(pool)) : plain(s, 'coins', SPARE); }
     const mark = (s, k) => { if (s.marks[k]) return false; s.marks = {...s.marks, [k]:1}; return true; };
@@ -96,8 +96,8 @@ const workshopCampaign = (() => {
       if (perfect) s.perfect = {...s.perfect, [key]:1};
       if (best === undefined || moves < best) s.practiceBestMoves = {...s.practiceBestMoves, [key]:moves};
       if (stars > had) s.stars = {...s.stars, [key]:stars};
-      // the toy that waits on every fifth level is hers once she has all three stars there
-      if (toyLevel(n) && stars === 3 && mark(s, 'toy-'+n)) prizes.push(...anyToy(s));
+      // the toys that wait on every fifth level are hers once she has all three stars there
+      if (toyLevel(n) && stars === 3 && mark(s, 'toy-'+n)) for (let i = 0; i < toysAt(n); i++) prizes.push(...anyToy(s));
       if (first && n % SECTION === 0) { s.wheel.spins++; prizes.push({kind:'spin', amount:1}, ...anyItem(s)); }
       if (first && n % WORLD === 0) { const w = worldOf(n); prizes.push(...giveToy(s, 'tr'+two(w)), ...giveItem(s, 'scene-w'+two(w)), ...giveItem(s, 'frame-w'+two(w))); }
       // a section, or a whole world, with every star
@@ -149,8 +149,8 @@ const workshopCampaign = (() => {
     // Four toys and something to wear.
     function openChest() { if (!hunt().ready) return null; const s = state(), got = [...Array.from({length:CHEST_TOYS}, () => anyToy(s)).flat(), ...anyItem(s)]; s.hunt.chests++; deal(s); commit(s); return got; }
 
-    // Ordering a missing toy: only the last ORDER_LAST of an ordinary shelf, so a shelf is earned first and finished with coins.
-    const orderable = k => { const t = toy(k), q = t && SHELVES[t.shelf], s = peek(); return Boolean(q) && !q.kind && !s.shelf[k] && q.items.filter(([i]) => !s.shelf[i]).length <= ORDER_LAST; };
+    // Ordering a missing toy: half of its shelf has to be won first, so a shelf is started with prizes and finished with coins.
+    const orderable = k => { const t = toy(k), q = t && SHELVES[t.shelf], s = peek(); return Boolean(q) && !q.kind && !s.shelf[k] && q.items.filter(([i]) => !s.shelf[i]).length <= q.items.length/2; };
     function order(k) { const s = state(); if (!orderable(k) || s.coins < ORDER) return null; s.coins -= ORDER; const got = giveToy(s, k); commit(s); return got; }
 
     // ----- her portrait -----
@@ -158,7 +158,8 @@ const workshopCampaign = (() => {
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slot]:k ?? ''}; commit(s); return true; }
     return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, mood, moodReady, spend, buy, setting, special, reset, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, coming:() => events.next(clock(), peek().days), owns, look, wear};
   }
-  const toyLevel = n => n % 5 === 0 && n % SECTION !== 0;
-  return {open, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, ORDER_LAST, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, id, rate, layout, toy, reward, toyLevel, worldOf, sectionOf};
+  // Every fifth level hides toys, and the farther up the road, the more of them.
+  const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;
+  return {open, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, id, rate, layout, toy, reward, toyLevel, toysAt, worldOf, sectionOf};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

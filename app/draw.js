@@ -5,9 +5,14 @@ const workshopDraw = (() => {
   const images={}, cache=new Map();
   function load(art){return Promise.all(Object.entries(art).map(([k,src])=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=src;images[k]=i;})));}
   function canvas(w,h){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;}
-  function memo(key,make){let v=cache.get(key);if(!v){v=make();cache.set(key,v);}return v;}
-  // Draw once at double size into a stage rectangle, then reuse: glows and shadows are costly every frame.
-  function baked(g,key,[x,y,w,h],draw,ox=0,oy=0){const c=memo('z'+key,()=>{const c=canvas(w*2,h*2),q=c.getContext('2d');q.scale(2,2);q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x+ox,y+oy,w,h);}
+  // Pictures made once and kept. A phone gives a page only so much picture memory, so when they fill LIMIT bytes, those that have not been
+  // drawn for a while are let go, oldest first; they are simply made again if they are needed.
+  const LIMIT=80e6,REST=1500;let kept=0;
+  function memo(key,make){let e=cache.get(key);const t=performance.now();if(!e){const v=make(),c=v.c??v;e={v,c,t,size:c.getContext?c.width*c.height*4:0};cache.set(key,e);kept+=e.size;if(kept>LIMIT)tidy(t);}e.t=t;return e.v;}
+  function tidy(t){for(const [k,e] of [...cache].filter(([,e])=>e.size&&t-e.t>REST).sort((a,b)=>a[1].t-b[1].t)){if(kept<LIMIT*.7)break;cache.delete(k);kept-=e.size;e.c.width=e.c.height=0;}}
+  // Draw once into a stage rectangle, then reuse: glows and shadows are costly every frame. Double size stays sharp on every phone; large
+  // panels make do with one and a half, which is still more than a phone's screen shows.
+  function baked(g,key,[x,y,w,h],draw,ox=0,oy=0){const c=memo('z'+key,()=>{const k=w*h>6e5?1.5:2,c=canvas(w*k,h*k),q=c.getContext('2d');q.scale(k,k);q.translate(-x,-y);draw(q,k);return c;});g.drawImage(c,x+ox,y+oy,w,h);}
   // The same at stage size, for large soft washes.
   function baked1(g,key,[x,y,w,h],draw,ox=0,oy=0){const c=memo('y'+key,()=>{const c=canvas(w,h),q=c.getContext('2d');q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x+ox,y+oy,w,h);}
   function mix(hex,to,t){const a=parseInt(hex.slice(1),16),b=parseInt(to.slice(1),16);

@@ -2,6 +2,16 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#06262b;color:#fbefd2;overscroll-behavior:none}
 body{font-family:Toy,'Trebuchet MS',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none!important}
+#loading{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 42%,#0f5254,#06262b 70%);transition:opacity .4s}
+#loading.gone{opacity:0;pointer-events:none}
+#loading svg{animation:wind 3.4s linear infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#loading b{font-size:38px;line-height:1;color:#ffe2a0;text-shadow:0 3px 0 #5a3510}
+#loading i{display:block;width:min(64vw,280px);height:18px;padding:4px;border-radius:9px;background:#031417;box-shadow:0 0 0 3px #a87328,0 0 0 5px #4d2f0e}
+#bar{display:block;width:4%;height:100%;border-radius:5px;background:linear-gradient(#ffd977,#e08a1e);transition:width .3s}
+#loading p{margin:0;font-size:17px;color:#bfe0d6}
+#loading button{padding:12px 26px;border:0;border-radius:14px;background:#d9a441;color:#3c1c06;font:800 19px Toy,'Trebuchet MS',sans-serif}
+@keyframes wind{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#loading svg{animation:none}#loading{transition:none}}
 #app,#view,#hits{position:fixed;inset:0;width:100%;height:100%}
 #view{display:block;touch-action:none}
 #hits{pointer-events:none;overflow:hidden}

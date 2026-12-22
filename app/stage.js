@@ -24,7 +24,7 @@ const workshopStage = (() => {
   function create(env) {
     const {g, D, now, calm, sfx, save, H} = env, img = D.images; let bits = [], prize = null, last = 0;
     const extra = () => H()-1536, pulse = () => calm() ? 0 : .018*Math.sin(now()/260);
-    const shadowed = (key, box, draw, blur = 26, dy = 12, ox = 0, oy = 0) => D.baked(g, 'arc'+key, [box[0]-40, box[1]-40, box[2]+80, box[3]+90], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = blur*2; q.shadowOffsetY = dy*2; draw(q); }, ox, oy);
+    const shadowed = (key, box, draw, blur = 26, dy = 12, ox = 0, oy = 0) => D.baked(g, 'arc'+key, [box[0]-40, box[1]-40, box[2]+80, box[3]+90], (q, k) => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = blur*k; q.shadowOffsetY = dy*k; draw(q); }, ox, oy);
     function fit(key, x, y, size, to = g) { const i = img[key], k = size/Math.max(i.width, i.height), w = i.width*k, h = i.height*k; to.drawImage(i, x-w/2, y-h/2, w, h); }
     // Anything she can win, in a square around (x, y).
     function picture(p, x, y, size, to = g) {

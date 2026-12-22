@@ -121,7 +121,7 @@ const workshopMap = (() => {
     }
 
     // ----- scenery -----
-    const shadowed = (key, x, y, w, h, draw) => D.baked(g, 'prop'+key, [x-30, y-30, w+60, h+60], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 40; q.shadowOffsetX = 8; q.shadowOffsetY = 18; draw(q); });
+    const shadowed = (key, x, y, w, h, draw) => D.baked(g, 'prop'+key, [x-30, y-30, w+60, h+60], (q, k) => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 20*k; q.shadowOffsetX = 4*k; q.shadowOffsetY = 9*k; draw(q); });
     const sprite = (name, k = 1, flip = false) => { const i = img['map_'+name], w = i.width*k, h = i.height*k; g.save(); if (flip) g.scale(-1, 1);
       shadowed(name+k, -w/2, -h/2, w, h, q => q.drawImage(i, -w/2, -h/2, w, h)); g.restore(); };
     function cog(name, x, y, k, a) { const i = img['gear_'+name], r = i.width/2*k;
@@ -183,7 +183,7 @@ const workshopMap = (() => {
       if (done) { const won = stars[n] ?? 0; D.baked(g, 'won'+won, [-76,46,152,72], q => workshopStars.row(q, 0, 79, 21, won, 2.05, -.42)); }
       // what waits here: a toy for all three stars, a wheel spin at the end of a neighbourhood, a trophy at the end of a world
       const toy = workshopCampaign.toyLevel(n) && !env.marks()['toy-'+n], spin = !done && n%10 === 0; if (toy || spin) { const bob = calm() ? 0 : Math.sin(now()/520+n)*4; g.save(); g.translate(86, -70+bob); g.rotate(.1); g.globalAlpha = done || current ? 1 : .9;
-        if (n%WORLD === 0) S.toy(g, 'tr'+String(worldOf(n)).padStart(2, '0'), 4, -22, 128); else if (spin) env.F.fit('wheel', 0, 0, 78); else env.F.fit('gift', 0, 0, 70); g.restore(); }
+        if (n%WORLD === 0) S.toy(g, 'tr'+String(worldOf(n)).padStart(2, '0'), 4, -22, 128); else if (spin) env.F.fit('wheel', 0, 0, 78); else { env.F.fit('gift', 0, 0, 70); const many = workshopCampaign.toysAt(n); if (many > 1) D.baked(g, 'many'+many, [8,6,50,50], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 8; q.shadowOffsetY = 4; q.fillStyle = '#ffe9b0'; q.beginPath(); q.arc(32, 30, 18, 0, 7); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#a8231c'; q.beginPath(); q.arc(32, 30, 15, 0, 7); q.fill(); D.text(q, many, 32, 31, 23, '#fff3d4', 900); }); } g.restore(); }
       g.restore();
     }
     // The robot and his cart are rendered from one 3D model in every pose they need (tools/render3d). A frame knows where the

@@ -50,8 +50,8 @@ test('a whole game of 1000 levels fills most of the bookcase, but not with ease'
   const best=run(()=>0),usual=run(()=>dice()<.3?1:0);a.ok(best.toys>420&&best.items>=100,JSON.stringify(best));a.ok(best.chests<=26&&best.chests>=15,JSON.stringify(best));a.ok(usual.toys<best.toys&&usual.chests<best.chests*.6,JSON.stringify(usual));
 });
 test('the last toys of a shelf can be ordered for coins, never a whole shelf, a limited toy or a trophy',()=>{
-  const g=game(at(2026,8,20));a.equal(g.orderable('duck'),false);let n=1;const full=q=>q.items.filter(([k])=>!g.state().shelf[k]).length;
-  while(!C.SHOP.some(q=>full(q)>0&&full(q)<=C.ORDER_LAST))g.win(n++,5);const q=C.SHOP.find(q=>full(q)>0&&full(q)<=C.ORDER_LAST),k=q.items.find(([k])=>!g.state().shelf[k])[0];
+  const g=game(at(2026,8,20));a.equal(g.orderable('duck'),false);let n=1;const left=q=>q.items.filter(([k])=>!g.state().shelf[k]).length,half=q=>left(q)>0&&left(q)<=q.items.length/2;
+  while(!C.SHOP.some(half))g.win(n++,5);const q=C.SHOP.find(half),k=q.items.find(([k])=>!g.state().shelf[k])[0];
   while(g.state().coins<C.ORDER)g.win(n++,5);const s=g.state();if(!s.shelf[k]){a.ok(g.orderable(k));const got=g.order(k);a.equal(got[0].id,k);a.equal(g.state().coins,s.coins-C.ORDER);a.equal(g.order(k),null);}
   a.equal(g.orderable('tr09'),false);a.equal(g.orderable('nutcracker'),false);a.equal(g.orderable('nothing'),false);
 });

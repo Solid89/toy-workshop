@@ -27,14 +27,21 @@ def campaign():
 
 def game_html():
     art = {p.stem: uri(p, "image/webp") for p in sorted((APP / "art").glob("*.webp"))}
-    for key, name in (("freezeIcon", "Freeze_Timer"), ("hammer", "Hammer"), ("sand", "Sand_Timer"), ("restartIcon", "Restart")):
-        art[key] = uri(ROOT / "assets" / (name + ".png"), "image/png")
     fonts = "".join(f"@font-face{{font-family:Toy;font-weight:{w};src:url({uri(APP / f'fonts/baloo-{w}.woff2', 'font/woff2')})}}" for w in (700, 800))
     lit = lambda v: json.dumps(v, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
     table = lambda name: lit(json.loads((APP / name).read_text(encoding="utf-8")))
-    data = {"workshopCampaignData": lit(campaign()), "workshopArt": lit(art), "workshopFrames": table("art/frames.json"), "workshopToys": table("toys/shelves.json"),
+    data = {"workshopCampaignData": lit(campaign()), "workshopFrames": table("art/frames.json"), "workshopToys": table("toys/shelves.json"),
             "workshopWardrobe": table("avatar/avatar.json"), "workshopScenes": lit(sorted(p.stem for p in (APP / "scenes").glob("*.webp")))}
     scripts = ["\n".join(f"const {k}={v};" for k, v in data.items())]
+    # the art comes in pieces, so the loading sign can show how much has arrived
+    total, done, piece = sum(map(len, art.values())), 0, {}
+    scripts.append("const workshopArt={},workshopLoaded=k=>{document.getElementById('bar').style.width=k+'%';};")
+    for key, value in art.items():
+        piece[key] = value
+        done += len(value)
+        if sum(map(len, piece.values())) > total / 12 or done == total:
+            scripts.append(f"Object.assign(workshopArt,{lit(piece)});workshopLoaded({round(4 + 90 * done / total)});")
+            piece = {}
     for name in SCRIPTS:
         code = (ROOT / name).read_text(encoding="utf-8")
         for mark, source in (("EFFECTS", "audio/effects.json"), ("TUNES", "audio/tunes.json")):
