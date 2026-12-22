@@ -3,6 +3,7 @@
 const workshopGlide = (() => {
   const SLACK = .06, STEP = .1, CATCH = .45;                 // cells: collision forgiveness, sweep step, gap-finding reach
   const PULL_FROM = 1.1, TAKE_AT = .5, INTENT = .2, ALIGNED = .35;
+  const REACH = .85, DRAW = .22;                             // how far to the side an exit reaches for its block, and how much it shifts it per touch update
   const DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v)), whole = v => Math.round(v) || 0;
   function create(engine, shapes, cellsFor) {
@@ -16,7 +17,7 @@ const workshopGlide = (() => {
       if (m === 'horizontal' || m === 'left' || m === 'right') stay.t = stay.b = 0;
       if (m === 'vertical' || m === 'up' || m === 'down') stay.l = stay.r = 0;
       if (m === 'left') stay.r = 0; if (m === 'right') stay.l = 0; if (m === 'up') stay.b = 0; if (m === 'down') stay.t = 0;
-      held = {id, x, y, cells, lim, stay, px:0, py:0, tx:0, ty:0}; return true;
+      held = {id, x, y, cells, lim, stay, px:0, py:0, tx:0, ty:0, drawn:0}; return true;
     }
     function free(px, py) {
       const h = held; if (px < h.stay.l || px > h.stay.r || py < h.stay.t || py > h.stay.b) return false;
@@ -29,7 +30,29 @@ const workshopGlide = (() => {
     function update(x, y) {
       if (!held || ![x,y].every(Number.isFinite)) return null;
       const h = held; h.tx = x - h.x; h.ty = y - h.y;        // raw finger travel, also used to read intent at the walls
-      const gx = clamp(h.tx, h.stay.l, h.stay.r), gy = clamp(h.ty, h.stay.t, h.stay.b);
+      let led = guide(); if (!led) { h.drawn = 0; sweep(null); led = guide(); }
+      if (led) { h.drawn += DRAW; sweep(led); }
+      return {id:h.id, dx:h.px, dy:h.py, exit:nearExit()};
+    }
+    // Exits are only as wide as their blocks, so aim need not be perfect: when the finger pushes out at the wall
+    // beside the block's own exit, the exit draws the block along the wall into line.
+    function guide() {
+      const h = held, piece = engine.snapshot().find(p => p.id === h.id); let best = null;
+      for (const [sx,sy] of DIRS) {
+        const edge = sx < 0 ? h.lim.l : sx > 0 ? h.lim.r : sy < 0 ? h.lim.t : h.lim.b, along = sx ? h.px : h.py, out = sx+sy;
+        const push = out*((sx ? h.tx : h.ty) - edge), left = out*(edge-along); if (push < INTENT || left > PULL_FROM) continue;
+        const aim = sx ? h.ty : h.tx, [a, b] = sx ? [h.stay.t, h.stay.b] : [h.stay.l, h.stay.r];
+        for (const lane of [Math.floor(aim), Math.ceil(aim)]) {
+          const off = Math.abs(lane-aim); if (off > REACH || lane < a || lane > b || (best && best.off <= off)) continue;
+          const land = sx ? [whole(h.px), lane] : [lane, whole(h.py)];
+          if (engine.exitPath(h.id, sx, sy, {column:piece.column+land[0], row:piece.row+land[1]})) best = {off, lane, side:sx ? 'y' : 'x'};
+        }
+      }
+      return best;
+    }
+    function sweep(led) {
+      const h = held, toward = aim => aim + clamp(led.lane-aim, -h.drawn, h.drawn); // follows the finger, plus a growing pull
+      const gx = led?.side === 'x' ? toward(h.tx) : clamp(h.tx, h.stay.l, h.stay.r), gy = led?.side === 'y' ? toward(h.ty) : clamp(h.ty, h.stay.t, h.stay.b);
       const limit = 40 + 3*Math.ceil(Math.max(Math.abs(gx-h.px), Math.abs(gy-h.py))/STEP);
       for (let i = 0; i < limit; i++) {
         const ex = gx-h.px, ey = gy-h.py, far = Math.max(Math.abs(ex), Math.abs(ey)); if (far < .001) break;
@@ -49,7 +72,6 @@ const workshopGlide = (() => {
         }
         if (Math.abs(h.px-bx) + Math.abs(h.py-by) < 1e-6) break;
       }
-      return {id:h.id, dx:h.px, dy:h.py, exit:nearExit()};
     }
     // The held block's own open exit, if it is lined up with it and not being pulled away.
     function nearExit() {

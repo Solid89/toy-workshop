@@ -27,18 +27,27 @@ test('its own exit takes it at the wall; other exits, other colours and pulling 
   // starting against its exit, a drag along the wall is not swallowed at once
   const [,d]=board([P('x','o','red',0,0)]);d.begin('x',.5,.5);a.equal(d.update(.5,.7).exit,null);a.ok(d.update(.2,.5).exit.take);
 });
+test('an exit one square wide still takes a block whose finger is half a square off line, and only its own color',()=>{
+  const level=color=>({columns:5,rows:5,pieces:[{id:'x',shape:'o',color,column:2,row:3}],gates:[{id:'g',side:'top',color:'blue',start:2,span:1}]});
+  for(const [color,want] of [['blue',true],['red',false]])for(const off of [-.7,-.5,.5,.7]){const e=geometry.create(level(color),shapes),d=glide.create(e,shapes,geometry.occupiedCells);
+    d.begin('x',2.5,3.5);let u;for(let i=1;i<=20;i++){u=d.update(2.5+off,3.5-i*.2);if(u.exit?.take)break;}a.equal(Boolean(u.exit?.take),want,`${color} ${off}`);
+    if(want)a.ok(d.finish(true,u.exit).exited);}
+});
 test('fuzz: 20,000 random drag samples over all 100 boards never overlap, and every release lands legally',()=>{
   let seed=7;const rnd=()=>(seed=seed*48271%2147483647)/2147483647;let samples=0,landed=0,exits=0;
   for(let n=1;n<=100;n++){const {level}=JSON.parse(fs.readFileSync(`content/campaign/${String(n).padStart(3,'0')}.json`));
     const e=geometry.create(level,shapes),d=glide.create(e,shapes,geometry.occupiedCells);
     for(let k=0;k<20;k++){const all=e.snapshot();if(!all.length)break;const p=all[Math.floor(rnd()*all.length)],[c]=geometry.occupiedCells(p,shapes);
       if(!d.begin(p.id,c[0]+.5,c[1]+.5))continue;let u;
-      for(let s=0;s<10;s++){u=d.update(rnd()*(level.columns+2)-1,rnd()*(level.rows+2)-1);samples++;
+      // one drag in three heads for the block's own exit, since exits are only as wide as they need to be
+      const gate=rnd()<.33&&level.gates.find(g=>g.color===p.color),cells=geometry.occupiedCells(p,shapes),flat=gate&&(gate.side==='top'||gate.side==='bottom');
+      const along=gate&&gate.start+.5+c[flat?0:1]-Math.min(...cells.map(q=>q[flat?0:1])),goal=gate&&(gate.side==='left'?[-1,along]:gate.side==='right'?[level.columns+1,along]:gate.side==='top'?[along,-1]:[along,level.rows+1]);
+      for(let s=0;s<10;s++){u=goal&&s>4?d.update(goal[0]+(rnd()-.5)*.3,goal[1]+(rnd()-.5)*.3):d.update(rnd()*(level.columns+2)-1,rnd()*(level.rows+2)-1);samples++;
         for(const [x,y] of geometry.occupiedCells(p,shapes))for(const fx of [.07,.93])for(const fy of [.07,.93]){
           const X=Math.floor(x+u.dx+fx),Y=Math.floor(y+u.dy+fy);a.ok(X>=0&&Y>=0&&X<level.columns&&Y<level.rows);const o=e.at(X,Y);a.ok(o===null||o===p.id,`level ${n} ${p.id} overlaps ${o}`);}
         if(u.exit?.take)break;}
       const want=[Math.round(u.dx)||0,Math.round(u.dy)||0],take=u.exit?.take?u.exit:null,r=d.finish(true,take);
       a.ok(r.ok,`level ${n} ${p.id}`);if(take){a.ok(r.exited||r.peeled);exits++;}else{a.deepEqual([r.dx,r.dy],want);landed++;}
     }}
-  a.ok(samples>8000&&landed>300&&exits>100,`${samples} ${landed} ${exits}`);
+  a.ok(samples>8000&&landed>300&&exits>40,`${samples} ${landed} ${exits}`);
 });

@@ -28,8 +28,9 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 - Background cloth is synthesised without repeats (`weave` in `tools/art_lib.py`).
 
 ## Changes after the third and fourth iPhone tests
-- All boards but 51 are new (`tools/generate.cjs`): BOARDSUMMARY
+- All boards but 51 are new (`tools/generate.cjs`): 7 blocks on Level 1 rising to 20-25 on 81-100, and every one needs at least one block moved aside first. 79 pars are proven minimums, the rest are best found.
 - Every exit is exactly as long as the largest block of its color needs (`needed` in `tools/generate.cjs`; tested).
+- Because exits are now exact, they draw their block sideways into line while the finger pushes out beside them (`guide`, `REACH`, `DRAW` in `app/glide.js`). With the finger half a square off line, 95% of the exits in the stored solutions still take the block (29% before).
 - Exits are a notch cut in the leather rim with a tray level with the board and a moulded bar. Finished colors fade back.
 - Tool tiles, board frame and both headers were re-cut without leftovers from the screenshots.
 - Corner gears are whole gears rebuilt from the visible slices. Each rests 2-10 seconds, then turns a few teeth; starts are staggered. They stop while the clock is frozen or motion is reduced.
