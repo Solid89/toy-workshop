@@ -14,12 +14,12 @@ const ownKeys = (obj,allowed) => obj !== null && typeof obj === 'object' &&
 function verifyReplay(level, shapes, replay, dragOptions={}) {
   const fail = (reason, step=null, detail=null) => ({ok:false, levelId:level?.id??null, reason, step, detail});
   // Fail closed if a future mechanic has not been wired into the shared engine/verifier.
-  if (!ownKeys(level,['schemaVersion','id','world','number','columns','rows','pieces','gates','countdownSeconds','crates']) ||
+  if (!ownKeys(level,['schemaVersion','id','world','number','columns','rows','pieces','gates','countdownSeconds','crates','posts','pots','button','barriers','ratchets','dark','misty']) ||
       level.schemaVersion!==1 || !Array.isArray(level.pieces) || !level.pieces.length ||
       !Array.isArray(level.gates) || !level.gates.length ||
-      !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId','thaw','crate','screwed','driver','inner']) &&
+      !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId','thaw','crate','screwed','driver','inner','wrap','order','raw','turns','alarm','bonus','gold','core','tied']) &&
         ownKeys(shapes?.[p.shape],['id','rows','cells'])) ||
-      !level.gates.every(g=>ownKeys(g,['id','side','start','span','color','opens'])))
+      !level.gates.every(g=>ownKeys(g,['id','side','start','span','color','opens','swap','lockId'])))
     return fail('unsupported-level-schema');
   if (!ownKeys(replay,['schemaVersion','levelId','moves']) || replay.schemaVersion!==1 ||
       replay.levelId!==level.id || !Array.isArray(replay.moves) || !replay.moves.length)
@@ -32,6 +32,10 @@ function verifyReplay(level, shapes, replay, dragOptions={}) {
   for(const [i,m] of replay.moves.entries()){
     const step=i+1;
     if(!board.snapshot().length)return fail('trailing-move',step);
+    if(m.action==='turn'){ // a tap on a block with a turning pin
+      if(!ownKeys(m,['pieceId','action'])||!board.turn(m.pieceId).ok)return fail('invalid-turn',step,m.pieceId??null);
+      trace.push({step,pieceId:m.pieceId,action:'turn',remaining:board.snapshot().length});continue;
+    }
     if(!ownKeys(m,['pieceId','dx','dy','action','gateId']) ||
       typeof m.pieceId!=='string' ||
       ![m.dx,m.dy].every(Number.isSafeInteger) ||
@@ -47,7 +51,8 @@ function verifyReplay(level, shapes, replay, dragOptions={}) {
       const probe=board.inspect(m.pieceId,m.dx,m.dy);
       if(!probe.ok)return fail(probe.reason,step,probe.blocker??null);
     }else{
-      const exit=board.exitPath(m.pieceId,m.dx,m.dy);
+      let exit=board.exitPath(m.pieceId,m.dx,m.dy);
+      if(!exit){board.flip();exit=board.exitPath(m.pieceId,m.dx,m.dy);} // a two-color exit comes round to the other color by itself
       if(!exit || exit.gateId!==m.gateId || exit.distance!==Math.abs(m.dx)+Math.abs(m.dy))
         return fail('invalid-exit',step,m.gateId);
     }
