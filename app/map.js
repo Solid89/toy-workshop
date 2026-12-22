@@ -45,12 +45,12 @@ const workshopMap = (() => {
     ['gears:2','cabinet','gears:0','pocket','gears:1','clock'],
     ['stars:0','dome','stars:1','blueprint','stars:0','clock']];
   const WALL = {blueprint:-1, pocket:1, cabinet:1};              // pieces cropped by one screen edge in the source art
-  function scenery(n) {                                          // the piece on the open side of the track between n and n+1
+  function scenery(n, wide = false) {                                          // the piece on the open side of the track between n and n+1
     if (n % 10 === 0 || n < 1 || n >= LAST) return null;         // name plates stand at the seams
     const look = LOOK.world(n), side = -bulge(n), k = (n-1)%WORLD, spot = {side, h:height(n)+GAP*(.5 + .16*(roll(n)-.5)), seed:n};
     if (look.toys) return {...spot, world:look.n, item:look.toys[(k-Math.floor(k/10))%look.toys.length]};
     const list = SCENERY[Math.floor((n-1)/10)]; let item = list[(n-1)%10%list.length];
-    if (WALL[item] && WALL[item] !== side) item = list.find((v, i) => i >= n%6 && !WALL[v]) ?? list.find(v => !WALL[v]);
+    if (WALL[item] && (wide || WALL[item] !== side)) item = list.find((v, i) => i >= n%6 && !WALL[v]) ?? list.find(v => !WALL[v]);
     return {...spot, world:look.n, item};
   }
   // Where the rails pass into the tunnel under the picture box after level n, and where they come out behind it.
@@ -263,9 +263,10 @@ const workshopMap = (() => {
       view ??= {pat:{1:g.createPattern(img.map_grain1, 'repeat'), 2:g.createPattern(img.map_grain2, 'repeat')}}; gears ??= workshopGears.create([15]); const g0 = gears.update(t, calm())[0];
       if (glide && glide.t0 > t) { const hold = glide; glide = null; const keep = cam; step(t); cam = keep; glide = hold; } else step(t);
       const spin = turned + g0.angle;
-      g.save(); g.beginPath(); g.rect(0, 0, 1024, H); g.clip();
+      if (env.side() > 1) sides(H);
+      g.save(); g.beginPath(); g.rect(-env.side(), 0, 1024+2*env.side(), H); g.clip();
       const low = levelAt(cam-(H-base())-GAP), high = levelAt(cam+base()+GAP);
-      ground(H); for (let n = low; n <= high; n++) { const p = scenery(n); if (p) prop(p, spin); }
+      g.save(); g.beginPath(); g.rect(0, 0, 1024, H); g.clip(); ground(H); g.restore(); for (let n = low; n <= high; n++) { const p = scenery(n, env.side() > 4); if (p) prop(p, spin); }
       for (let i = Math.max(0, Math.floor((low-1)/10)-1); i <= Math.min(DISTRICTS.length-1, Math.floor((high-1)/10)+1); i++) sign(DISTRICTS[i]); if (low <= 2) crowd();
       const along = ride ? ride.lit ?? 0 : 0;
       if (low <= 2) { const a = trackArt(0, true); g.drawImage(a.can, a.x0, screenY(0)-a.M, a.w, a.h); }
@@ -283,8 +284,11 @@ const workshopMap = (() => {
         for (let i = 0; i < 16; i++) { const a = i*TAU/16+.2, r = 90 + (130+60*roll(i))*(1-(1-v)**2); g.fillStyle = i%2 ? '#ffe9a8' : '#ff9d2e'; g.beginPath(); g.arc(x+Math.cos(a)*r, y+Math.sin(a)*r+60*v*v, 8*(1-v), 0, 7); g.fill(); } g.restore(); } }
       if (ride) journey(t)(); else waiting(current);
       if (!calm()) L.air(g, LOOK.world(levelAt(cam+GAP)).air, t, cam, H);
-      if (!ride) speak(current); shade(H, s); g.restore(); controls(s, current);
+      if (!ride) speak(current); shade(H, s); g.restore(); if (env.side() > 1) duskSides(H); controls(s, current);
     }
+    // Wider than a phone: the cloth carries on to both edges of the window, mirrored so every seam meets, and falls into shadow.
+    function sides(H) { const out = env.side(); for (const right of [0, 1]) for (let k = 0; k*1024 < out; k++) { g.save(); g.translate(right ? 1024*(k+1) : -1024*(k+1), 0); if (!(k%2)) { g.translate(1024, 0); g.scale(-1, 1); } g.beginPath(); g.rect(0, 0, 1024, H); g.clip(); ground(H); g.restore(); } }
+    function duskSides(H) { const out = env.side(), c = D.memo('ydusk'+Math.round(H), () => D.canvas(2, 2)); for (const right of [0, 1]) { const x = right ? 1024 : -out; g.drawImage(c, right ? 1022 : 0, 0, 2, c.height, x, 0, out, H); const v = g.createLinearGradient(right ? 1024 : 0, 0, right ? 1024+out : -out, 0); v.addColorStop(0, 'rgba(0,6,10,0)'); v.addColorStop(1, 'rgba(0,6,10,.62)'); g.fillStyle = v; g.fillRect(x, 0, out, H); } }
     function shade(H, s) {                                       // the edges of the screen fall back so the way ahead stands out
       D.baked1(g, 'dusk'+Math.round(H), [0,0,1024,H], q => {
         let v = q.createRadialGradient(512, H*.5, H*.30, 512, H*.5, H*.70); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,4,8,.46)'); q.fillStyle = v; q.fillRect(0, 0, 1024, H);

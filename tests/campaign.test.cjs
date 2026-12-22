@@ -49,5 +49,5 @@ test('the pass for looking around opens every level before the one asked for, an
     if(n>15)for(const k of [5,10,15]){const r=c.win(k,20);a.deepEqual([r.coins,r.bonus,r.prizes.filter(p=>p.kind!=='event')],[0,0,[]],`level ${k} on the way to ${n}`);}
     const r=c.win(n,20),kinds=r.prizes.map(p=>p.kind);a.equal(r.first,true);if(n%50===0)a.ok(kinds.includes('spin')&&kinds.filter(k=>k==='perfect').length===2&&c.state().shelf['tr'+String(n/50).padStart(2,'0')]);
   }
-  const c=C.open(mem());c.paste(c.visit(1000));const s=c.state();a.ok(Object.keys(s.shelf).length>480&&Object.keys(s.shelf).length<560);for(let k=0;k<16&&!c.hunt().ready;k++)c.scratch(k);a.ok(c.hunt().ready);a.equal(c.openChest().length,5);
+  const c=C.open(mem());c.paste(c.visit(1000));const s=c.state();a.ok(Object.keys(s.shelf).length>480&&Object.keys(s.shelf).length<560);for(let k=0;k<16&&!c.hunt().ready;k++)c.scratch(k);a.ok(c.hunt().ready);a.equal(c.openChest().filter(p=>p.kind!=='shelf').length,5);   // a toy that fills its shelf adds the shelf's own reward
 });

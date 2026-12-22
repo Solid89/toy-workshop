@@ -94,7 +94,7 @@ const workshopDraw = (() => {
   const box=len=>[-90,-30,110,len+60],turn=gt=>({left:0,right:2,top:1,bottom:3}[gt.side]);
   // Light always comes from the screen's top left, whichever way the exit faces.
   const lit=(q,gt,x0,y0,x1,y1,stops)=>{const flip=gt.side==='right'||gt.side==='bottom',v=q.createLinearGradient(...(flip?[x1,y1,x0,y0]:[x0,y0,x1,y1]));stops.forEach(([t,c])=>v.addColorStop(t,c));return v;};
-  const hue=(gt,dim)=>dim?mix(PAINT[gt.color],'#0a3a3a',.82):PAINT[gt.color];
+  const IRON='#4d585b',hue=(gt,dim)=>dim?IRON:PAINT[gt.color];   // an exit with no blocks left goes cold and grey
   function gateFloor(g,gt,board,{dim=false,pull=0}={}){
     const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
     baked(g,['tray',p,len,turn(gt)].join(),box(len),q=>{
@@ -113,7 +113,7 @@ const workshopDraw = (() => {
   // A closed exit: a slatted door in the exit's own colour, with the number of blocks still to leave on a brass dial.
   // `open` runs 0-1 while the two halves slide apart.
   function shutter(g,gt,board,left,open=0){
-    if(open>=1)return;const p=PAINT[gt.color];g.save();const len=gateFrame(g,gt,board),half=len/2;
+    if(open>=1)return;const p=PAINT[gt.color]??gt.color;g.save();const len=gateFrame(g,gt,board),half=len/2;
     g.save();g.beginPath();g.rect(-DEPTH-3,1.5,DEPTH+2,len-3);g.clip();
     for(const side of [0,1]){g.save();g.translate(0,(side?1:-1)*open*half);
       baked(g,['door',gt.color,len,turn(gt),side].join(),[-DEPTH-8,-4,DEPTH+14,len+8],q=>{q.beginPath();q.rect(-DEPTH-3,side?half:0,DEPTH+2,half);q.clip();
@@ -136,6 +136,10 @@ const workshopDraw = (() => {
     });
     if(pull>0){g.globalAlpha=pull*.55;g.shadowColor=mix(p,'#ffffff',.4);g.shadowBlur=26;g.fillStyle=mix(p,'#ffffff',.45);round(g,-OUT+1,3.5,BAR-2,len-7,9);g.fill();}
     g.restore();
+  }
+  // An exit whose last block has left: the color drains to iron and a steel door rolls shut. `k` runs 0-1.
+  function retire(g,gt,board,k){
+    if(k<=0)return;g.save();g.globalAlpha*=Math.min(1,k*1.6);gateFloor(g,gt,board,{dim:true});gateLip(g,gt,board,{dim:true});g.restore();shutter(g,{...gt,color:'#69767a'},board,0,1-k);
   }
   // Clip region for blocks: the board plus every chute up to the middle of its lip.
   function openings(g,gates,b){
@@ -317,5 +321,5 @@ const workshopDraw = (() => {
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
   const kit={sunken,raised,carved,lettering,plate,HALF,layer,onBlock,stud,gateFrame,dial,plank,spin:turn};
-  return {kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
+  return {kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
 })();
