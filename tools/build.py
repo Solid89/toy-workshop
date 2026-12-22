@@ -67,7 +67,7 @@ def copy_folders(out):
 def build_offline(standalone):
     source, out = ROOT / "offline", DIST / "offline"
     out.mkdir(parents=True, exist_ok=True)
-    html = standalone.replace("</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-180.png"></head>')
+    html = standalone.replace("</head>", '<meta name="robots" content="noindex"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-180.png"></head>')
     html = html.replace("</body>", "<script>" + (source / "register.js").read_text() + "</script></body>")
     core = {"index.html": html.encode("utf-8"), **{p.name: p.read_bytes() for p in (source / "manifest.webmanifest", *sorted(source.glob("icon-*.png")))}}
     extra = copy_folders(out)
