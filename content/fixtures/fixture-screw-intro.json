@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-screw-intro",
+  "world": "toy-workshop",
+  "number": 35,
+  "columns": 6,
+  "rows": 6,
+  "countdownSeconds": 50,
+  "pieces": [
+    {
+      "id": "stuck",
+      "shape": "single",
+      "color": "red",
+      "column": 2,
+      "row": 2,
+      "screwed": true
+    },
+    {
+      "id": "tool",
+      "shape": "single",
+      "color": "red",
+      "column": 4,
+      "row": 4,
+      "driver": true
+    },
+    {
+      "id": "friend",
+      "shape": "single",
+      "color": "yellow",
+      "column": 1,
+      "row": 2
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-right",
+      "side": "right",
+      "start": 4,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 2,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 2,
+      "span": 1,
+      "color": "yellow"
+    }
+  ]
+}

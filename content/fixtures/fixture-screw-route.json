@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-screw-route",
+  "world": "toy-workshop",
+  "number": 35,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 80,
+  "pieces": [
+    {
+      "id": "driver-red",
+      "shape": "single",
+      "color": "red",
+      "column": 0,
+      "row": 6,
+      "driver": true
+    },
+    {
+      "id": "bar",
+      "shape": "bar-vertical-2",
+      "color": "red",
+      "column": 3,
+      "row": 3,
+      "screwed": true
+    },
+    {
+      "id": "driver-gold",
+      "shape": "single",
+      "color": "yellow",
+      "column": 5,
+      "row": 3,
+      "driver": true
+    },
+    {
+      "id": "nut",
+      "shape": "single",
+      "color": "yellow",
+      "column": 1,
+      "row": 1,
+      "screwed": true
+    },
+    {
+      "id": "cap",
+      "shape": "single",
+      "color": "orange",
+      "column": 5,
+      "row": 2
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-left",
+      "side": "left",
+      "start": 6,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "gold-left",
+      "side": "left",
+      "start": 4,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "nut-top",
+      "side": "top",
+      "start": 1,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 2,
+      "span": 1,
+      "color": "orange"
+    }
+  ]
+}

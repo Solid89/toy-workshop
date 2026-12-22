@@ -24,7 +24,7 @@ const workshopRestart=(()=>{
       if(step.kind!=='destroy'&&(step.from[0]!==step.to[0]&&step.from[1]!==step.to[1]||equal(step.from,step.to)))return null;
       final.set(step.id,{offset:step.to.slice(),opacity:step.kind==='move'?1:0,gateId:step.kind==='exit'?step.gateId:null});
     }
-    return {final,keys:new Set(history.map(s=>s.keyId).filter(Boolean)),reverse:history.slice().reverse().map(s=>({...s,from:s.from.slice(),to:s.to.slice()}))};
+    return {final,keys:new Set(history.map(s=>s.keyId).filter(Boolean)),drivers:new Set(history.map(s=>s.driver).filter(Boolean)),reverse:history.slice().reverse().map(s=>({...s,from:s.from.slice(),to:s.to.slice()}))};
   }
   function matches(plan,current,original){
     if(!plan)return false;
@@ -41,9 +41,9 @@ const workshopRestart=(()=>{
   function sample(plan,time){
     const t=clamp(time),steps=plan.reverse,position=t*steps.length,completed=Math.floor(position);
     const states=new Map([...plan.final].map(([id,s])=>[id,{...s,offset:s.offset.slice()}]));
-    const keys=new Set(plan.keys);
+    const keys=new Set(plan.keys),drivers=new Set(plan.drivers);
     for(let i=0;i<completed;i++){
-      const s=steps[i];keys.delete(s.keyId);states.set(s.id,{offset:s.from.slice(),opacity:1,gateId:null});
+      const s=steps[i];keys.delete(s.keyId);drivers.delete(s.driver);states.set(s.id,{offset:s.from.slice(),opacity:1,gateId:null});
     }
     const s=steps[completed];
     if(s){
@@ -51,7 +51,7 @@ const workshopRestart=(()=>{
       const offset=s.to.map((v,i)=>v+(s.from[i]-v)*progress);
       states.set(s.id,{offset,opacity:s.kind==='destroy'?progress:1,gateId:s.kind==='exit'?s.gateId:null});
     }
-    return {states,keys,exits:steps.slice(completed).filter(x=>x.kind==='exit').length,focus:s?.id??null,turn:-360*t};
+    return {states,keys,drivers,exits:steps.slice(completed).filter(x=>x.kind==='exit').length,focus:s?.id??null,turn:-360*t};
   }
   function animate({plan,duration,paint,done,raf,caf,now}){
     let frame=null,finished=false;

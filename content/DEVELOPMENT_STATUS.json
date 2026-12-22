@@ -1,14 +1,14 @@
 {
   "checkpoint": 34,
-  "stage": "Checkpoint 35 in progress: part A (mechanic combinations) done",
+  "stage": "Checkpoint 35 in progress: parts A (combinations) and B (screws) done",
   "referenceGameRecovery": {
-    "file": "Toy_Workshop_Checkpoint_35A.zip",
-    "testedChecks": 190,
+    "file": "Toy_Workshop_Checkpoint_35B.zip",
+    "testedChecks": 192,
     "verifiedReplayMoves": "all certificates pass"
   },
   "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards. Ring model, snapped drag and button rotation, Ring lab sandbox. Ring transfers, outer gates, inner-key/outer-lock alignment, timed ring puzzle with 14-move shortest solution. 35A: frozen keys and locks, keys and frozen blocks in crates, deadlock rejection, combined board. Offline reload with #fragment fixed.",
+  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards. Ring model, snapped drag and button rotation, Ring lab sandbox. Ring transfers, outer gates, inner-key/outer-lock alignment, timed ring puzzle with 14-move shortest solution. 35A: frozen keys and locks, keys and frozen blocks in crates, deadlock rejection, combined board. Offline reload with #fragment fixed. 35B: screwdriver blocks free screwed blocks of the same color (user chose on-board block over a power-up).",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9\u00d79, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
     "Real iPad/iPhone Safari touch and installed offline check",
@@ -19,11 +19,12 @@
   "exportEvidence": "Chromium played the 14-move ring solution in the standalone export to completion, then reset; no page errors.",
   "next": {
     "checkpoint": 35,
-    "goal": "35B matching screws and screwdrivers, then 35C nested colored shells",
+    "goal": "35C nested colored shells, then tests combining them with screws and earlier mechanics",
     "model": "Sol 6.2 Work Medium",
     "dependencies": [
       "geometry",
       "plastic",
+      "gates",
       "restart",
       "hammer",
       "replay"

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-screw-intro",
+  "moves": [
+    {
+      "pieceId": "tool",
+      "dx": 2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-right"
+    },
+    {
+      "pieceId": "stuck",
+      "dx": 0,
+      "dy": -3,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "friend",
+      "dx": -2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    }
+  ]
+}

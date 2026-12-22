@@ -155,7 +155,7 @@ const workshopPlasticRenderer = (() => {
       add(ice,'path',{d:`M${x*100+18} ${y*100+90}l7 19 6-19 14 0 6 13 6-13 13 0 5 16 6-16Z`,fill:'#e4f7ff','fill-opacity':.92});
     const [column,row]=cueCell(cells);
     // Move to a corner so arrows, keys and locks stay readable through the ice.
-    const marked=piece.movement||piece.keyId||piece.lockId;
+    const marked=piece.driver||piece.screwed||piece.movement||piece.keyId||piece.lockId;
     const badge=add(ice,'g',{transform:marked?`translate(${column*100+77} ${row*100+22}) scale(.6)`:`translate(${column*100+50} ${row*100+47})`,'data-thaw-badge':'true'});
     add(badge,'circle',{r:27,fill:'#0c3550',stroke:'#9fe4ff','stroke-width':4});
     add(badge,'path',{d:'M0 -24V24M-21 -12L21 12M-21 12L21 -12',stroke:'#6fbfe8','stroke-width':3,'stroke-opacity':.55,'stroke-linecap':'round'});
@@ -181,6 +181,25 @@ const workshopPlasticRenderer = (() => {
     const text=add(box,'text',{x:w/2,y:h/2+15,'text-anchor':'middle','font-family':'sans-serif','font-size':44,'font-weight':'900',fill:'#fff1ca'});
     return left=>{text.textContent=String(left);box.setAttribute('opacity',left>0?'1':'0');box.setAttribute('data-crate-left',String(left));};
   }
-  return Object.freeze({drawCrate,drawIce,boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
+  // Screws sit in opposite corners; the screwdriver sits where other cues do.
+  function drawScrew(group,cells,piece,add){
+    if(piece.driver){
+      const [c,r]=cueCell(cells),shift=piece.movement?' translate(22 0) scale(.65)':'';
+      const cue=add(group,'g',{transform:`translate(${c*100+50} ${r*100+47})${shift}`,'data-screwdriver':'true','pointer-events':'none'});
+      add(cue,'circle',{r:30,fill:'#16363b',stroke:'#d7ac58','stroke-width':2});
+      const tool=add(cue,'g',{transform:'rotate(45)'});
+      add(tool,'rect',{x:-8,y:-25,width:16,height:24,rx:6,fill:'#f08a2c',stroke:'#6d4521','stroke-width':2});
+      add(tool,'path',{d:'M-3 -1H3V17L6 25H-6L-3 17Z',fill:'#e8eef0',stroke:'#52646a','stroke-width':1.5});
+      return null;
+    }
+    if(!piece.screwed)return null;
+    const screws=add(group,'g',{'data-screws':'on','pointer-events':'none'});
+    for(const [c,r] of cells)for(const [x,y] of [[22,22],[78,78]]){
+      add(screws,'circle',{cx:c*100+x,cy:r*100+y,r:15,fill:'#dfe6e8',stroke:'#3d4d52','stroke-width':4});
+      add(screws,'path',{d:`M${c*100+x-8} ${r*100+y}h16M${c*100+x} ${r*100+y-8}v16`,stroke:'#3d4d52','stroke-width':4,'stroke-linecap':'round'});
+    }
+    return on=>{screws.setAttribute('opacity',on?'1':'0');screws.setAttribute('data-screws',on?'on':'off');};
+  }
+  return Object.freeze({drawScrew,drawCrate,drawIce,boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=workshopPlasticRenderer;

@@ -48,6 +48,8 @@ const workshopGeometry = (() => {
       }
       if (Object.hasOwn(p,'lockId')) locks.add(link(p.lockId));
       if (Object.hasOwn(p,'thaw')&&(!integer(p.thaw)||p.thaw<1)) throw new Error('Invalid thaw count');
+      for(const flag of ['screwed','driver'])if(Object.hasOwn(p,flag)&&(p[flag]!==true||Object.hasOwn(p,'keyId')||Object.hasOwn(p,'lockId')))throw new Error('Invalid screw or screwdriver');
+      if(p.screwed&&p.driver)throw new Error('A screwdriver cannot be screwed down');
       const cells = occupiedCells(p,shapes);
       if (Object.hasOwn(p,'crate')&&(!crates.has(p.crate)||
           !cells.every(([x,y])=>within(crates.get(p.crate),x,y)))) throw new Error('Invalid crate member');
@@ -77,14 +79,20 @@ const workshopGeometry = (() => {
     let exits=0;
     const thawLeft=id=>Math.max(0,need(pieces.get(id))-exits);
     const isFrozen=id=>thawLeft(id)>0;
+    // A screwed block waits for the screwdriver block of its own color to exit.
+    const freed=new Set();
+    const isScrewed=id=>{const p=pieces.get(id);return Boolean(p?.screwed)&&!freed.has(p.color);};
+    const drivers=[...pieces.values()].filter(p=>p.driver).map(p=>p.color);
+    if(new Set(drivers).size!==drivers.length||[...pieces.values()].some(p=>p.screwed&&!drivers.includes(p.color))||
+       drivers.some(c=>![...pieces.values()].some(p=>p.screwed&&p.color===c)))throw new Error('Each screwdriver needs screws of its color');
     // Ignoring geometry: can counters and keys still release every block?
     function completable(skip){
       let count=exits;
-      const have=new Set(collected),waiting=[...pieces].filter(([id])=>id!==skip).map(([,p])=>p);
+      const have=new Set(collected),tools=new Set(freed),waiting=[...pieces].filter(([id])=>id!==skip).map(([,p])=>p);
       for(let i=0;i<waiting.length;){
         const p=waiting[i];
-        if(need(p)>count||(p.lockId!==undefined&&!have.has(p.lockId))){i++;continue;}
-        waiting.splice(i,1);count++;if(p.keyId)have.add(p.keyId);i=0;
+        if(need(p)>count||(p.lockId!==undefined&&!have.has(p.lockId))||(p.screwed&&!tools.has(p.color))){i++;continue;}
+        waiting.splice(i,1);count++;if(p.keyId)have.add(p.keyId);if(p.driver)tools.add(p.color);i=0;
       }
       return !waiting.length;
     }
@@ -101,6 +109,7 @@ const workshopGeometry = (() => {
       const p=pieces.get(id), mask=masks.get(id);
       if((dx||dy)&&isLocked(id))return {ok:false,reason:'locked-piece',clearSteps:0};
       if((dx||dy)&&isFrozen(id))return {ok:false,reason:pieces.get(id).crate?'crated-piece':'frozen-piece',clearSteps:0};
+      if((dx||dy)&&isScrewed(id))return {ok:false,reason:'screwed-piece',clearSteps:0};
       if (!permits(p,dx,dy)) return {ok:false,reason:'restricted-direction',clearSteps:0};
       const distance=Math.abs(dx)+Math.abs(dy), sx=Math.sign(dx), sy=Math.sign(dy);
       // Check every intermediate cell, not only the destination. A blocked move is atomic.
@@ -118,7 +127,7 @@ const workshopGeometry = (() => {
     function exitPath(id,dx,dy) {
       if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
       const p=pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
-      if (isLocked(id)||isFrozen(id)||!permits(p,dx,dy)) return null;
+      if (isLocked(id)||isScrewed(id)||isFrozen(id)||!permits(p,dx,dy)) return null;
       const side=sideFor(dx,dy);
       const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
       const cross=cells.map(([x,y])=>sx?y:x);
@@ -135,7 +144,7 @@ const workshopGeometry = (() => {
     // destroys these ordinary pieces without traversing a gate.
     function canDestroy(id){
       const p=pieces.get(id);
-      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&completable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw','crate'].includes(k));
+      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&!isScrewed(id)&&!p.driver&&completable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw','crate','screwed'].includes(k));
     }
     function remove(id){
       const p=pieces.get(id);
@@ -150,13 +159,17 @@ const workshopGeometry = (() => {
     function exit(id,dx,dy){
       const path=exitPath(id,dx,dy);
       if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
-      const keyId=pieces.get(id).keyId;
+      const keyId=pieces.get(id).keyId,driver=pieces.get(id).driver?pieces.get(id).color:null;
       const frozen=[...pieces.keys()].filter(isFrozen);
       remove(id);exits++;
       for(const [cell,open] of shells)if(open<=exits){occupancy.delete(cell);shells.delete(cell);}
       const result={ok:true,exited:true,gateId:path.gateId};
       const thawed=frozen.filter(other=>!isFrozen(other));
       if(thawed.length)result.thawed=thawed;
+      if(driver){
+        result.unscrewed=[...pieces.keys()].filter(isScrewed).filter(other=>pieces.get(other).color===driver);
+        freed.add(driver);result.driver=driver;
+      }
       if(keyId){
         collected.add(keyId);
         result.keyId=keyId;
@@ -180,7 +193,7 @@ const workshopGeometry = (() => {
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,thawLeft,crateAt,exitCount,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
+    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,exitCount,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

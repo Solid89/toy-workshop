@@ -119,6 +119,10 @@ def validate_level(level, worlds, shapes, colors, board_limits):
             number(piece, "thaw", 1, pid)
         if "crate" in piece:
             require(piece["crate"] in crates, f"{pid}: invalid crate member")
+        for flag in ("screwed", "driver"):
+            if flag in piece:
+                require(piece[flag] is True and not {"keyId", "lockId"} & set(piece), f"{pid}: invalid screw or screwdriver")
+        require(not (piece.get("screwed") and piece.get("driver")), f"{pid}: a screwdriver cannot be screwed down")
         shape = reference(piece, "shape", shapes, pid)
         color = reference(piece, "color", colors, pid)
         if "variant" in piece:
@@ -153,16 +157,23 @@ def validate_level(level, worlds, shapes, colors, board_limits):
                 f"{pid}: no matching gate wide enough in a permitted direction and lane")
 
     require(key_ids == lock_ids, f"{key}: every key and lock ID must be paired")
+    drivers = [p["color"] for p in pieces.values() if p.get("driver")]
+    require(len(drivers) == len(set(drivers)) and set(drivers) == {p["color"] for p in pieces.values() if p.get("screwed")},
+            f"{key}: each screwdriver needs screws of its color")
+    tools = set()
     count, have, waiting = 0, set(), list(pieces.values())
     while True:
         ready = next((p for p in waiting
                       if max(p.get("thaw", 0), crates[p["crate"]]["open"] if "crate" in p else 0) <= count
-                      and ("lockId" not in p or p["lockId"] in have)), None)
+                      and ("lockId" not in p or p["lockId"] in have)
+                      and (not p.get("screwed") or p["color"] in tools)), None)
         if ready is None:
             break
         waiting.remove(ready)
         count += 1
         have.add(ready.get("keyId"))
+        if ready.get("driver"):
+            tools.add(ready["color"])
     require(not waiting, f"{key}: counters and keys can never release every block")
 
 

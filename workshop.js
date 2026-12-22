@@ -17,7 +17,7 @@ globalThis.addEventListener?.('hashchange',()=>{
   if(selectedFixture()!==fixtureId)globalThis.location?.reload();
 });
 const world = data.worlds[level.world];
-const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes'],['fixture-crate-intro','Practice · Crate basics'],['fixture-crate-route','Practice · Crate routes'],['fixture-combo','Practice · Combined']]).get(fixtureId);
+const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes'],['fixture-crate-intro','Practice · Crate basics'],['fixture-crate-route','Practice · Crate routes'],['fixture-combo','Practice · Combined'],['fixture-screw-intro','Practice · Screw basics'],['fixture-screw-route','Practice · Screw routes']]).get(fixtureId);
 const levelTitle = directionalTitle ?? (fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`);
 document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
@@ -79,6 +79,8 @@ function renderPieces(){
   const setThaw=workshopPlasticRenderer.drawIce(group,cells,piece,addShape);
   if(setThaw)Object.assign(pieceNodes.get(piece.id),{thaw:piece.thaw,setThaw});
   if(piece.crate)pieceNodes.get(piece.id).crateOpen=level.crates.find(c=>c.id===piece.crate).open;
+  const setScrewed=workshopPlasticRenderer.drawScrew(group,cells,piece,addShape);
+  if(setScrewed)Object.assign(pieceNodes.get(piece.id),{screwColor:piece.color,setScrewed});
   if(piece.lockId)Object.assign(pieceNodes.get(piece.id),{lockId:piece.lockId,setLocked});
 }
   crateViews=(level.crates??[]).map(c=>({open:c.open,set:workshopPlasticRenderer.drawCrate(pieces,c,addShape)}));
@@ -219,6 +221,7 @@ function startRewind(plan){
       const node=pieceNodes.get(id);
       translatePiece(node,state.offset);writeClip(node,gateRenderer.clipFor(state.gateId));
       if(node.lockId)node.setLocked(!frame.keys.has(node.lockId));
+      if(node.setScrewed)node.setScrewed(!frame.drivers.has(node.screwColor));
       if(node.rewindOpacity!==state.opacity){node.wrapper.setAttribute('opacity',state.opacity);node.rewindOpacity=state.opacity;}
       const focus=id===frame.focus;
       if(node.rewindFocus!==focus){node.wrapper.setAttribute('data-rewind-focus',String(focus));node.rewindFocus=focus;}
@@ -235,6 +238,7 @@ function startRewind(plan){
       node.wrapper.removeAttribute('opacity');node.wrapper.removeAttribute('data-rewind-focus');
       delete node.rewindOpacity;delete node.rewindFocus;writeClip(node,gateRenderer.clipFor(null));
       if(node.lockId)node.setLocked(true);
+      if(node.setScrewed)node.setScrewed(true);
     }
     showExits(0);
     button.style.setProperty('--rewind-turn','0deg');root.dataset.rewinding='false';renderSession();
@@ -341,7 +345,7 @@ function animateDeparture(result,from,base,color){
   const depth=gateRenderer.depthFor(result.gateId)+10;
   const to=[base[0]+result.dx*100+Math.sign(result.dx)*depth,base[1]+result.dy*100+Math.sign(result.dy)*depth];
   const entry={color,finish:()=>{}};departures.set(result.id,entry);
-  recordRewind({id:result.id,kind:'exit',from:base.slice(),to:to.slice(),gateId:result.gateId,keyId:result.keyId});
+  recordRewind({id:result.id,kind:'exit',from:base.slice(),to:to.slice(),gateId:result.gateId,keyId:result.keyId,driver:result.driver});
   entry.finish=workshopGateRenderer.animate({from,to,duration:motionDurationMs(workshopMotion.gateExitMs),
     draw:p=>translatePiece(node,p),done:()=>{node.wrapper.remove();departures.delete(result.id);syncGates();},
     raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now()});
@@ -351,6 +355,10 @@ deck.addEventListener('pointerdown',e=>{
   finishRewind();finishHammer();finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(hammerArmed){hammerDown(e,id);return;}
+  if(id&&!boardEngine.crateAt(Math.floor(x),Math.floor(y))&&boardEngine.isScrewed(id)){
+    lockNotice='SCREWED DOWN · CLEAR THE SCREWDRIVER';
+    renderSession();return;
+  }
   if(id&&boardEngine.isLocked(id)&&!boardEngine.isFrozen(id)){
     const lock=pieceNodes.get(id).lockId;
     lockNotice='NEEDS KEY '+linkNumbers.get(lock);
@@ -391,6 +399,10 @@ function endDrag(e,commit){
     animateDeparture(result,from,base,color);
     showExits(boardEngine.exitCount());
     if(result.thawed)lockNotice=result.thawed.some(id=>pieceNodes.get(id)?.crateOpen)?'CRATE OPENED':'BLOCK THAWED';
+    if(result.driver){
+      for(const id of result.unscrewed)pieceNodes.get(id)?.setScrewed(false);
+      lockNotice='UNSCREWED';
+    }
     if(result.keyId){
       for(const id of result.unlocked)pieceNodes.get(id)?.setLocked(false);
       lockNotice='KEY '+linkNumbers.get(result.keyId)+' COLLECTED';

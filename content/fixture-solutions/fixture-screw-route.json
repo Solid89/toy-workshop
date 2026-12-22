@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-screw-route",
+  "moves": [
+    {
+      "pieceId": "driver-red",
+      "dx": -1,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-left"
+    },
+    {
+      "pieceId": "bar",
+      "dx": 0,
+      "dy": -5,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "driver-gold",
+      "dx": 0,
+      "dy": 1,
+      "action": "move"
+    },
+    {
+      "pieceId": "driver-gold",
+      "dx": -6,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "gold-left"
+    },
+    {
+      "pieceId": "nut",
+      "dx": 0,
+      "dy": -2,
+      "action": "exit",
+      "gateId": "nut-top"
+    },
+    {
+      "pieceId": "cap",
+      "dx": 2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-right"
+    }
+  ]
+}
