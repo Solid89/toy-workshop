@@ -97,6 +97,13 @@ def validate_level(level, worlds, shapes, colors, board_limits):
         for slot in range(start, start + span):
             require((side, slot) not in slots, f"{gid}: overlapping gate on {side} at {slot}")
             slots.add((side, slot))
+    crates = index(level.get("crates", []), f"{key}.crates")
+    for cid, crate in crates.items():
+        x, y = number(crate, "column", 0, cid), number(crate, "row", 0, cid)
+        w, h = number(crate, "width", 1, cid), number(crate, "height", 1, cid)
+        number(crate, "open", 1, cid)
+        require(x + w <= columns and y + h <= rows, f"{cid}: crate outside board")
+        require(sum(p.get("crate") == cid for p in pieces.values()) >= 2, f"{cid}: crate must hide two blocks")
     key_ids, lock_ids = set(), set()
     for pid, piece in pieces.items():
         require(not ("keyId" in piece and "lockId" in piece), f"{pid}: choose one key or lock role")
@@ -111,6 +118,8 @@ def validate_level(level, worlds, shapes, colors, board_limits):
         if "thaw" in piece:
             number(piece, "thaw", 1, pid)
             require("keyId" not in piece and "lockId" not in piece, f"{pid}: frozen blocks cannot carry keys or locks yet")
+        if "crate" in piece:
+            require(piece["crate"] in crates and not {"thaw", "keyId", "lockId"} & set(piece), f"{pid}: invalid crate member")
         shape = reference(piece, "shape", shapes, pid)
         color = reference(piece, "color", colors, pid)
         if "variant" in piece:
@@ -144,9 +153,10 @@ def validate_level(level, worlds, shapes, colors, board_limits):
         require(any(compatible(gate) for gate in gates.values()),
                 f"{pid}: no matching gate wide enough in a permitted direction and lane")
 
-    free = sum("thaw" not in p for p in pieces.values())
-    for i, need in enumerate(sorted(p["thaw"] for p in pieces.values() if "thaw" in p)):
-        require(need <= free + i, f"{key}: thaw count {need} can never be reached")
+    need = lambda p: p.get("thaw") or (crates[p["crate"]]["open"] if "crate" in p else 0)
+    free = sum(not need(p) for p in pieces.values())
+    for i, count in enumerate(sorted(need(p) for p in pieces.values() if need(p))):
+        require(count <= free + i, f"{key}: thaw count {count} can never be reached")
     require(key_ids == lock_ids, f"{key}: every key and lock ID must be paired")
 
 

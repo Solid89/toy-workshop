@@ -1,31 +1,31 @@
 {
-  "checkpoint": 31,
-  "stage": "Exit-count frozen blocks and thaw",
+  "checkpoint": 32,
+  "stage": "Concealment crates",
   "referenceGameRecovery": {
-    "file": "Toy_Workshop_Checkpoint_31.zip",
-    "testedChecks": 181,
-    "verifiedReplayMoves": "11 certificates, all pass"
+    "file": "Toy_Workshop_Checkpoint_32.zip",
+    "testedChecks": 183,
+    "verifiedReplayMoves": "13 certificates, all pass"
   },
   "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards.",
+  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards.",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9\u00d79, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
     "Real iPad/iPhone Safari touch and installed offline check",
     "Visual refinement and missing map details in audit report",
     "Human timer and compact touch playtest"
   ],
-  "exportEvidence": "Chromium played the frost route through the standalone export to a win, then restart; no page errors.",
+  "exportEvidence": "Chromium played the crate route through the standalone export to a win, then restart; no page errors.",
   "next": {
-    "checkpoint": 32,
-    "goal": "Multi-block concealment crates",
-    "model": "Sol 6.2 Work Medium",
+    "checkpoint": 33,
+    "goal": "Circular board model and rotation controls",
+    "model": "Sol 6.2 Work High",
     "dependencies": [
       "geometry",
-      "gates",
+      "drag",
+      "renderers",
       "replay",
-      "restart",
-      "hammer"
+      "restart"
     ]
   },
   "workflow": "audit/WORKFLOW.md",

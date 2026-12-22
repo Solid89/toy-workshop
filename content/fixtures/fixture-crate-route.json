@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-crate-route",
+  "world": "toy-workshop",
+  "number": 32,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 80,
+  "pieces": [
+    {
+      "id": "lead",
+      "shape": "single",
+      "color": "red",
+      "column": 0,
+      "row": 1
+    },
+    {
+      "id": "second",
+      "shape": "single",
+      "color": "yellow",
+      "column": 0,
+      "row": 3
+    },
+    {
+      "id": "post",
+      "shape": "single",
+      "color": "orange",
+      "column": 3,
+      "row": 3,
+      "crate": "box"
+    },
+    {
+      "id": "dart",
+      "shape": "single",
+      "color": "red",
+      "column": 2,
+      "row": 3,
+      "crate": "box"
+    },
+    {
+      "id": "tail",
+      "shape": "single",
+      "color": "yellow",
+      "column": 3,
+      "row": 4,
+      "crate": "box"
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 0,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "orange-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "red-right",
+      "side": "right",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-bottom",
+      "side": "bottom",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    }
+  ],
+  "crates": [
+    {
+      "id": "box",
+      "column": 2,
+      "row": 3,
+      "width": 2,
+      "height": 2,
+      "open": 2
+    }
+  ]
+}

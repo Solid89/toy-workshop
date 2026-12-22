@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-crate-route",
+  "moves": [
+    {
+      "pieceId": "lead",
+      "dx": 0,
+      "dy": -2,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "second",
+      "dx": -1,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    },
+    {
+      "pieceId": "post",
+      "dx": 0,
+      "dy": -4,
+      "action": "exit",
+      "gateId": "orange-top"
+    },
+    {
+      "pieceId": "dart",
+      "dx": 5,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-right"
+    },
+    {
+      "pieceId": "tail",
+      "dx": 0,
+      "dy": 4,
+      "action": "exit",
+      "gateId": "yellow-bottom"
+    }
+  ]
+}

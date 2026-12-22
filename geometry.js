@@ -26,6 +26,13 @@ const workshopGeometry = (() => {
     const pieces = new Map(), masks = new Map();
     const inside = (x,y) => x>=0 && y>=0 && x<columns && y<rows;
     const occupancy = new Map();
+    const crates = new Map();
+    for (const c of level.crates??[]) {
+      if (typeof c.id!=='string'||!c.id||crates.has(c.id)||![c.column,c.row,c.width,c.height,c.open].every(integer)||
+          c.column<0||c.row<0||c.width<1||c.height<1||c.open<1||c.column+c.width>columns||c.row+c.height>rows) throw new Error('Invalid crate');
+      crates.set(c.id,{...c});
+    }
+    const within=(c,x,y)=>x>=c.column&&y>=c.row&&x<c.column+c.width&&y<c.row+c.height;
     const keys = new Set(), locks = new Set(), collected = new Set();
     function link(value) {
       if(typeof value!=='string'||! /^[a-z][a-z0-9-]{0,23}$/.test(value)) throw new Error('Invalid key or lock ID');
@@ -42,6 +49,8 @@ const workshopGeometry = (() => {
       if (Object.hasOwn(p,'lockId')) locks.add(link(p.lockId));
       if (Object.hasOwn(p,'thaw')&&(!integer(p.thaw)||p.thaw<1||Object.hasOwn(p,'keyId')||Object.hasOwn(p,'lockId'))) throw new Error('Invalid thaw count');
       const cells = occupiedCells(p,shapes);
+      if (Object.hasOwn(p,'crate')&&(!crates.has(p.crate)||['thaw','keyId','lockId'].some(k=>Object.hasOwn(p,k))||
+          !cells.every(([x,y])=>within(crates.get(p.crate),x,y)))) throw new Error('Invalid crate member');
       for (const [x,y] of cells) {
         if (!inside(x,y) || occupancy.has(key(x,y))) throw new Error('Invalid initial placement');
         occupancy.set(key(x,y),p.id);
@@ -51,16 +60,29 @@ const workshopGeometry = (() => {
     }
     if([...keys].some(id=>!locks.has(id))||[...locks].some(id=>!keys.has(id)))
       throw new Error('Every key and lock ID must be paired');
+    // A closed crate fills its whole rectangle, so its contents leave no outline.
+    const shells=new Map();
+    for (const c of crates.values()) {
+      if([...pieces.values()].filter(p=>p.crate===c.id).length<2) throw new Error('A crate must hide at least two blocks');
+      for(let x=c.column;x<c.column+c.width;x++)for(let y=c.row;y<c.row+c.height;y++){
+        const owner=occupancy.get(key(x,y)),id='crate:'+c.id;
+        if(owner?pieces.get(owner)?.crate!==c.id:shells.has(key(x,y))||owner===null) throw new Error('Invalid crate placement');
+        if(!owner){occupancy.set(key(x,y),id);shells.set(key(x,y),c.open);}
+      }
+    }
+    for(const a of crates.values())for(const b of crates.values())
+      if(a!==b&&a.column<b.column+b.width&&b.column<a.column+a.width&&a.row<b.row+b.height&&b.row<a.row+a.height) throw new Error('Crates overlap');
+    const need=p=>p?.thaw??crates.get(p?.crate)?.open??0;
     // Only committed gate exits count toward thaw; Hammer breaks never do.
     let exits=0;
-    const thawLeft=id=>Math.max(0,(pieces.get(id)?.thaw??0)-exits);
+    const thawLeft=id=>Math.max(0,need(pieces.get(id))-exits);
     const isFrozen=id=>thawLeft(id)>0;
     // Every block must still be able to thaw using the exits that remain possible.
     function thawable(skip){
       let count=exits;
       const waiting=[];
-      for(const [id,p] of pieces){if(id===skip)continue;if(p.thaw>exits)waiting.push(p.thaw);else count++;}
-      return waiting.sort((a,b)=>a-b).every(need=>need<=count++);
+      for(const [id,p] of pieces){if(id===skip)continue;if(need(p)>exits)waiting.push(need(p));else count++;}
+      return waiting.sort((a,b)=>a-b).every(n=>n<=count++);
     }
     if(!thawable())throw new Error('Thaw count can never be reached');
     function isLocked(id) {
@@ -74,7 +96,7 @@ const workshopGeometry = (() => {
       if (![dx,dy].every(integer) || (dx!==0 && dy!==0)) return {ok:false,reason:'invalid-displacement'};
       const p=pieces.get(id), mask=masks.get(id);
       if((dx||dy)&&isLocked(id))return {ok:false,reason:'locked-piece',clearSteps:0};
-      if((dx||dy)&&isFrozen(id))return {ok:false,reason:'frozen-piece',clearSteps:0};
+      if((dx||dy)&&isFrozen(id))return {ok:false,reason:pieces.get(id).crate?'crated-piece':'frozen-piece',clearSteps:0};
       if (!permits(p,dx,dy)) return {ok:false,reason:'restricted-direction',clearSteps:0};
       const distance=Math.abs(dx)+Math.abs(dy), sx=Math.sign(dx), sy=Math.sign(dy);
       // Check every intermediate cell, not only the destination. A blocked move is atomic.
@@ -109,7 +131,7 @@ const workshopGeometry = (() => {
     // destroys these ordinary pieces without traversing a gate.
     function canDestroy(id){
       const p=pieces.get(id);
-      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&thawable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw'].includes(k));
+      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&thawable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw','crate'].includes(k));
     }
     function remove(id){
       const p=pieces.get(id);
@@ -127,6 +149,7 @@ const workshopGeometry = (() => {
       const keyId=pieces.get(id).keyId;
       const frozen=[...pieces.keys()].filter(isFrozen);
       remove(id);exits++;
+      for(const [cell,open] of shells)if(open<=exits){occupancy.delete(cell);shells.delete(cell);}
       const result={ok:true,exited:true,gateId:path.gateId};
       const thawed=frozen.filter(other=>!isFrozen(other));
       if(thawed.length)result.thawed=thawed;
@@ -146,12 +169,14 @@ const workshopGeometry = (() => {
       for(const [x,y] of mask) occupancy.set(key(p.column+x,p.row+y),id);
       return result;
     }
+    function crateAt(x,y){return [...crates.values()].find(c=>c.open>exits&&within(c,x,y))??null;}
+    function exitCount(){return exits;}
     function movementAxis(id) {
       const sides = movementSides.get(pieces.get(id)?.movement);
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,thawLeft,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
+    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,thawLeft,crateAt,exitCount,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

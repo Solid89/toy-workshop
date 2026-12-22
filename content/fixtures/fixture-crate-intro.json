@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-crate-intro",
+  "world": "toy-workshop",
+  "number": 32,
+  "columns": 6,
+  "rows": 6,
+  "countdownSeconds": 50,
+  "pieces": [
+    {
+      "id": "scout",
+      "shape": "single",
+      "color": "red",
+      "column": 0,
+      "row": 2
+    },
+    {
+      "id": "left",
+      "shape": "single",
+      "color": "orange",
+      "column": 3,
+      "row": 2,
+      "crate": "box"
+    },
+    {
+      "id": "right",
+      "shape": "single",
+      "color": "yellow",
+      "column": 4,
+      "row": 3,
+      "crate": "box"
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 0,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "orange-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "yellow-right",
+      "side": "right",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    }
+  ],
+  "crates": [
+    {
+      "id": "box",
+      "column": 3,
+      "row": 2,
+      "width": 2,
+      "height": 2,
+      "open": 1
+    }
+  ]
+}

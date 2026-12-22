@@ -166,6 +166,19 @@ const workshopPlasticRenderer = (() => {
     setThaw(piece.thaw);
     return setThaw;
   }
-  return Object.freeze({drawIce,boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
+  // Opaque toy-box lid: nothing about the contents shows until it opens.
+  function drawCrate(group,crate,add){
+    const w=crate.width*100,h=crate.height*100;
+    const box=add(group,'g',{transform:`translate(${crate.column*100} ${crate.row*100})`,'data-crate':crate.id,'pointer-events':'none'});
+    add(box,'rect',{x:6,y:9,width:w-12,height:h-12,rx:14,fill:'#000',opacity:.4});
+    add(box,'rect',{x:4,y:3,width:w-8,height:h-10,rx:14,fill:'#8a5a30',stroke:'#4a2d16','stroke-width':4});
+    for(let y=36;y<h-16;y+=34)add(box,'path',{d:`M12 ${y}H${w-12}`,stroke:'#5c3a1d','stroke-width':4});
+    add(box,'rect',{x:16,y:15,width:w-32,height:h-34,rx:6,fill:'none',stroke:'#b9854b','stroke-width':12});
+    for(const x of [20,w-20])for(const y of [19,h-23])add(box,'circle',{cx:x,cy:y,r:9,fill:'#e0b75f',stroke:'#6d4521','stroke-width':3});
+    add(box,'circle',{cx:w/2,cy:h/2,r:34,fill:'#16363b',stroke:'#e0b75f','stroke-width':5});
+    const text=add(box,'text',{x:w/2,y:h/2+15,'text-anchor':'middle','font-family':'sans-serif','font-size':44,'font-weight':'900',fill:'#fff1ca'});
+    return left=>{text.textContent=String(left);box.setAttribute('opacity',left>0?'1':'0');box.setAttribute('data-crate-left',String(left));};
+  }
+  return Object.freeze({drawCrate,drawIce,boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=workshopPlasticRenderer;
