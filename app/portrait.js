@@ -35,7 +35,7 @@ const workshopPortrait = (() => {
           F.shadowed('cell'+on+own, [-CELL/2,-CELL/2,CELL,CELL], q => { q.fillStyle = on ? '#ffd65c' : '#8d5c1c'; D.round(q, -CELL/2, -CELL/2, CELL, CELL, 34); q.fill(); q.shadowColor = 'transparent'; const v = q.createRadialGradient(0, -20, 10, 0, 0, CELL*.7); v.addColorStop(0, own ? '#2b6f70' : '#143a3d'); v.addColorStop(1, own ? '#0a3539' : '#08262a'); q.fillStyle = v; const b = on ? 10 : 6; D.round(q, -CELL/2+b, -CELL/2+b, CELL-2*b, CELL-2*b, 28); q.fill(); }, 10, 6, x, yy);
           if (!k) { g.save(); g.strokeStyle = 'rgba(255,240,210,.6)'; g.lineWidth = 9; g.beginPath(); g.arc(x, yy, 44, 0, 7); g.moveTo(x-31, yy+31); g.lineTo(x+31, yy-31); g.stroke(); g.restore(); } else if (slot === 'pal') S.toy(g, k, x, yy, 190); else A.item(g, k, x, yy, slot === 'body' ? 196 : slot === 'ears' ? 130 : 172, own ? null : 'rgba(255,236,200,.22)', l);
           if (!own) lock(x+CELL*.33, yy+CELL*.31); if (on) F.tick(x+CELL*.35, yy-CELL*.35, 23); if (news?.has(k)) D.badge(g, x-CELL*.36, yy-CELL*.38, '!'); if (hint?.k === k && k && now()-hint.t0 < 2600) F.bubble(how(k), x, yy-CELL*.2, calm() ? 1 : spring((now()-hint.t0)/420), {size:31, wide:360}); }
-        g.restore(); if (slot === 'pal' && list.length < 2) F.fitText('Any toy she wins can come along', 512, Y+CELL+90, 36, 860); const row = Math.floor(scroll.pos/(CELL+16)); if (scroll.still && row !== placed && !F.prize) { placed = row; refresh(); }
+        g.restore(); if (slot === 'pal' && list.length < 2) F.fitText('Any toy you win can come along', 512, Y+CELL+90, 36, 860); const row = Math.floor(scroll.pos/(CELL+16)); if (scroll.still && row !== placed && !F.prize) { placed = row; refresh(); }
       }
       F.header('Dress Up', false);
     }

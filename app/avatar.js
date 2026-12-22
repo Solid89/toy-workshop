@@ -10,7 +10,7 @@ const workshopAvatar = (() => {
   function put(q, id, color, cut = 0) {
     const r = A.parts[id]; if (!r) return true; const im = S.part(kindOf(id)); if (!im) return false; const [x, y, w, h, ox, oy] = r;
     if (!color && !cut) { q.drawImage(im, x, y, w, h, ox, oy, w, h); return true; }
-    const c = D.canvas(w, h), k = c.getContext('2d'); k.drawImage(im, x, y, w, h, 0, 0, w, h); if (color) { k.globalCompositeOperation = 'multiply'; k.fillStyle = color; k.fillRect(0, 0, w, h); k.globalCompositeOperation = 'destination-in'; k.drawImage(im, x, y, w, h, 0, 0, w, h); }
+    const c = D.canvas(w, h), k = c.getContext('2d'); k.drawImage(im, x, y, w, h, 0, 0, w, h); if (color) { if (id === 'skin') { k.globalCompositeOperation = 'screen'; k.fillStyle = '#5c2c18'; k.fillRect(0, 0, w, h); } k.globalCompositeOperation = 'multiply'; k.fillStyle = color; k.fillRect(0, 0, w, h); k.globalCompositeOperation = 'destination-in'; k.drawImage(im, x, y, w, h, 0, 0, w, h); }
     if (cut > oy) { k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, w, cut-oy); } q.drawImage(c, ox, oy); return true;
   }
   // Everything behind the face and everything in front of it, kept until she changes.

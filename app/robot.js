@@ -100,7 +100,9 @@ const workshopRobot = (() => {
       const cx = x+ox+p.lookX*5, cy = y+oy+p.lookY*4-(p.pupil < 1 ? (1-p.pupil)*8 : 0), R = r*p.pupil;
       g.fillStyle = '#0d0b0b'; g.beginPath(); g.ellipse(cx, cy, R*.95, R*1.08, a, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(cx-R*.12, cy-R*.5, R*.25, 0, 7); g.fill();
-      const lid = k === 'r' ? Math.max(p.lid, p.wink ?? 0) : p.lid; if (lid > 0) { g.fillStyle = '#4a9395'; g.fillRect(x-rx-2, y-ry-2, 2*rx+4, (2*ry+4)*lid); g.fillStyle = '#1d4a4d'; g.fillRect(x-rx-2, y-ry-2+(2*ry+4)*lid, 2*rx+4, 1.6); }
+      const lid = k === 'r' ? Math.max(p.lid, p.wink ?? 0) : p.lid; if (lid > 0) {                                            // a rounded tin lid; shut all the way, the seam curls up into a smile
+        const edge = y-ry-2+(2*ry+4)*lid, v = g.createRadialGradient(x-rx*.25, y-ry*.45, 1, x, y, ry*1.35); v.addColorStop(0, '#79bdbb'); v.addColorStop(.5, '#4c9496'); v.addColorStop(1, '#2b6468'); g.fillStyle = v; g.fillRect(x-rx-2, y-ry-2, 2*rx+4, (2*ry+4)*lid);
+        g.strokeStyle = '#0f2f32'; g.lineCap = 'round'; const shut = smooth((lid-.72)/.28); g.lineWidth = 1.6+2.2*shut; g.beginPath(); if (shut > 0) { const by = lerp(edge, y+ry*.34, shut), w = lerp(rx+2, rx*.78, shut); g.moveTo(x-w, by); g.quadraticCurveTo(x, by-ry*1.05*shut, x+w, by); } else { g.moveTo(x-rx-2, edge); g.lineTo(x+rx+2, edge); } g.stroke(); }
       g.restore();
     }
     // Inner ends rise and outer ends fall as he worries.

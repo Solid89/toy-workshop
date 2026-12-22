@@ -14,11 +14,13 @@ const workshopBookcase = (() => {
     function enter(_, fresh) { t0 = now(); look = knob = null; F.clear(); if (fresh?.length) arrivals.push(...fresh); const s = have(), list = arrivals.filter((k, i) => s[k] && arrivals.indexOf(k) === i); arrivals = []; let at = null; for (const k of list) { at ??= find(k); } show(at?.tab ?? 0); landing = list.length ? {list, t0:now()+700, said:new Set()} : null; if (at) scroll.pos = at.u*UNIT+TOP-160; for (const u of units[tab].slice(0, 3)) S.want(u.q.id); }
     const find = k => { for (const [t, list] of units.entries()) for (const [u, unit] of list.entries()) if (unit.items.some(([id]) => id === k)) return {tab:t, u}; return null; };
     const lift = id => { if (!landing) return null; const i = landing.list.indexOf(id); return i < 0 ? null : now()-landing.t0-i*420; };
+    // The back boards catch some light, so the outlines of toys still missing stand out against them.
+    const lamplight = (q, y, h) => { q.globalCompositeOperation = 'screen'; q.fillStyle = 'rgba(168,104,52,.34)'; q.fillRect(52, y, 920, h); q.globalCompositeOperation = 'source-over'; };
     function draw() {
       F.backdrop('#7a4a22'); scroll.step(); const y0 = Y0(), s = have(), list = units[tab], first = Math.max(0, Math.floor((scroll.pos-TOP)/UNIT)), last = Math.min(list.length-1, Math.floor((scroll.pos+view()-TOP)/UNIT)), t = now();
       g.save(); g.beginPath(); g.rect(-600, y0, 2224, view()+20); g.clip(); g.translate(0, y0-scroll.pos);
-      const tall = TOP+list.length*UNIT; F.shadowed('casetop', [0,0,1024,TOP], q => q.drawImage(img.case_top, 0, 0, 1024, TOP), 20, 4); D.text(g, count() + ' of ' + TOTAL + ' toys', 512, 66, 36, '#ffe2a0');
-      for (let u = first; u <= last; u++) { const unit = list[u], y = TOP+u*UNIT; g.drawImage(img.case_unit, 0, y-1, 1024, UNIT+2); S.want(unit.q.id); let n = 0;
+      const tall = TOP+list.length*UNIT; F.shadowed('casetop', [0,0,1024,TOP], q => { q.drawImage(img.case_top, 0, 0, 1024, TOP); q.shadowColor = 'transparent'; q.drawImage(img.case_unit, 66, 4, 1168, 40, 52, TOP-34, 920, 35); lamplight(q, TOP-34, 35); }, 20, 4); D.text(g, count() + ' of ' + TOTAL + ' toys', 512, 66, 36, '#ffe2a0');
+      for (let u = first; u <= last; u++) { const unit = list[u], y = TOP+u*UNIT; D.baked1(g, 'caseunit', [0,0,1024,UNIT+2], q => { q.drawImage(img.case_unit, 0, 0, 1024, UNIT+2); lamplight(q, 0, 203); lamplight(q, 221, 195); }, 0, y-1); if (!u) { const v = g.createLinearGradient(0, TOP-34, 0, TOP+70); v.addColorStop(0, 'rgba(16,6,2,.62)'); v.addColorStop(1, 'rgba(16,6,2,0)'); g.fillStyle = v; g.fillRect(52, TOP-34, 920, 104); } S.want(unit.q.id); let n = 0;
         unit.items.forEach(([id], i) => { const [x, floor] = spot(u, i), own = s[id], at = own ? lift(id) : null; if (own && !(at !== null && at < 520)) n++;
           D.baked(g, 'toyshade', [-84,-20,168,40], z => { const v = z.createRadialGradient(0, 0, 4, 0, 0, 80); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(1, 'rgba(0,0,0,0)'); z.scale(1, .22); z.fillStyle = v; z.fillRect(-84, -90, 168, 180); }, x, floor-5);
           if (!own) return void S.toy(g, id, x, floor-SIZE/2, SIZE*.94, 'rgba(18,7,2,.60)');

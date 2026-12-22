@@ -2,7 +2,7 @@
    Marks are moulded, wrapped or cut into the block itself, in the same light as the rest. */
 const workshopFittings = (() => {
   const D = workshopDraw, {mix, round, canvas, baked, memo, PAINT, FONT} = D, K = D.kit, TAU = Math.PI*2;
-  const RAIN = ['#e8474d','#f76d0c','#fbb414','#22a955','#0f63d8','#94339a'], BRASS = '#d9a441', WOODEN = '#c48a50';
+  const RAIN = ['#e8474d','#f76d0c','#fbb414','#22a955','#0f63d8','#94339a'], BRASS = '#d9a441', WOODEN = '#e3b06e';
   const grad = (q, x0, y0, x1, y1, stops) => { const v = q.createLinearGradient(x0, y0, x1, y1); stops.forEach(([t, c]) => v.addColorStop(t, c)); return v; };
   const disc = (q, x, y, r, fill) => { q.fillStyle = fill; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); };
   const base = (q, cells, color, s, bare) => { const b = D.block(cells, color, s, bare); q.drawImage(b.c, -b.M, -b.M); };
@@ -31,7 +31,7 @@ const workshopFittings = (() => {
       else { disc(q, X, Y+2, s*.4, 'rgba(255,255,255,.34)'); disc(q, X, Y, s*.4, mix(color, '#000000', .5)); disc(q, X, Y+1.5, s*.385, mix(color, '#000000', .2)); for (let i = 0; i < 12; i++) disc(q, X+Math.cos(i*TAU/12)*s*.335, Y+Math.sin(i*TAU/12)*s*.335, s*.026, mix(color, '#ffffff', .45)); K.raised(q, color, s, Y-s*.26, Y+s*.26, K.lettering(q, String(p.order), X, Y, s*.5)); }
     },
     // bare turned wood, with its grain running through the studs
-    raw(q, p, cells, s) { dressed(q, cells, WOODEN, s, [], k => grain(k, cells, s, .62)); },
+    raw(q, p, cells, s) { dressed(q, cells, WOODEN, s, [], (k, b) => grain(k, b, cells, s)); },
     // a steel pin with two moulded arrows running round it
     turns(q, p, cells, s) {
       const color = PAINT[p.color], [cx, cy] = pivot(p, cells), X = cx*s, Y = cy*s, h = K.HALF; base(q, cells, p.color, s, [[cx-h, cy-h, cx+h, cy+h]]); disc(q, X, Y+2, s*.41, 'rgba(255,255,255,.34)'); disc(q, X, Y, s*.41, mix(color, '#000000', .5)); disc(q, X, Y+1.8, s*.395, grad(q, X, Y-s*.4, X, Y+s*.4, [[0,mix(color, '#000000', .36)],[1,mix(color, '#000000', .16)]]));
@@ -65,7 +65,17 @@ const workshopFittings = (() => {
     rainbow(q, p, cells, s) { dressed(q, cells, '#f4f0ff', s, [], k => rainbow(k, cells, s, .8)); }
   };
   function rainbow(k, cells, s, a) { const [w, h] = D.size(cells), L = (w+h)*s, v = k.createLinearGradient(0, 0, L*.62, L*.62*h/w); RAIN.forEach((c, i) => { v.addColorStop(i/RAIN.length+.012, c); v.addColorStop((i+1)/RAIN.length-.012, c); }); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = a; k.fillStyle = v; k.save(); k.globalCompositeOperation = 'multiply'; const m = canvas(k.canvas.width, k.canvas.height), q = m.getContext('2d'); q.drawImage(k.canvas, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = v; q.translate(16, 16); q.fillRect(-16, -16, m.width, m.height); k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = a; k.drawImage(m, 0, 0); k.restore(); k.globalAlpha = 1; }
-  function grain(k, cells, s, a) { const [w, h] = D.size(cells), wood = D.images.wood; k.save(); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = a; for (let y = 0; y < h; y++) k.drawImage(wood, (y*97)%120, (y*61)%(wood.height-90), Math.min(330, w*s*1.3), 86, 0, y*s, w*s, s); k.globalAlpha = .34; k.fillStyle = '#ffdca6'; k.fillRect(0, 0, w*s, h*s); k.restore(); k.globalAlpha = 1; }
+  // Planed pine: long dark growth lines that part around a knot or two, over a warm board. The studs keep their own light and shadow.
+  function grain(k, b, cells, s) {
+    const [w, h] = D.size(cells), W = w*s, Hh = h*s, up = h > w, L = up ? Hh : W, A = up ? W : Hh; let seed = cells.reduce((v, [x, y]) => v*31+x*7+y*13+5 & 65535, 17); const rnd = () => (seed = seed*75+74 & 65535)/65536;
+    const knots = Array.from({length:Math.max(1, Math.round(cells.length/2.4))}, () => { const [x, y] = cells[Math.floor(rnd()*cells.length)], cx = (x+.5+.24*(rnd()-.5))*s, cy = (y+.48+.2*(rnd()-.5))*s; return up ? [cy, cx, s*(.10+.05*rnd())] : [cx, cy, s*(.10+.05*rnd())]; });
+    k.save(); k.globalCompositeOperation = 'multiply'; if (up) { k.translate(W, 0); k.rotate(Math.PI/2); } const flip = v => up ? A-v : v; k.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { k.fillStyle = `rgba(176,112,52,${.10+.12*rnd()})`; k.fillRect(0, rnd()*A, L, s*(.08+.16*rnd())); }
+    for (let y = s*.03; y < A; y += s*(.045+.05*rnd())) { const wave = rnd()*7, tall = s*(.012+.02*rnd()); k.strokeStyle = `rgba(${120+40*rnd()|0},${66+24*rnd()|0},${26+16*rnd()|0},${.30+.42*rnd()})`; k.lineWidth = s*(.010+.022*rnd()); k.beginPath();
+      for (let x = -4; x <= L+6; x += s*.08) { let v = y+tall*Math.sin(x/(s*.55)+wave); for (const [kx, ky, r] of knots) { const dy = v-flip(ky); v += (dy < 0 ? -1 : 1)*r*1.25*Math.exp(-(((x-kx)/(r*2.3))**2))*Math.exp(-Math.abs(dy)/(r*1.7)); } k.lineTo(x, v); } k.stroke(); }
+    for (const [kx, ky, r] of knots) { const y = flip(ky); for (const [q, c] of [[1.05,'rgba(150,88,38,.35)'],[.74,'rgba(120,64,24,.5)'],[.42,'rgba(74,36,12,.72)']]) { k.fillStyle = c; k.beginPath(); k.ellipse(kx, y, r*q*1.35, r*q*.86, 0, 0, 7); k.fill(); } }
+    k.restore(); k.save(); k.globalCompositeOperation = 'destination-in'; k.drawImage(b.c, -b.M, -b.M); k.restore();
+  }
   function star(q, x, y, r, n = 5, dip = .46) { q.beginPath(); for (let i = 0; i < n*2; i++) { const a = i*Math.PI/n-Math.PI/2, d = i%2 ? r*dip : r; q.lineTo(x+Math.cos(a)*d, y+Math.sin(a)*d); } q.closePath(); q.fill(); }
   function rosette(q, x, y, s, n) {
     q.save(); q.shadowColor = 'rgba(0,0,0,.45)'; q.shadowBlur = 7; q.shadowOffsetY = 4; for (let i = 0; i < 10; i++) { q.save(); q.translate(x, y); q.rotate(i*TAU/10); q.fillStyle = grad(q, 0, -s*.42, 0, -s*.2, [[0,i%2 ? '#ffe08a' : '#fff0ba'],[1,'#d08a18']]); q.beginPath(); q.ellipse(0, -s*.29, s*.115, s*.135, 0, 0, 7); q.fill(); q.restore(); q.shadowColor = 'transparent'; } q.restore();

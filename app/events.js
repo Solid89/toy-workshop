@@ -51,7 +51,7 @@ const workshopEvents = (() => {
   const next = (now, days) => all(now, days).filter(e => e.start > now.getTime() && e.start-now.getTime() < 21*864e5).sort((a, b) => a.start-b.start || rank[a.kind]-rank[b.kind])[0] ?? null;
   // How long is left, in the largest units that matter.
   function left(ms) { const s = Math.max(0, Math.floor(ms/1000)), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return d > 1 ? d + ' days' : d === 1 ? '1 day ' + h + 'h' : h > 0 ? h + 'h ' + m + 'm' : m > 0 ? m + 'm ' + two(s%60) + 's' : s + 's'; }
-  const short = ms => { const h = ms/36e5; return h >= 24 ? Math.ceil(h/24) + 'd' : h >= 1 ? Math.ceil(h) + 'h' : Math.max(1, Math.ceil(h*60)) + 'm'; };
+  const short = ms => { const h = ms/36e5; return h >= 24 ? Math.floor(h/24) + 'd' : h >= 1 ? Math.floor(h) + 'h' : Math.max(1, Math.floor(h*60)) + 'm'; };
   return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, STEPS, SHORT, OURS};
 })();
 if (typeof module !== 'undefined') module.exports = workshopEvents;
