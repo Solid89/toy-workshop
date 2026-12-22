@@ -127,6 +127,14 @@ const workshopCampaign = (() => {
     // All of it as text, for another phone; and back again. This phone keeps its own sound and motion settings, and the save that was here stays
     // behind as the backup until the next change.
     const copy = () => JSON.stringify(state()), read = raw => saves.decode(raw);
+    // For looking around: a save in which every level before `n` is as good as played, with something to spin, scratch and open. Not stored here.
+    function visit(n) {
+      const s = state(), row = v => Object.fromEntries(Array.from({length:n-1}, (_, i) => [id(i+1), v])), set = list => Object.fromEntries(list.map(k => [k, 1])), upTo = (k, make) => Array.from({length:Math.floor((n-1)/k)}, (_, i) => make(i+1)).flat();
+      const some = list => list.slice(0, Math.ceil(list.length*(n-1)/LAST)).filter((_, i) => i%5 !== 4), ids = shelves => shelves.flatMap(q => q.items.map(([k]) => k));
+      return JSON.stringify({...s, completedThrough:n-1, stars:row(3), perfect:row(1), practiceBestMoves:row(20), hearts:HEARTS, coins:5000, stamps:0, wheel:{...s.wheel, spins:3}, hunt:{...s.hunt, open:0, plays:SQUARES},
+        shelf:set([...some(ids(SHOP)), ...some(ids(SHELVES.filter(q => q.kind && q.kind !== 'trophy'))), ...upTo(WORLD, w => 'tr'+two(w))]), closet:set([...some(PRIZES), ...upTo(WORLD, w => ['scene-w'+two(w), 'frame-w'+two(w)])]),
+        marks:set([...upTo(SECTION, i => 'section-'+i), ...upTo(WORLD, w => 'world-'+w), ...upTo(1, i => toyLevel(i) ? ['toy-'+i] : [])])});
+    }
     function paste(raw) { const s = read(raw), here = state(); commit({...s, revision:here.revision, settings:here.settings}); }
 
     // ----- daily gift -----
@@ -161,7 +169,7 @@ const workshopCampaign = (() => {
     // ----- her portrait -----
     const owns = k => FREE.includes(k) || Boolean(peek().closet[k]), look = () => ({...PORTRAIT, ...peek().look});
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slot]:k ?? ''}; commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, mood, moodReady, spend, buy, setting, special, reset, copy, read, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, coming:() => events.next(clock(), peek().days), owns, look, wear};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, coming:() => events.next(clock(), peek().days), owns, look, wear};
   }
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;

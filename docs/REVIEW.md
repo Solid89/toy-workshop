@@ -15,6 +15,7 @@ Everything that ships was read and measured: rules, puzzle engine, levels, drawi
 | Battery | The screen was redrawn at full speed even when no one touched it. | Half speed after eight quiet seconds. |
 | Progress | It lived in one browser only. Moving to another phone or app meant starting over. | Settings, Back up: a code to copy and paste. |
 | Sounds | Seven finished sounds were never played. | Connected: two-star fanfare, his sigh and yawn, nesting dolls, one-way squares, applause at the end, sleigh bells. |
+| World cards | The store for toy and scene pictures dropped pictures still on the screen, so "Every world" showed blank cards. | It only drops what is not in use; `tests/browser/cost.js` checks every screen for it. |
 | Files | 15 pictures nothing used. | Removed. |
 
 ## Puzzles

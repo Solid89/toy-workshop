@@ -63,6 +63,7 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Offline web app:** upload `dist/offline` to any https address. Every build gets its own version; phones update themselves the next time they are online.
 - **Android:** raise `VERSION` and `NAME` in `tools/android.py`, build, install over the old one. `android/test.keystore` signs it and must stay the same, or phones refuse the update and progress would be lost. It is a test key kept with the project: make a private one before putting the app in a store.
 - Progress is separate in each of these. Settings, Back up moves it.
+- **Looking around:** Settings, Back up, "I have a code to paste", then type `open level 500` (any number to 1000) instead of a code. Everything before that level is open, with toys, spins and scratches to try. It replaces the progress on that device, so copy the backup code first.
 
 ## Needs real phones
 

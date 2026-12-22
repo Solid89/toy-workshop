@@ -43,3 +43,11 @@ test('progress can be copied out and pasted into another phone, which keeps its 
   const bare=s=>({...s,revision:0,settings:0});a.deepEqual(bare(to.state()),bare(from.state()));a.equal(to.state().settings.loud,2);a.deepEqual(bare(C.open(store).state()),bare(from.state()));a.equal(to.win(13,9).first,true);
   const before=to.copy();for(const bad of ['','{}','[]','null',raw.slice(0,-5),raw.replace('"coins":','"coins":-'),raw.replace('"version":1','"version":2'),JSON.stringify({...JSON.parse(raw),hearts:9})])a.throws(()=>to.paste(bad),undefined,bad.slice(0,30));a.equal(to.copy(),before);
 });
+test('the pass for looking around opens every level before the one asked for, and pays nothing twice',()=>{
+  for(const n of [1,2,50,51,500,1000]){
+    const c=C.open(mem());c.paste(c.visit(n));const s=c.state();a.equal(c.current(),n);a.equal(s.completedThrough,n-1);a.ok(c.unlocked(n)&&!c.unlocked(n+1));a.equal(c.spins(),3);a.equal(s.hearts,C.HEARTS);
+    if(n>15)for(const k of [5,10,15]){const r=c.win(k,20);a.deepEqual([r.coins,r.bonus,r.prizes.filter(p=>p.kind!=='event')],[0,0,[]],`level ${k} on the way to ${n}`);}
+    const r=c.win(n,20),kinds=r.prizes.map(p=>p.kind);a.equal(r.first,true);if(n%50===0)a.ok(kinds.includes('spin')&&kinds.filter(k=>k==='perfect').length===2&&c.state().shelf['tr'+String(n/50).padStart(2,'0')]);
+  }
+  const c=C.open(mem());c.paste(c.visit(1000));const s=c.state();a.ok(Object.keys(s.shelf).length>480&&Object.keys(s.shelf).length<560);for(let k=0;k<16&&!c.hunt().ready;k++)c.scratch(k);a.ok(c.hunt().ready);a.equal(c.openChest().length,5);
+});

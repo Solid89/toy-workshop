@@ -1,11 +1,12 @@
 /* Art that is only fetched when it is needed: the toys, her portrait and the clay scenes. A picture that has not arrived yet leaves a soft
-   shape in its place and is asked for again a little later. Only the sheets used last stay in memory. */
+   shape in its place and is asked for again a little later. Only the sheets used last stay in memory, and never fewer than are on the screen. */
 const workshopSheets = (() => {
-  const D = workshopDraw, SHELVES = workshopToys, CELL = 320, KEEP = 12, pics = new Map(), shapes = new Map(), where = new Map(SHELVES.flatMap(q => q.items.map(([id], i) => [id, [q.id, i]])));
+  const D = workshopDraw, SHELVES = workshopToys, CELL = 320, KEEP = 12, REST = 800, pics = new Map(), shapes = new Map(), where = new Map(SHELVES.flatMap(q => q.items.map(([id], i) => [id, [q.id, i]])));
+  const tidy = t => { for (const [k, p] of pics) { if (pics.size <= KEEP || t-p.used < REST) return; if (!k.startsWith('avatar/')) pics.delete(k); } };   // the longest unused come first
   function pic(url) {
-    let p = pics.get(url); if (p) { pics.delete(url); pics.set(url, p); if (p.failed && performance.now()-p.failed > 6000) p = null; else return p.ready ? p.img : null; }
-    p = {img:new Image(), ready:false, failed:0}; p.img.onload = () => { p.ready = true; }; p.img.onerror = () => { p.failed = performance.now(); }; p.img.src = url; pics.set(url, p);
-    for (const k of pics.keys()) { if (pics.size <= KEEP) break; if (!k.startsWith('avatar/')) pics.delete(k); } return null;
+    const t = performance.now(); let p = pics.get(url); if (p) { pics.delete(url); pics.set(url, p); p.used = t; tidy(t); if (p.failed && t-p.failed > 6000) p = null; else return p.ready ? p.img : null; }
+    p = {img:new Image(), ready:false, failed:0, used:t}; p.img.onload = () => { p.ready = true; }; p.img.onerror = () => { p.failed = performance.now(); }; p.img.src = url; pics.set(url, p);
+    tidy(t); return null;
   }
   // The last few hundred small shapes made from the sheets: silhouettes, stickers.
   function shape(key, make) { let c = shapes.get(key); if (c) { shapes.delete(key); shapes.set(key, c); return c; } c = make(); if (c) { shapes.set(key, c); if (shapes.size > 160) shapes.delete(shapes.keys().next().value); } return c; }
