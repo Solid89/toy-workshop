@@ -1,5 +1,6 @@
 """Old-time toys, teddy bears, tin robots, monsters, storybook folk, busy town, the doll's house, music and sports."""
 from clay import *
+import clay
 shelf('classics','Toy Chest Classics')
 toy('spinningtop','Spinning top',lambda: grp((0,0,.02),(0,14,0),lambda:(lt('R',[(0,0),(.05,.04),(.30,.34),(.74,.66),(0,.68)]),lt('Y',[(0,.64),(.78,.66),(.80,.74),(.76,.82),(0,.84)]),lt('B',[(0,.80),(.72,.82),(.40,1.04),(.12,1.14),(0,1.14)]),cy(0,0,1.36,.06,.52,'W'),s(0,0,1.66,.12,'R'),[s(cos(a)*.79,sin(a)*.79,.74,.05,'W',sub=3) for a in [k*2*pi/12 for k in range(12)]])))
 toy('yoyo','Yo-yo',lambda: grp((0,0,.66),(0,0,-34),lambda:(two(lambda q:lt('H',[(0,.05),(.30,.05),(.62,.14),(.66,.24),(.58,.36),(.30,.42),(0,.42)],rot=(q*90,0,0))),cy(0,0,0,.24,.16,'W',(90,0,0)),star('Y',.36,.06,0,-.43,0),fc(0,-.47,.04,.55,.17,'P',.10),tb('W',.028,[(.14,0,.2),(.62,0,.60),(.50,0,1.02),(.86,0,1.24)]),rg(.90,0,1.34,.11,.028,'W',(90,0,0)))))
@@ -45,7 +46,7 @@ def bot(k,trim='X',head='box',eye='S',chest='dial',legs='legs',ant='ball',arm='c
         else: two(lambda q:(cp((q*.50,0,1.0),(q*.58,-.10,.62),.09,trim),s(q*.59,-.12,.52,.12,h)))
         if chest=='dial': cy(-.18,-.32,.94,.13,.05,'W',(90,0,0)); cp((-.18,-.35,.94),(-.12,-.35,1.02),.014,'R'); [s(.14+i*.14,-.32,.96,.05,'RYG'[i],sub=3) for i in range(2)]; [bx(0,-.315,.66+i*.07,.44,.03,.03,trim,r=.01) for i in range(3)]
         elif chest=='heart': bx(0,-.315,.86,.46,.03,.42,trim,r=.01); hrt('R',.30,.06,0,-.34,.86)
-        elif chest=='gear': gear(.22,9,.07,c('*J'),g,(-.10,-.33,.90),hole=.05); gear(.14,8,.07,c('*X'),g,(.18,-.33,.74),hole=.03)
+        elif chest=='gear': gear(.22,9,.07,c('*J'),clay.g,(-.10,-.33,.90),hole=.05); gear(.14,8,.07,c('*X'),clay.g,(.18,-.33,.74),hole=.03)
         elif chest=='tv': bx(0,-.315,.88,.56,.04,.38,'D',r=.015); [cp((x0,-.345,z0),(x1,-.345,z1),.016,'!L') for x0,z0,x1,z1 in ((-.22,.86,-.10,.86),(-.10,.86,-.04,1.0),(-.04,1.0,.04,.74),(.04,.74,.10,.86),(.10,.86,.22,.86))]
         elif chest=='key': s(0,-.33,.86,(.10,.04,.10),'Y'); [s(cos(a)*.17,-.32,.86+sin(a)*.17,(.075,.04,.075),'W') for a in [i*2*pi/6 for i in range(6)]]
         if legs=='legs': two(lambda q:(cy(q*.20,0,.32,.10,.34,trim),bx(q*.21,-.06,.09,.28,.42,.18,h,r=.06)))

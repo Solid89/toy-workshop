@@ -1,5 +1,6 @@
 """Cars, big machines, railway, aircraft and boats."""
 from clay import *
+import clay
 shelf('cars','Motor Show')
 stripe = lambda k,z=.79,L=1.9: bx(0,0,z,.26,L,.03,k,r=.012)
 toy('redracer','Red racer',lambda: grp(Z0,(0,0,-46),lambda:(mg('R',lambda:[s(0,0,.38,(.36,1.10,.26),'R'),s(0,.30,.56,(.24,.44,.22),'R')],.04,5),s(0,-.06,.62,(.19,.24,.10),'D'),s(0,.06,.84,.19,'K'),s(0,.10,.90,(.205,.21,.17),'B'),bx(0,-.09,.86,.26,.06,.10,'S',r=.03),[wh(q*.52,y,r,'D','Y',.22) for q in (-1,1) for y,r in ((-.62,.25),(.62,.31))],bx(0,1.06,.74,1.02,.24,.06,'W',r=.025),two(lambda q:(cp((q*.30,1.0,.50),(q*.30,1.06,.74),.04,'D'),cp((q*.1,y:=-.62,.34),(q*.50,-.62,.28),.035,'X'))),bx(0,-1.12,.24,.96,.22,.06,'W',r=.025),cy(0,-.55,.64,.17,.03,'W',(-9,0,0),b=.01),bx(0,-.55,.665,.05,.20,.02,'R',(-9,0,0),.008))))
@@ -58,23 +59,23 @@ toy('shuttle','Space shuttle',lambda: grp(Z0,(0,0,-30),lambda:(mg('W',lambda:[tb
 toy('satellite','Satellite',lambda: grp((0,0,.9),(18,24,-24),lambda:(bx(0,0,0,.52,.52,.64,'*J',r=.06),two(lambda q:(cp((q*.26,0,0),(q*.46,0,0),.04,'X'),bx(q*.96,0,0,.96,.05,.56,'U',r=.02),[bx(q*(.62+i*.23),-.035,z,.18,.02,.22,'~B',r=.01) for i in range(4) for z in (-.13,.13)])),lt('W',[(0,.0),(.12,.02),(.30,.12),(.40,.26),(.36,.26),(.26,.15),(0,.05)],0,-.26,.10,(90,0,0)),cp((0,-.30,.10),(0,-.66,.10),.02,'D'),s(0,-.68,.10,.05,'R'),cp((0,0,.32),(0,0,.62),.02,'X'),s(0,0,.64,.05,'!R'),ey(-.10,-.27,-.16,.05),ey(.10,-.27,-.16,.05))),8)
 def sheet3(k,vs,fs,t=.035):
     import bpy
-    me=bpy.data.meshes.new('p'); me.from_pydata(vs,[],fs); me.update(); o=bpy.data.objects.new('p',me); kit.C.collection.objects.link(o); d=o.modifiers.new('s','SOLIDIFY'); d.thickness=t; d.offset=0; kit._done(o,c(k),g); o.data.polygons.foreach_set('use_smooth',[False]*len(o.data.polygons)); return o
+    me=bpy.data.meshes.new('p'); me.from_pydata(vs,[],fs); me.update(); o=bpy.data.objects.new('p',me); kit.C.collection.objects.link(o); d=o.modifiers.new('s','SOLIDIFY'); d.thickness=t; d.offset=0; kit._done(o,c(k),clay.g); o.data.polygons.foreach_set('use_smooth',[False]*len(o.data.polygons)); return o
 toy('paperplane','Paper plane',lambda: grp((0,0,.62),(16,-20,-52),lambda:([sheet3('W',[(0,-1.2,0),(q*.08,.95,.0),(q*.98,.86,.20)],[(0,1,2)]) for q in (-1,1)],[sheet3('X',[(0,-1.2,0),(q*.08,.95,0),(0,.95,-.42)],[(0,1,2)]) for q in (-1,1)],[sheet3(k,[(q*.30,.62,.075),(q*.70,.60,.155),(q*.74,.72,.165),(q*.32,.74,.08)],[(0,1,2,3)],.05) for q,k in ((-1,'R'),(1,'R'))],[tb('S',.024,[(x,1.2,.0),(x+.08,1.45,.06),(x-.05,1.7,-.02)]) for x in (-.4,.0,.4)])),14)
-toy('hangglider','Hang glider',lambda: grp((0,0,.2),(6,-6,-34),lambda:([prism([(0,-.80),(q*1.20,.44),(q*.60,.50),(0,.36)][::q],.05,c(k),g,(0,0,1.50),(-90,q*-8,0),bevel=.02) for q,k in ((-1,'H'),(1,'Y'))],cp((0,-.80,1.50),(0,.44,1.50),.03,'D'),two(lambda q:cp((0,-.06,1.50),(q*.40,-.30,.86),.02,'D')),cp((-.40,-.30,.86),(.40,-.30,.86),.025,'D'),mg('B',lambda:[tb('B',.15,[(0,-.10,1.04),(0,.34,1.04),(0,.80,1.02)],[1.05,1,.7])],.03,3),s(0,-.32,1.14,.19,'#f0c39a'),s(0,-.29,1.20,(.20,.20,.16),'R'),fc(0,-.505,1.15,.55,.15,'P',.085),two(lambda q:cp((q*.10,-.12,1.02),(q*.24,-.30,.88),.05,'B')))),10)
+toy('hangglider','Hang glider',lambda: grp((0,0,.2),(6,-6,-34),lambda:([prism([(0,-.80),(q*1.20,.44),(q*.60,.50),(0,.36)][::q],.05,c(k),clay.g,(0,0,1.50),(-90,q*-8,0),bevel=.02) for q,k in ((-1,'H'),(1,'Y'))],cp((0,-.80,1.50),(0,.44,1.50),.03,'D'),two(lambda q:cp((0,-.06,1.50),(q*.40,-.30,.86),.02,'D')),cp((-.40,-.30,.86),(.40,-.30,.86),.025,'D'),mg('B',lambda:[tb('B',.15,[(0,-.10,1.04),(0,.34,1.04),(0,.80,1.02)],[1.05,1,.7])],.03,3),s(0,-.32,1.14,.19,'#f0c39a'),s(0,-.29,1.20,(.20,.20,.16),'R'),fc(0,-.505,1.15,.55,.15,'P',.085),two(lambda q:cp((q*.10,-.12,1.02),(q*.24,-.30,.88),.05,'B')))),10)
 toy('seaplane','Seaplane',lambda: plane('Y','R','D',bi=0,wz=.30,extra=lambda:two(lambda q:(cp((q*.24,-.30,-.10),(q*.40,-.30,-.52),.03,'D'),cp((q*.24,.20,-.10),(q*.40,.20,-.52),.03,'D'),mg('W',lambda:[tb('W',.13,[(q*.40,-.84,-.52),(q*.40,-.30,-.60),(q*.40,.56,-.56)],[.6,1,.5])],.03,3))),z=.80),8)
 shelf('harbor','Harbor Fleet')
 def hull(k,trim,L=1.0,W=.44,h=.42,z=.12,sea=1,deck='T'):
     """A boat: pointed bow toward -Y, flat stern, sides curving up from the keel to the rail."""
-    import bpy
+    import bpy, clay
     half=[(0,-1.0),(.34,-.80),(.66,-.50),(.88,-.10),(.94,.25),(.88,.66),(.74,.92),(.52,1.0)]; pts=half+[(-x,y) for x,y in reversed(half[1:])]; n0=len(pts); out=[]
     for i in range(n0):                                        # a smooth line through those points
         p0,p1,p2,p3=(pts[(i+d)%n0] for d in (-1,0,1,2))
         for t in (0,.2,.4,.6,.8): out.append(tuple(.5*((2*p1[a])+(-p0[a]+p2[a])*t+(2*p0[a]-5*p1[a]+4*p2[a]-p3[a])*t*t+(-p0[a]+3*p1[a]-3*p2[a]+p3[a])*t**3) for a in (0,1)))
     lift=lambda y: .22*h*max(0,-y)**2; ring_=lambda u: [(x*W*(.34+.66*u**.55),y*L*(.72+.28*u**.6),z+h*u+lift(y)*u) for x,y in out]; J=9; n=len(out)
     vs=[v for j in range(J+1) for v in ring_(j/J)]; fs=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(J) for i in range(n)]+[tuple(range(n-1,-1,-1)),tuple(J*n+i for i in range(n))]
-    me=bpy.data.meshes.new('h'); me.from_pydata(vs,[],fs); me.update(); o=bpy.data.objects.new('h',me); kit.C.collection.objects.link(o); kit._done(o,c(k),g)
+    me=bpy.data.meshes.new('h'); me.from_pydata(vs,[],fs); me.update(); o=bpy.data.objects.new('h',me); kit.C.collection.objects.link(o); kit._done(o,c(k),clay.g)
     tb(trim,.05,ring_(1)[::2],closed=True)
-    if deck: prism([(x*W*.95,y*L*.95) for x,y in out],.05,c(deck),g,(0,0,z+h*1.02),(-90,0,0),bevel=.01)
+    if deck: prism([(x*W*.95,y*L*.95) for x,y in out],.05,c(deck),clay.g,(0,0,z+h*1.02),(-90,0,0),bevel=.01)
     sea and [s(cos(a)*W*1.35,sin(a)*L*1.10,.06,(.27,.30,.12),'S' if i%2 else '#4f9fe0') for i,a in enumerate([k_*2*pi/13 for k_ in range(13)])]
 def ship(k,trim,top,turn=-62,**kw): grp(Z0,(0,0,turn),lambda:(hull(k,trim,**kw),top()))
 flagpole = lambda x,y,z,h,k: (cp((x,y,z),(x,y,z+h),.025,'N'),pr(k,[(0,0),(.36,.12),(0,.24)],.03,x,y+.02,z+h-.26,(0,0,90),.012))

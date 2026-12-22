@@ -1,70 +1,104 @@
-const {test}=require('node:test'),a=require('node:assert/strict');const C=require('../app/campaign.js'),saves=require('../saves.js');
+const {test}=require('node:test'),a=require('node:assert/strict'),C=require('../app/campaign.js'),saves=require('../saves.js'),E=require('../app/events.js');
 const mem=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),m};};
-const dice=(seed=7)=>()=>(seed=seed*48271%2147483647)/2147483647;
-const game=(day='2026-12-22',random=dice(),s=mem())=>{const clock={day};return{s,clock,c:C.open(s,{today:()=>clock.day,random})};};
-test('a failed level costs one heart, never below zero, and winning does not bring one back',()=>{
-  const {c,s,clock}=game();a.equal(c.state().hearts,5);a.deepEqual([1,2,3,4,5,6].map(()=>c.lose()),[4,3,2,1,0,0]);a.equal(C.open(s,{today:()=>clock.day}).state().hearts,0);c.win(1,5);a.equal(c.state().hearts,0);a.equal(c.refill,undefined);
+// A quiet time of year: only the monthly event runs in late August.
+const at=(y,m,d,h=12)=>()=>new Date(y,m-1,d,h);let seed=9;const dice=()=>(seed=seed*48271%2147483647)/2147483647;
+const game=(clock=at(2026,8,20),random=dice)=>C.open(mem(),{clock:()=>clock(),random});
+const set=(g,f)=>{const s=g.state();f(s);const api=g;return s;};
+const kinds=r=>r.prizes.map(p=>p.kind);
+const climb=(g,from,to,items=()=>0)=>{const out=[];for(let n=from;n<=to;n++)out.push(g.win(n,5,items(n)));return out;};
+
+test('losing costs one heart and the stamp card; every new day brings all five back',()=>{
+  let day=20;const g=game(()=>new Date(2026,7,day,12));g.win(1,5);g.win(2,5);a.equal(g.state().stamps,2);
+  a.deepEqual(g.lose(),{hearts:4,stamps:2});a.deepEqual(g.lose(),{hearts:3,stamps:0});for(let i=0;i<9;i++)g.lose();a.equal(g.state().hearts,0);
+  g.win(3,5);a.equal(g.state().hearts,0,'winning does not bring one back');day=21;a.equal(g.state().hearts,5);a.deepEqual(g.state().love.done,[]);
 });
-test('every new day brings all five hearts and a fresh list of deeds, once',()=>{
-  const {c,clock}=game();for(let i=0;i<5;i++)c.lose();const id=c.deeds()[0].id;c.deed(id);a.equal(c.state().hearts,1);a.deepEqual(c.state().love.done,[id]);
-  clock.day='2026-12-23';a.equal(c.state().hearts,5);a.deepEqual(c.state().love,{day:'2026-12-23',done:[]});c.lose();a.equal(c.state().hearts,4);
+test('wheel spins are earned only by finishing a section: one at every tenth new level, none for days, replays or stars',()=>{
+  let day=1;const g=game(()=>new Date(2026,7,day,12));for(day=1;day<9;day++)a.equal(g.spins(),0);
+  const all=climb(g,1,30);all.forEach((r,i)=>a.equal(kinds(r).filter(k=>k==='spin').length,(i+1)%10===0?1:0,`level ${i+1}`));a.equal(g.spins(),3);g.win(10,4);a.equal(g.spins(),3);
 });
-test('a deed is taken at her word: a tap pays it at once, and only once',()=>{
-  const {c}=game();for(let i=0;i<5;i++)c.lose();const [heart,coins,tool]=c.deeds();a.deepEqual([heart.pays,coins.pays],['heart','coins']);a.ok(['freeze','sand','hammer'].includes(tool.pays));
-  a.deepEqual(c.deed(heart.id),['heart',1]);a.equal(c.state().hearts,1);a.equal(c.deed(heart.id),null);a.equal(c.deed('nonsense'),null);
-  let was=structuredClone(c.state());a.deepEqual(c.deed(coins.id),['coins',100]);a.equal(c.state().coins,was.coins+100);a.deepEqual(c.deed(tool.id),[tool.pays,1]);a.equal(c.state().inventory[tool.pays],was.inventory[tool.pays]+1);
-  const now=c.deeds();a.ok(now.every((d,i)=>d.id!==[heart,coins,tool][i].id));
+test('a scratch takes three new levels in a row with every star; a lost star, a loss or a replay never earns one',()=>{
+  const g=game();a.deepEqual(climb(g,1,3).map(r=>r.stamp),[1,2,3]);a.equal(g.hunt().plays,1);a.equal(g.state().stamps,0);
+  climb(g,4,5);g.win(6,5,1);a.equal(g.state().stamps,0);climb(g,7,8);g.lose();climb(g,9,10);a.equal(g.hunt().plays,1);climb(g,11,11);a.equal(g.hunt().plays,2);
+  for(let i=0;i<9;i++)a.equal(g.win(3,5).stamp,null);a.equal(g.hunt().plays,2);
 });
-test('a deed for a heart waits while all five are there; each list ends for the day, hearts last',()=>{
-  const {c}=game();a.equal(c.deed(c.deeds()[0].id),null);a.deepEqual(c.state().love.done,[]);const count=[0,0,0];
-  for(let row=0;row<3;row++)for(let d;(d=c.deeds()[row]);){if(!row)c.lose();a.ok(c.deed(d.id));a.ok(++count[row]<30);}
-  a.deepEqual(count,C.DEEDS.map(d=>d.daily));a.deepEqual(c.deeds(),[null,null,null]);a.deepEqual(count,[10,5,3]);
+test('one play is one square; six cars and two buttons open the chest, and nothing else can be scratched meanwhile',()=>{
+  const g=game();a.equal(g.scratch(0),null);climb(g,1,60);const plays=g.hunt().plays;a.equal(plays,20);let n=0;
+  for(let i=0;i<16&&!g.hunt().ready;i++){const r=g.scratch(i);a.ok(r);n++;a.equal(r.plays,plays-n);a.equal(g.scratch(i),null,'a square opens once');}
+  a.ok(g.hunt().ready&&n>=8&&n<=16);a.equal(g.scratch(15),null);const got=g.openChest();a.deepEqual(got.filter(p=>p.kind!=='shelf').map(p=>p.kind),['toy','toy','toy','toy','item']);a.equal(g.openChest(),null);a.equal(g.hunt().open,0);
+  for(let s=1;s<200;s++){const l=C.layout(s);a.equal(l.filter(x=>x==='car').length,6);a.equal(l.filter(x=>x==='button').length,2);}
 });
-test('deeds are all different, short enough for a card, vary from day to day, and messages come with several ideas',()=>{
-  const all=C.DEEDS.flatMap(d=>d.tasks);a.equal(new Set(all.map(t=>t.id)).size,all.length);a.equal(new Set(all.map(t=>t.text)).size,all.length);
-  for(const t of all){a.match(t.id,/^[a-z][a-z0-9-]{0,30}$/);a.ok(t.text.length<=62,t.text);if(t.say)a.ok(t.say.length>=3&&t.say.every(x=>x.length<160));}
-  for(const d of C.DEEDS)a.ok(d.tasks.length>=d.daily);const first=new Set();const {c,clock}=game();for(let d=10;d<28;d++){clock.day='2027-01-'+d;first.add(c.deeds().map(x=>x.id).join());}a.ok(first.size>=15);
+test('the wheel: every slice can come up, pays exactly what it shows, and is spent before it turns',()=>{
+  const sum=C.SLICES.reduce((x,s)=>x+s[2],0);let from=0;
+  C.SLICES.forEach(([kind,amount,odds],i)=>{const g=C.open(mem(),{clock:at(2026,8,20),random:()=>r});let r=.5;climb(g,1,10);const was=g.state();r=(from+odds/2)/sum;from+=odds;const {slice,got}=g.spin(),now=g.state();a.equal(slice,i);a.equal(now.wheel.spins,0);
+    if(kind==='coins')a.equal(now.coins-was.coins,amount);else if(kind==='toy')a.equal(got.filter(p=>p.kind==='toy').length,amount);else if(kind==='item')a.equal(got[0].kind,'item');else a.equal(now.inventory[kind]-was.inventory[kind],amount);a.equal(g.spin(),null);});
 });
-test('the daily gift is paid once a day and runs through a week of gifts',()=>{
-  const {c,clock}=game();a.equal(c.giftReady(),true);const got=[];
-  for(let d=1;d<=8;d++){clock.day='2026-12-0'+d;const before=structuredClone(c.state()),next=c.nextGift(),g=c.claimGift();a.deepEqual(g,next);got.push(g);a.equal(c.claimGift(),null);a.equal(c.giftReady(),false);
-    const now=c.state();a.equal(g[0]==='coins'?now.coins-before.coins:g[0]==='play'?now.hunt.plays-before.hunt.plays:now.inventory[g[0]]-before.inventory[g[0]],g[1]);}
-  a.deepEqual(got.slice(0,7),C.GIFTS);a.deepEqual(got[7],C.GIFTS[0]);
+test('every fifth level holds a toy for all three stars, once; the tenth holds a spin and something to wear',()=>{
+  const g=game();climb(g,1,4);let r=g.win(5,5,1);a.ok(!kinds(r).includes('toy'));r=g.win(5,5,0);a.equal(kinds(r).filter(k=>k==='toy').length,1);r=g.win(5,5,0);a.ok(!kinds(r).includes('toy'));
+  climb(g,6,9);r=g.win(10,5);a.ok(kinds(r).includes('item'));a.ok(kinds(r).includes('perfect'),'a whole section of three stars');a.equal(Object.keys(g.state().shelf).filter(k=>!C.SHELVES[C.toy(k).shelf].kind).length,2);
 });
-test('the wheel gives one free spin a day; each goal adds one, once a day',()=>{
-  const {c,clock}=game();a.equal(c.wheel().spins,1);a.ok(Number.isInteger(c.spin()));a.equal(c.spin(),null);
-  a.equal(c.win(1,9,0,10).spins,0);a.equal(c.win(1,9,0,10).spins,1);a.equal(c.win(1,9,1,10).spins,1);a.equal(c.win(1,9,0,10).spins,1);a.equal(c.win(1,9,0,30).spins,0);a.equal(c.wheel().spins,3);
-  clock.day='2026-12-23';const w=c.wheel();a.deepEqual([w.spins,w.wins,w.stars,w.clears],[4,0,0,0]);
+test('finishing a world wins its trophy, its backdrop and its frame; every star in it wins five more toys',()=>{
+  const g=game();const r=climb(g,1,50).at(-1);a.ok(r.world);a.ok(r.prizes.some(p=>p.id==='tr01'));a.ok(r.prizes.some(p=>p.id==='scene-w01'));a.ok(r.prizes.some(p=>p.id==='frame-w01'));a.equal(r.prizes.filter(p=>p.kind==='perfect').length,2);
+  a.ok(g.wear('scene','scene-w01'));a.equal(g.look().scene,'scene-w01');a.equal(g.wear('scene','scene-w02'),false);a.equal(g.wear('hat','scene-w01'),false);
 });
-test('every slice can be won and pays exactly what it shows',()=>{
-  const {c,clock}=game();const seen=new Set();for(let d=0;d<400;d++){clock.day=`20${10+d%80}-0${1+d%9}-1${d%7}`;const was=structuredClone(c.state());c.wheel();const i=c.spin(),[kind,n]=C.SLICES[i],now=c.state();seen.add(i);a.equal(kind==='coins'?now.coins-was.coins:kind==='play'?now.hunt.plays-was.hunt.plays:now.inventory[kind]-was.inventory[kind],n);}
-  a.equal(seen.size,C.SLICES.length);
+test('no toy is ever won twice; toys come from the first four shelves with gaps, and a full shelf pays its tools',()=>{
+  const g=game(),seen=new Set();let shelves=0;const take=list=>{for(const p of list){if(p.kind==='shelf'){shelves++;a.equal(p.reward[1],C.SHELF_PRIZE);}if(p.kind!=='toy')continue;a.ok(!seen.has(p.id),p.id);seen.add(p.id);}};
+  for(let n=1;n<=300;n++){take(g.win(n,5).prizes);while(g.spins())take(g.spin().got);if(g.hunt().ready)take(g.openChest());else for(let i=0;i<16&&g.hunt().plays&&!g.hunt().ready;i++)take((g.scratch(i),[]));}
+  a.equal(seen.size,Object.keys(g.state().shelf).length);a.ok(shelves>=5,String(shelves));const open=C.SHOP.map(q=>q.items.filter(([k])=>g.state().shelf[k]).length).filter((n,i)=>n&&n<C.SHOP[i].items.length);a.ok(open.length<=4,'never more than four shelves begun');
 });
-test('every hunt board hides six cars, two buttons and eight empty squares, in different places',()=>{
-  const seen=new Set();for(let k=1;k<=300;k++){const b=C.layout(k*7919);a.equal(b.length,16);a.equal(b.filter(x=>x==='car').length,6);a.equal(b.filter(x=>x==='button').length,2);seen.add(b.join());a.deepEqual(C.layout(k*7919),b);}a.ok(seen.size>290);
+test('a whole game of 1000 levels fills most of the bookcase, but not with ease',()=>{
+  const run=(every)=>{const g=game(at(2026,8,20)),r=[];for(let n=1;n<=1000;n++){g.win(n,5,every(n));while(g.spins())g.spin();if(g.hunt().ready)g.openChest();for(let i=0;i<16&&g.hunt().plays&&!g.hunt().ready;i++)g.scratch(i);}const s=g.state();return {toys:Object.keys(s.shelf).length,items:Object.keys(s.closet).length,chests:s.hunt.chests};};
+  const best=run(()=>0),usual=run(()=>dice()<.3?1:0);a.ok(best.toys>420&&best.items>=100,JSON.stringify(best));a.ok(best.chests<=26&&best.chests>=15,JSON.stringify(best));a.ok(usual.toys<best.toys&&usual.chests<best.chests*.6,JSON.stringify(usual));
 });
-const upTo=(c,n)=>{for(let k=c.state().completedThrough+1;k<=n;k++)c.win(k,9);};
-test('plays are scarce: only every fifth new level earns one, and stars or replays never do',()=>{
-  const {c}=game();const got=[];for(let n=1;n<=20;n++)got.push(c.win(n,9).plays);a.deepEqual(got.map((p,i)=>p?i+1:0).filter(Boolean),[5,10,15,20]);a.equal(c.win(5,4).plays,0);a.equal(c.state().hunt.plays,4);
-  a.ok(C.SLICES.find(x=>x[0]==='play')[2]/C.SLICES.reduce((n,x)=>n+x[2],0)<.06);
+test('the last toys of a shelf can be ordered for coins, never a whole shelf, a limited toy or a trophy',()=>{
+  const g=game(at(2026,8,20));a.equal(g.orderable('duck'),false);let n=1;const full=q=>q.items.filter(([k])=>!g.state().shelf[k]).length;
+  while(!C.SHOP.some(q=>full(q)>0&&full(q)<=C.ORDER_LAST))g.win(n++,5);const q=C.SHOP.find(q=>full(q)>0&&full(q)<=C.ORDER_LAST),k=q.items.find(([k])=>!g.state().shelf[k])[0];
+  while(g.state().coins<C.ORDER)g.win(n++,5);const s=g.state();if(!s.shelf[k]){a.ok(g.orderable(k));const got=g.order(k);a.equal(got[0].id,k);a.equal(g.state().coins,s.coins-C.ORDER);a.equal(g.order(k),null);}
+  a.equal(g.orderable('tr09'),false);a.equal(g.orderable('nutcracker'),false);a.equal(g.orderable('nothing'),false);
 });
-test('one play is four scratches; four plays clear a board, and nothing else can be scratched',()=>{
-  const {c,s,clock}=game();a.equal(c.scratch(0),null);upTo(c,5);a.equal(c.hunt().scratches,4);
-  const h=c.hunt(),toys=h.cells.map((t,i)=>t?i:-1).filter(i=>i>=0),bare=h.cells.map((t,i)=>t?-1:i).filter(i=>i>=0);a.equal(c.scratch(bare[0]).toy,null);a.deepEqual([c.state().hunt.plays,c.state().hunt.left,c.hunt().scratches],[0,3,3]);
-  a.equal(c.scratch(bare[0]),null);a.equal(c.scratch(16),null);a.equal(c.hunt().scratches,3);for(const i of toys.slice(0,3))a.equal(c.scratch(i).toy,h.cells[i]);a.equal(c.scratch(toys[3]),null);a.equal(c.openChest(),null);
-  upTo(c,15);a.equal(c.hunt().scratches,8);toys.slice(3).forEach((i,k)=>a.equal(c.scratch(i).ready,k===4));a.equal(c.hunt().scratches,3);a.equal(c.scratch(bare[1]),null);a.equal(C.open(s,{today:()=>clock.day}).hunt().ready,true);
-  const got=c.openChest();a.ok(got.item);a.equal(c.state().shelf[got.item],1);a.equal(c.openChest(),null);const next=c.hunt();a.deepEqual([next.open,next.chests,next.scratches],[0,1,3]);
+test('love goes both ways: a tap pays at once and only once, on either side',()=>{
+  const g=game();for(let i=0;i<4;i++)g.lose();a.equal(g.state().hearts,1);
+  for(const side of ['hers','his']){const d=g.deeds(side)[0];a.equal(d.pays,'heart');const was=g.state().hearts;a.deepEqual(g.deed(d.id),[{kind:'heart',amount:1}]);a.equal(g.state().hearts,was+1);a.equal(g.deed(d.id),null);a.notEqual(g.deeds(side)[0].id,d.id);}
+  const coins=g.deeds('hers')[1],tool=g.deeds('his')[2],s=g.state();g.deed(coins.id);a.equal(g.state().coins,s.coins+100);g.deed(tool.id);a.equal(g.state().inventory[tool.pays],s.inventory[tool.pays]+1);
+  while(g.state().hearts<5)g.deed(g.deeds('hers')[0].id);const full=g.state();a.deepEqual(g.deed(g.deeds('his')[1].id)[0],{kind:'coins',amount:C.FULL_COINS});a.equal(g.state().hearts,5);a.equal(g.state().coins,full.coins+C.FULL_COINS);
 });
-test('twelve chests fill the shelves one after another without a repeat, each full shelf pays its item, and later chests pay coins',()=>{
-  const {c,s}=game();upTo(c,100);const rich=c.state();s.setItem('toy-workshop.save',JSON.stringify({...rich,revision:rich.revision+1,hunt:{...rich.hunt,plays:60}}));const seen=new Set(),paid=[];
-  const chest=()=>{c.hunt().cells.forEach((t,i)=>{if(t)a.ok(c.scratch(i));});const was=structuredClone(c.state()),r=c.openChest();return{r,was,now:c.state()};};
-  for(let k=0;k<12;k++){const {r,was,now}=chest();a.ok(!seen.has(r.item));a.equal(r.shelf,Math.floor(k/4));seen.add(r.item);if(r.reward){paid.push(r.reward[0]);a.equal(now.inventory[r.reward[0]]-was.inventory[r.reward[0]],C.SHELF_PRIZE);}}
-  a.equal(seen.size,12);a.deepEqual(paid,C.SHELVES.map(q=>q.reward));const {r,was,now}=chest();a.equal(r.coins,C.SPARE_CHEST);a.equal(now.coins-was.coins,C.SPARE_CHEST);
+test('her one special card fills every heart, once a day, and waits while they are all there',()=>{
+  let day=20;const g=game(()=>new Date(2026,7,day,12));a.equal(g.moodReady(),false);a.equal(g.mood(),null);for(let i=0;i<5;i++)g.lose();a.ok(g.moodReady());a.deepEqual(g.mood(),[{kind:'heart',amount:5}]);a.equal(g.state().hearts,5);g.lose();a.equal(g.moodReady(),false);a.equal(g.mood(),null);day=21;g.lose();a.ok(g.moodReady());
 });
-test('older saves gain the new fields, the pile of plays from before is counted again at one per five levels, and damaged ones are refused',()=>{
-  const old={version:1,revision:9,completedThrough:12,coins:900,inventory:{freeze:1,hammer:2,sand:3},settings:{motion:'system',sound:true,haptics:true},stars:{'level-001':2}};
-  const s=mem();s.setItem('toy-workshop.save',JSON.stringify(old));const c=C.open(s,{today:()=>'2026-12-22',random:dice()}),st=c.state();a.equal(st.hearts,5);a.equal(st.hunt.plays,2);a.equal(st.coins,900);a.equal(st.stars['level-001'],2);
-  c.lose();a.equal(c.state().hunt.plays,2);
-  const piled=mem();piled.setItem('toy-workshop.save',JSON.stringify({...old,hearts:3,hunt:{seed:77,open:5,plays:23,chests:1},shelf:{duck:1}}));const q=C.open(piled,{today:()=>'2026-12-22',random:dice()}).state();a.deepEqual(q.hunt,{seed:77,open:5,plays:2,chests:1,left:0});a.equal(q.shelf.duck,1);a.equal(q.hearts,5);
-  for(const bad of [{hearts:6},{hearts:-1},{daily:{day:'yesterday',count:0}},{hunt:{seed:1,open:70000,plays:0,chests:0}},{wheel:{day:'',spins:-1,wins:0,stars:0,clears:0}},{shelf:{duck:2}},{love:{day:'',done:'all'}},{love:{day:'',done:['a','a']}},{love:{day:'',done:['<b>']}},{hunt:{seed:1,open:0,plays:0,chests:0,left:4}}]){const m=mem();m.setItem('toy-workshop.save',JSON.stringify({...old,...bad}));a.throws(()=>saves.open(m).load());}
+test('every seventh deed wins a toy for the love shelf, and each list ends for the day',()=>{
+  let day=1;const g=game(()=>new Date(2026,7,day,12));let done=0,toys=0;for(day=1;day<=20;day++)for(const side of ['hers','his'])for(let row=0;row<3;row++)for(let d;(d=g.deeds(side)[row]);){const got=g.deed(d.id);done++;if(got.some(p=>p.kind==='toy')){toys++;a.equal(done%C.LOVE_TOY,0);a.equal(C.SHELVES[got.find(p=>p.kind==='toy').shelf].kind,'love');}}
+  a.equal(toys,12);a.equal(done,20*Object.values({a:C.DEEDS.hers,b:C.DEEDS.his}).flat().reduce((n,d)=>n+d.daily,0));
+});
+test('deeds are all different, short enough for a card, change from day to day, and messages come with several ideas',()=>{
+  const all=[...C.DEEDS.hers,...C.DEEDS.his].flatMap(d=>d.tasks);a.equal(new Set(all.map(t=>t.id)).size,all.length);a.equal(new Set(all.map(t=>t.text)).size,all.length);
+  for(const t of [...all,C.DEEDS.mood]){a.match(t.id,/^[a-z][a-z0-9-]{0,30}$/);a.ok(t.text.length<=66,t.text);if(t.say)a.ok(t.say.length>=3);}for(const d of [...C.DEEDS.hers,...C.DEEDS.his])a.ok(d.tasks.length>=d.daily);
+  const days=new Set();for(let d=1;d<15;d++)days.add(game(at(2026,8,d)).deeds('his').map(t=>t.id).join());a.ok(days.size>8);
+});
+test('the daily gift is paid once a day through a week of gifts, with a toy on the seventh',()=>{
+  let day=1;const g=game(()=>new Date(2026,7,day,12)),got=[];for(day=1;day<=14;day++){a.ok(g.giftReady());got.push(g.claimGift()[0]);a.equal(g.claimGift(),null);}
+  a.deepEqual(got.map(p=>[p.kind,p.amount??1]),[...C.GIFTS,...C.GIFTS]);
+});
+test('stars count toward every event that is on; each rung pays once, and never after the event ends',()=>{
+  let now=new Date(2026,11,22,12);const g=game(()=>now);a.deepEqual(g.live().map(e=>e.key),['christmas-2026','dec-2026']);const r=climb(g,1,3);
+  a.equal(g.state().events['dec-2026'],9);a.ok(r[2].prizes.some(p=>p.id==='santa'&&p.event==='dec'));climb(g,4,8);const s=g.state();a.ok(s.shelf.stockingkitten&&s.closet['body-xmas']&&s.shelf.xmastree&&!s.shelf.nutcracker);
+  now=new Date(2027,0,20);climb(g,9,12);a.equal(g.state().events['dec-2026'],24);a.equal(g.state().events['jan-2027'],12);a.ok(g.state().shelf.snowglobe&&!g.state().shelf.nutcracker);
+  now=new Date(2027,11,2);climb(g,13,30);a.ok(g.state().shelf.nutcracker,'next year brings another chance');
+});
+test('her birthday and the anniversary each bring a week of their own once the day is set',()=>{
+  const now=new Date(2026,7,20,12),g=game(()=>now);a.ok(!g.live().some(e=>e.id==='birthday'));a.ok(g.special('birthday','08-22'));a.ok(g.live()[0].id==='birthday');a.throws(()=>g.special('birthday','soon'));climb(g,1,8);a.ok(g.state().shelf.birthdaybear&&g.state().shelf.gifttower&&g.state().shelf.pinata);
+  a.ok(g.special('birthday',''));a.ok(!g.live().some(e=>e.id==='birthday'));
+});
+test('every event prize exists, limited toys are never handed out elsewhere, and every month has exactly one event',()=>{
+  for(const e of E.all(new Date(2026,0,1),{birthday:'03-04',anniversary:'05-06'}).concat(...Array.from({length:12},(_,m)=>E.all(new Date(2026,m,15)))))for(const [,kind,k] of e.prizes){a.ok(kind==='toy'?C.toy(k):k in C.NAMES,k);if(kind==='toy')a.equal(C.SHELVES[C.toy(k).shelf].id,e.shelf);else a.ok(!C.PRIZES.includes(k),k);}
+  a.equal(C.FESTIVE.length,23);a.equal(new Set(C.FESTIVE).size,23);for(let i=0;i<800;i++)a.equal(E.active(new Date(2026,0,1+i,12)).filter(e=>e.kind==='month').length,1);
+  a.ok(C.SHELVES.flatMap(q=>q.items).length>=680&&C.SHOP.length===49&&C.SHOP.every(q=>q.items.length===12));
+});
+test('older saves gain the new fields, scratches count over into single squares, and damaged saves are refused',()=>{
+  const m=mem(),old={version:1,revision:3,completedThrough:22,coins:70,inventory:{freeze:1,hammer:2,sand:0},settings:{motion:'full',sound:false,haptics:true},hunt:{seed:9,open:5,plays:3,chests:1,left:2},shelf:{duck:1},love:{day:'2026-01-02',done:['hug']}};
+  m.setItem('toy-workshop.save',JSON.stringify(old));const s=saves.open(m).load().state;a.equal(s.hunt.plays,14);a.equal(s.hunt.left,0);a.equal(s.hunt.open,5);a.equal(s.settings.music,true);a.equal(s.settings.sound,false);a.equal(s.love.total,0);a.deepEqual(s.days,{birthday:'',anniversary:''});
+  const again=saves.open(m);again.commit(s);a.equal(again.load().state.hunt.plays,14,'converted once');
+  for(const bad of [{stamps:3},{closet:{x:2}},{days:{birthday:'soon'}},{look:{hat:'<b>'}},{events:{'dec-2026':-1}},{settings:{...old.settings,loud:11}},{love:{day:'',done:[1]}}]){const q=mem();q.setItem('toy-workshop.save',JSON.stringify({...old,...bad}));a.throws(()=>saves.open(q).load(),JSON.stringify(bad));}
+});
+test('what the screen draws from is read once, stays true after every change, and sees another tab after forget()',()=>{
+  const m=mem();let reads=0;const st={getItem:k=>{reads++;return m.getItem(k);},setItem:m.setItem},g=C.open(st,{clock:at(2026,8,20)});g.peek();const was=reads;for(let i=0;i<500;i++){g.peek();g.current();g.unlocked(3);g.look();g.live();}a.equal(reads,was);
+  g.win(1,5);a.equal(g.peek().completedThrough,1);const other=C.open(st,{clock:at(2026,8,20)});other.win(2,5);a.equal(g.peek().completedThrough,1);g.forget();a.equal(g.peek().completedThrough,2);
 });
