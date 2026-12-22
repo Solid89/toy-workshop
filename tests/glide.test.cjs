@@ -35,8 +35,11 @@ test('an exit one square wide still takes a block whose finger is half a square 
 });
 test('fuzz: 20,000 random drag samples over all 100 boards never overlap, and every release lands legally',()=>{
   let seed=7;const rnd=()=>(seed=seed*48271%2147483647)/2147483647;let samples=0,landed=0,exits=0;
-  for(let n=1;n<=100;n++){const {level}=JSON.parse(fs.readFileSync(`content/campaign/${String(n).padStart(3,'0')}.json`));
-    const e=geometry.create(level,shapes),d=glide.create(e,shapes,geometry.occupiedCells);
+  for(let n=1;n<=100;n++){const {level,replay,drags}=JSON.parse(fs.readFileSync(`content/campaign/${String(n).padStart(3,'0')}.json`));
+    const e=geometry.create(level,shapes);
+    // two boards in three start halfway through their solution, where ice, crates and shutters have opened
+    if(n%3)for(const m of replay.moves.slice(0,drags.slice(0,drags.length>>1).reduce((x,y)=>x+y,0)))a.ok((m.action==='move'?e.move:e.exit)(m.pieceId,m.dx,m.dy).ok);
+    const d=glide.create(e,shapes,geometry.occupiedCells);
     for(let k=0;k<20;k++){const all=e.snapshot();if(!all.length)break;const p=all[Math.floor(rnd()*all.length)],[c]=geometry.occupiedCells(p,shapes);
       if(!d.begin(p.id,c[0]+.5,c[1]+.5))continue;let u;
       // one drag in three heads for the block's own exit, since exits are only as wide as they need to be

@@ -76,6 +76,12 @@ const workshopGeometry = (() => {
     for(const a of crates.values())for(const b of crates.values())
       if(a!==b&&a.column<b.column+b.width&&b.column<a.column+a.width&&a.row<b.row+b.height&&b.row<a.row+a.height) throw new Error('Crates overlap');
     const need=p=>Math.max(p?.thaw??0,crates.get(p?.crate)?.open??0);
+    // A shuttered gate stays closed until enough blocks have left through the others.
+    const gates=level.gates??[],gateIds=new Set();
+    for(const g of gates){if(Object.hasOwn(g,'opens')&&(!integer(g.opens)||g.opens<1||gateIds.has(g.id)))throw new Error('Invalid gate shutter');gateIds.add(g.id);}
+    const gateLeft=g=>Math.max(0,(g?.opens??0)-exits);
+    const gateNeed=color=>{const own=gates.filter(g=>g.color===color);return own.length?Math.min(...own.map(g=>g.opens??0)):0;};
+    const leaveNeed=p=>Math.max(need(p),gateNeed(p.color),p.inner?gateNeed(p.inner):0);
     // Only committed gate exits count toward thaw; Hammer breaks never do.
     let exits=0;
     const thawLeft=id=>Math.max(0,need(pieces.get(id))-exits);
@@ -92,7 +98,7 @@ const workshopGeometry = (() => {
       const have=new Set(collected),tools=new Set(freed),waiting=[...pieces].filter(([id])=>id!==skip).map(([,p])=>p);
       for(let i=0;i<waiting.length;){
         const p=waiting[i];
-        if(need(p)>count||(p.lockId!==undefined&&!have.has(p.lockId))||(p.screwed&&!tools.has(p.color))){i++;continue;}
+        if(leaveNeed(p)>count||(p.lockId!==undefined&&!have.has(p.lockId))||(p.screwed&&!tools.has(p.color))){i++;continue;}
         waiting.splice(i,1);count++;if(p.keyId)have.add(p.keyId);if(p.driver)tools.add(p.color);i=0;
       }
       return !waiting.length;
@@ -133,7 +139,7 @@ const workshopGeometry = (() => {
       const side=sideFor(dx,dy);
       const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
       const cross=cells.map(([x,y])=>sx?y:x);
-      const gate=(level.gates??[]).find(g=>g.side===side && g.color===p.color && cross.every(v=>v>=g.start&&v<g.start+g.span));
+      const gate=gates.find(g=>g.side===side && g.color===p.color && !gateLeft(g) && cross.every(v=>v>=g.start&&v<g.start+g.span));
       if(!gate)return null;
       const distance=Math.max(...cells.map(([x,y])=>sx<0?x+1:sx>0?columns-x:sy<0?y+1:rows-y));
       for(let step=1;step<=distance;step++)for(const [x,y] of cells){
@@ -171,12 +177,14 @@ const workshopGeometry = (() => {
         const moved=pieces.get(id);moved.color=moved.inner;delete moved.inner;delete moved.variant;
         return {ok:true,peeled:true,gateId:path.gateId};
       }
-      const frozen=[...pieces.keys()].filter(isFrozen);
+      const frozen=[...pieces.keys()].filter(isFrozen),shut=gates.filter(gateLeft);
       remove(id);exits++;
       for(const [cell,open] of shells)if(open<=exits){occupancy.delete(cell);shells.delete(cell);}
       const result={ok:true,exited:true,gateId:path.gateId};
       const thawed=frozen.filter(other=>!isFrozen(other));
       if(thawed.length)result.thawed=thawed;
+      const opened=shut.filter(g=>!gateLeft(g)).map(g=>g.id);
+      if(opened.length)result.opened=opened;
       if(driver){
         result.unscrewed=[...pieces.keys()].filter(isScrewed).filter(other=>pieces.get(other).color===driver);
         freed.add(driver);result.driver=driver;
@@ -227,7 +235,7 @@ const workshopGeometry = (() => {
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,exitCount,movementAxis,inspect,move,glide,exitPath,exit,canDestroy,destroy});
+    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,gateLeft:id=>gateLeft(gates.find(g=>g.id===id)),exitCount,movementAxis,inspect,move,glide,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

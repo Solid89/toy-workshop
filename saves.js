@@ -2,7 +2,7 @@
 const workshopSaves = (() => {
   const key = 'toy-workshop.save';
   const backup = key + '.backup';
-  const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true},practiceBestMoves:{}});
+  const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true},practiceBestMoves:{},stars:{},perfect:{}});
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function decode(raw) {
     if (raw == null) return null;
@@ -13,7 +13,10 @@ const workshopSaves = (() => {
     const practice=s.practiceBestMoves === undefined ? {} : s.practiceBestMoves;
     if (!practice || typeof practice!=='object' || Array.isArray(practice) ||
         !Object.entries(practice).every(([id,moves])=>/^[a-z][a-z0-9-]*$/.test(id)&&integer(moves)&&moves>0)) throw Error('Invalid practice progress');
-    return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics},practiceBestMoves:Object.fromEntries(Object.entries(practice))};
+    // Additive too: stars earned per level (1-3), and levels cleared at par without items (1).
+    const tally=(value,most)=>{const t=value===undefined?{}:value;
+      if(!t||typeof t!=='object'||Array.isArray(t)||!Object.entries(t).every(([id,n])=>/^[a-z][a-z0-9-]*$/.test(id)&&integer(n)&&n>0&&n<=most))throw Error('Invalid star progress');return {...t};};
+    return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics},practiceBestMoves:Object.fromEntries(Object.entries(practice)),stars:tally(s.stars,3),perfect:tally(s.perfect,1)};
   }
   function open(storage) {
     function inspect() {

@@ -51,7 +51,7 @@ const workshopMap = (() => {
 
   function create(env) {
     const {g, D, now, calm} = env, img = D.images;
-    let cam = 0, speed = 0, glide = null, finger = null, movedAt = -1e9, ride = null, burst = null, turned = 0, last = 0, gears = null, view = null;
+    let cam = 0, speed = 0, glide = null, finger = null, movedAt = -1e9, ride = null, burst = null, turned = 0, last = 0, gears = null, view = null, stars = {};
     const hud = () => { const extra = env.H() - 1536; return {top:extra*.2, play:extra*.88, extra}; };
     // Where the camera's own height sits on screen: low, so the climb ahead is what you see.
     const base = () => { const s = hud(), y0 = s.top+150, y1 = 1262+s.play; return y0 + (y1-y0)*.66; };
@@ -164,6 +164,7 @@ const workshopMap = (() => {
       if (current) { g.save(); g.globalAlpha = calm() ? .85 : .72 + .28*Math.sin(now()/330); D.baked(g, 'halo', [-170,-170,340,340], q => { const v = q.createRadialGradient(0, 0, 60, 0, 0, 168); v.addColorStop(0, 'rgba(255,170,50,.95)'); v.addColorStop(.35, 'rgba(255,140,30,.4)'); v.addColorStop(1, 'rgba(255,120,20,0)'); q.fillStyle = v; q.fillRect(-170, -170, 340, 340); }); g.restore(); }
       g.drawImage(img[done ? 'node_done' : current ? 'node_now' : 'node_locked'], -110, -110);
       if (n > LAST) D.text(g, 'SOON', 0, -10, 32); else D.text(g, String(n), 0, current ? -2 : -17, (current ? 76 : 58)*(n > 99 ? .8 : 1), done || current ? '#fdf0d4' : '#cfc5b0');
+      if (done && n <= LAST) { const won = stars[n] ?? 0; D.baked(g, 'won'+won, [-76,46,152,72], q => workshopStars.row(q, 0, 79, 21, won, 2.05, -.42)); }
       g.restore();
     }
     function robot(n, k = 1) { const bob = calm() ? 0 : Math.sin(now()/700); g.save(); g.translate(across(n)+90, screenY(height(n))-60+bob*2.5); g.rotate(bob*.018); g.scale(k, k); g.drawImage(img.map_robot, -76, -114); g.restore(); }
@@ -194,7 +195,7 @@ const workshopMap = (() => {
       ride = {from, to:from+1, t0:now(), dur:from === 50 ? 3000 : 2300, done, walk:walk(rail(from), 40), tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+450, dur:ride.dur-450}; env.sfx('exit');
     }
     function draw() {
-      const t = now(), H = env.H(), current = env.current(), through = env.through(), s = hud(); if (!last) last = t;
+      stars = env.stars(); const t = now(), H = env.H(), current = env.current(), through = env.through(), s = hud(); if (!last) last = t;
       view ??= {pat:{1:g.createPattern(img.map_grain1, 'repeat'), 2:g.createPattern(img.map_grain2, 'repeat')}}; gears ??= workshopGears.create([15]); const g0 = gears.update(t, calm())[0];
       if (glide && glide.t0 > t) { const hold = glide; glide = null; const keep = cam; step(t); cam = keep; glide = hold; } else step(t);
       const spin = turned + g0.angle;

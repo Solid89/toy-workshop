@@ -7,7 +7,7 @@ const workshopDraw = (() => {
   function canvas(w,h){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;}
   function memo(key,make){let v=cache.get(key);if(!v){v=make();cache.set(key,v);}return v;}
   // Draw once at double size into a stage rectangle, then reuse: glows and shadows are costly every frame.
-  function baked(g,key,[x,y,w,h],draw){const c=memo('z'+key,()=>{const c=canvas(w*2,h*2),q=c.getContext('2d');q.scale(2,2);q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x,y,w,h);}
+  function baked(g,key,[x,y,w,h],draw,ox=0,oy=0){const c=memo('z'+key,()=>{const c=canvas(w*2,h*2),q=c.getContext('2d');q.scale(2,2);q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x+ox,y+oy,w,h);}
   // The same at stage size, for large soft washes.
   function baked1(g,key,[x,y,w,h],draw){const c=memo('y'+key,()=>{const c=canvas(w,h),q=c.getContext('2d');q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x,y,w,h);}
   function mix(hex,to,t){const a=parseInt(hex.slice(1),16),b=parseInt(to.slice(1),16);
@@ -42,8 +42,9 @@ const workshopDraw = (() => {
     g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=Math.max(1,r*.13);g.beginPath();g.arc(x,y-r*.06,r*.72,3.5,4.9);g.stroke();
   }
   // Glossy raised block: shadow, side wall, lit top face, rim light and four studs per cell.
-  function block(cells,color,s){
-    return memo('b'+color+s+cells.join(';'),()=>{
+  // `bare`: areas [x0,y0,x1,y1] in cells that are moulded without studs, to carry an emblem.
+  function block(cells,color,s,bare=[]){
+    return memo('b'+color+s+cells.join(';')+'|'+bare.join(';'),()=>{
       const p=PAINT[color]??color,w=(Math.max(...cells.map(c=>c[0]))+1)*s,h=(Math.max(...cells.map(c=>c[1]))+1)*s,M=16;
       const W=w+2*M,H=h+2*M,c=canvas(W,H),g=c.getContext('2d'),inset=s*.035,rad=s*.15,depth=s*.085;
       const shape=(fill)=>layer(W,H,cells,s,inset,rad,M,M,fill);
@@ -54,7 +55,7 @@ const workshopDraw = (() => {
       const lit=rim(s*.05,s*.035,'rgba(255,255,255,.55)'),dark=rim(-depth,-s*.02,mix(p,'#000000',.3));
       fg.globalCompositeOperation='source-atop';fg.drawImage(dark,0,0);fg.drawImage(lit,0,0);
       g.drawImage(face,0,0);
-      for(const [x,y] of cells)for(const dx of [.28,.72])for(const dy of [.27,.69])stud(g,M+(x+dx)*s,M+(y+dy)*s,s*.135,p);
+      for(const [x,y] of cells)for(const dx of [.28,.72])for(const dy of [.27,.69])if(!bare.some(b=>x+dx>b[0]&&x+dx<b[2]&&y+dy>b[1]&&y+dy<b[3]))stud(g,M+(x+dx)*s,M+(y+dy)*s,s*.135,p);
       return {c,M};
     });
   }
@@ -104,6 +105,20 @@ const workshopDraw = (() => {
     if(pull>0){const l=g.createLinearGradient(-DEPTH,0,0,0);l.addColorStop(0,mix(p,'#ffffff',.55));l.addColorStop(1,p);g.globalAlpha=pull*.7;g.fillStyle=l;round(g,-DEPTH-4,2,DEPTH+2,len-4,4);g.fill();}
     g.restore();
   }
+  // A closed exit: a slatted door in the exit's own colour, with the number of blocks still to leave on a brass dial.
+  // `open` runs 0-1 while the two halves slide apart.
+  function shutter(g,gt,board,left,open=0){
+    if(open>=1)return;const p=PAINT[gt.color];g.save();const len=gateFrame(g,gt,board),half=len/2;
+    g.save();g.beginPath();g.rect(-DEPTH-3,1.5,DEPTH+2,len-3);g.clip();
+    for(const side of [0,1]){g.save();g.translate(0,(side?1:-1)*open*half);
+      baked(g,['door',gt.color,len,turn(gt),side].join(),[-DEPTH-8,-4,DEPTH+14,len+8],q=>{q.beginPath();q.rect(-DEPTH-3,side?half:0,DEPTH+2,half);q.clip();
+        const n=4,w=(DEPTH+2)/n;for(let i=0;i<n;i++){const x=-DEPTH-3+i*w;q.fillStyle=mix(p,'#1a0f08',.72);q.fillRect(x,0,w,len);q.fillStyle=lit(q,gt,x,0,x+w,0,[[0,mix(p,'#ffffff',.12)],[.35,mix(p,'#1a0f08',.34)],[1,mix(p,'#1a0f08',.62)]]);round(q,x+.8,3,w-1.8,len-6,3);q.fill();}
+        q.fillStyle='#140b06';q.fillRect(-DEPTH-3,half-1,DEPTH+2,2);for(const y of [9,len-9])for(const x of [-DEPTH+4,-7]){q.fillStyle='#4a2e0c';q.beginPath();q.arc(x,y,3.4,0,7);q.fill();q.fillStyle='#e9ba62';q.beginPath();q.arc(x,y-.6,2.4,0,7);q.fill();}});
+      g.restore();}
+    g.restore();
+    if(left>0){g.translate(-DEPTH*.8,half);g.rotate(-[0,Math.PI/2,Math.PI,-Math.PI/2][turn(gt)]);const r=29;baked(g,'dial'+r+left,[-r*1.4,-r*1.4,r*2.8,r*2.9],q=>dial(q,0,0,r,left));}
+    g.restore();
+  }
   function gateLip(g,gt,board,{dim=false,pull=0}={}){
     const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
     baked(g,['bar',p,len,turn(gt)].join(),box(len),q=>{
@@ -134,40 +149,120 @@ const workshopDraw = (() => {
     g.fillStyle='#012624';g.fillRect(board.x-2,board.y-7,board.w+4,board.h+15);
   }
   const boardFor=(columns,rows,cy=843)=>{const s=Math.floor(Math.min(700/columns,740/rows)),w=s*columns,h=s*rows;return {s,w,h,x:512-w/2,y:cy-h/2,columns,rows};};
-  function mech(g,p,cells,s,ox,oy,state){
-    const mid=()=>{let best=cells[0],score=1e9;const mx=cells.reduce((a,c)=>a+c[0],0)/cells.length,my=cells.reduce((a,c)=>a+c[1],0)/cells.length;
-      for(const c of cells){const d=(c[0]-mx)**2+(c[1]-my)**2;if(d<score){score=d;best=c;}}return [ox+(best[0]+.5)*s,oy+(best[1]+.5)*s];};
-    const has=new Set(cells.map(c=>c.join()));
-    const centre=()=>{const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;
-      return cells.length===w*h?[ox+w*s/2,oy+h*s/2]:mid();};
-    const [cx,cy]=centre();
-    if(p.inner){const inner=canvas(1,1);void inner;g.save();g.fillStyle=PAINT[p.inner];g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=4;
-      for(const [x,y] of cells){round(g,ox+(x+.3)*s,oy+(y+.3)*s,s*.4,s*.4,s*.1);g.fill();g.stroke();}g.restore();}
-    if(p.movement){
-      const dirs={horizontal:[0,Math.PI],vertical:[-Math.PI/2,Math.PI/2],left:[Math.PI],right:[0],up:[-Math.PI/2],down:[Math.PI/2]}[p.movement];
-      g.save();g.translate(cx,cy);g.fillStyle='#fff6de';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=6;
-      for(const a of dirs){g.save();g.rotate(a);g.beginPath();g.moveTo(s*.42,0);g.lineTo(s*.14,-s*.2);g.lineTo(s*.14,-s*.07);g.lineTo(-2,-s*.07);g.lineTo(-2,s*.07);g.lineTo(s*.14,s*.07);g.lineTo(s*.14,s*.2);g.closePath();g.fill();g.restore();}
-      g.restore();
-    }
-    if(p.keyId){const k=images.key,h=s*.78,w=h*k.width/k.height;g.drawImage(k,cx-w/2,cy-h/2,w,h);}
-    if(p.lockId&&state.locked){const k=images.lock,h=s*.82,w=h*k.width/k.height;g.drawImage(k,cx-w/2,cy-h/2,w,h);}
-    if(p.screwed&&state.screwed)for(const [x,y] of cells){const X=ox+(x+.5)*s,Y=oy+(y+.48)*s,r=s*.13;
-      g.fillStyle='#d8dde0';g.strokeStyle='#596468';g.lineWidth=3;g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.stroke();
-      g.beginPath();g.moveTo(X-r*.6,Y);g.lineTo(X+r*.6,Y);g.moveTo(X,Y-r*.6);g.lineTo(X,Y+r*.6);g.stroke();}
-    if(p.driver){g.save();g.translate(cx,cy);g.rotate(Math.PI/4);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=5;
-      g.fillStyle='#d8dde0';g.fillRect(-s*.045,-s*.04,s*.09,s*.38);g.fillStyle='#ffd25a';round(g,-s*.12,-s*.36,s*.24,s*.34,s*.08);g.fill();g.restore();}
-    if(state.thaw>0){
-      g.save();const ice=layer((Math.max(...cells.map(c=>c[0]))+1)*s,(Math.max(...cells.map(c=>c[1]))+1)*s,cells,s,s*.035,s*.15,0,0,()=>'rgba(190,235,255,.45)');
-      g.drawImage(ice,ox,oy);g.restore();text(g,'❄ '+state.thaw,cx,cy,s*.34,'#06466b');
-    }
-    void has;
+  // ----- special blocks: every mark is moulded into the block itself -----
+  const centreOf=cells=>{const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;if(cells.length===w*h)return [w/2,h/2];
+    const mx=cells.reduce((a,c)=>a+c[0],0)/cells.length,my=cells.reduce((a,c)=>a+c[1],0)/cells.length;
+    const c=cells.reduce((b,c)=>(c[0]-mx)**2+(c[1]-my)**2<(b[0]-mx)**2+(b[1]-my)**2-1e-9?c:b);return [c[0]+.5,c[1]+.5];};
+  const size=cells=>[Math.max(...cells.map(c=>c[0]))+1,Math.max(...cells.map(c=>c[1]))+1];
+  const HALF=.4,plate=(cells,h=HALF)=>{const [x,y]=centreOf(cells);return [x-h,y-h,x+h,y+h];};
+  // A smooth sunken field, as pressed by the mould.
+  function sunken(q,color,x,y,w,h,r){
+    q.fillStyle='rgba(255,255,255,.34)';round(q,x,y+2,w,h,r);q.fill();q.fillStyle=mix(color,'#000000',.5);round(q,x,y,w,h,r);q.fill();
+    const v=q.createLinearGradient(x,y,x,y+h);v.addColorStop(0,mix(color,'#000000',.38));v.addColorStop(.3,mix(color,'#000000',.24));v.addColorStop(1,mix(color,'#000000',.16));q.fillStyle=v;round(q,x+2,y+3.5,w-4,h-4.5,r-2);q.fill();
+  }
+  // Raised plastic: a lit edge above, a wall and shadow below, all in the block's own colour. `paint(dx,dy)` fills the shape.
+  function raised(q,color,s,y0,y1,paint){
+    const u=s/80;q.save();q.shadowColor='rgba(0,0,0,.45)';q.shadowBlur=5*u;q.shadowOffsetY=3*u;q.fillStyle=mix(color,'#000000',.52);paint(1.2*u,4*u);q.restore();
+    for(let k=4;k>0;k--){q.fillStyle=mix(color,'#000000',.5-.03*(4-k));paint(.3*k*u,k*u);}
+    q.fillStyle=mix(color,'#ffffff',.86);paint(-1*u,-1.3*u);
+    const v=q.createLinearGradient(0,y0,0,y1);v.addColorStop(0,mix(color,'#ffffff',.56));v.addColorStop(1,mix(color,'#ffffff',.24));q.fillStyle=v;paint(0,0);
+  }
+  // Cut into a surface: dark above, a lit lip below.
+  function carved(q,s,face,light,paint){const u=s/80;q.fillStyle=light;paint(1*u,2.2*u);q.fillStyle='rgba(0,0,0,.7)';paint(-.8*u,-1.4*u);q.fillStyle=face;paint(0,0);}
+  const lettering=(q,t,x,y,px)=>{q.font=`800 ${px}px ${FONT}`;q.textAlign='center';q.textBaseline='middle';return (dx,dy)=>q.fillText(t,x+dx,y+px*.06+dy);};
+  const DIRS={horizontal:[0,Math.PI],vertical:[-Math.PI/2,Math.PI/2],left:[Math.PI],right:[0],up:[-Math.PI/2],down:[Math.PI/2]};
+  function arrow(q,cx,cy,s,kind){
+    const dirs=DIRS[kind],two=dirs.length===2;q.lineJoin='round';
+    return (dx,dy)=>{for(const a of dirs){q.save();q.translate(cx+dx,cy+dy);q.rotate(a);q.beginPath();
+      if(two)[[.34,0],[.13,-.2],[.13,-.075],[-.01,-.075],[-.01,.075],[.13,.075],[.13,.2]].forEach(([x,y])=>q.lineTo(x*s,y*s));
+      else [[.31,0],[.02,-.27],[.02,-.105],[-.3,-.105],[-.3,.105],[.02,.105],[.02,.27]].forEach(([x,y])=>q.lineTo(x*s,y*s));
+      q.closePath();q.fill();q.strokeStyle=q.fillStyle;q.lineWidth=s*.035;q.stroke();q.restore();}};
+  }
+  const onBlock=(g,key,cells,s,x,y,draw)=>{const [w,h]=size(cells);baked(g,key+cells.join(';')+s,[-22,-22,w*s+44,h*s+56],draw,x,y);};
+  function screwHead(q,x,y,r){
+    q.fillStyle='rgba(0,0,0,.5)';q.beginPath();q.arc(x,y,r*1.22,0,7);q.fill();q.fillStyle='rgba(255,255,255,.3)';q.beginPath();q.arc(x,y+r*.12,r*1.22,.3,2.84);q.arc(x,y,r*1.12,2.84,.3,true);q.fill();
+    const v=q.createLinearGradient(x-r,y-r,x+r,y+r);v.addColorStop(0,'#f4f7f8');v.addColorStop(.45,'#aeb9bd');v.addColorStop(1,'#59666b');q.fillStyle=v;q.beginPath();q.arc(x,y,r,0,7);q.fill();
+    q.save();q.translate(x,y);q.rotate(.5);for(const [o,c] of [[1.4,'rgba(255,255,255,.75)'],[0,'#26343a']]){q.fillStyle=c;for(const a of [0,Math.PI/2]){q.save();q.translate(0,o);q.rotate(a);round(q,-r*.68,-r*.16,r*1.36,r*.32,r*.08);q.fill();q.restore();}}q.restore();
+  }
+  // Ice around a block: the colour shows through, frost grows in from the rim, icicles hang below, the count is cut into the ice.
+  function iced(q,cells,color,s,left){
+    const [w,h]=size(cells),W=w*s+44,H=h*s+56,O=22,shape=(inset,fill)=>layer(W,H,cells,s,inset,s*.17,O,O,fill),put=c=>q.drawImage(c,-O,-O);
+    // icicles first, so they hang from behind the lower edge
+    const hang=canvas(W*2,H*2),n=hang.getContext('2d'),ice=images.icicles;n.scale(2,2);n.translate(O,O);
+    for(const [x,y] of cells){if(cells.some(c=>c[0]===x&&c[1]===y+1))continue;n.drawImage(ice,((x*37+y*61)*83+140)%500,0,250,ice.height*.94,x*s+s*.05,(y+1)*s-s*.2,s*.9,s*.5);}
+    n.globalCompositeOperation='source-atop';n.fillStyle='rgba(176,226,255,.5)';n.fillRect(-O,-O,W,H);
+    const deep=shape(s*.03,()=>mix(color,'#0c3f78',.28));put(deep);
+    const b=block(cells,mix(color,'#5aa6dd',.12),s,[plate(cells,.36)]);q.globalAlpha=.94;q.drawImage(b.c,-b.M,-b.M);q.globalAlpha=1;
+    const shell=shape(s*.015,k=>{const v=k.createLinearGradient(0,0,W*.5,H);v.addColorStop(0,'rgba(232,248,255,.5)');v.addColorStop(.3,'rgba(170,224,250,.16)');v.addColorStop(.65,'rgba(140,208,242,.12)');v.addColorStop(1,'rgba(206,238,253,.42)');return v;}),k=shell.getContext('2d');
+    k.globalCompositeOperation='source-atop';const fern=images.ferns,frost=canvas(W*2,H*2),f2=frost.getContext('2d');f2.scale(2,2);f2.translate(O,O);
+    // frost creeps in from every outer side
+    for(const [x,y] of cells){const has=(a,b)=>cells.some(c=>c[0]===x+a&&c[1]===y+b);
+      for(const [a,b,rot] of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]]){if(has(a,b))continue;const f=((x*53+y*97+rot*31)%7+7)%7*70;
+        f2.save();f2.translate((x+.5)*s,(y+.5)*s);f2.rotate(rot);f2.drawImage(fern,f,14,330,fern.height*.9,-s*.52,-s*.5,s*1.04,s*(b===-1?.5:b===1?.34:.4));f2.restore();}}
+    f2.setTransform(1,0,0,1,0,0);f2.globalCompositeOperation='destination-in';f2.drawImage(shape(s*.02,()=>'#000'),0,0,W*2,H*2);
+    f2.globalCompositeOperation='source-atop';f2.fillStyle='rgba(214,242,255,.3)';f2.fillRect(0,0,W*2,H*2);
+    k.globalAlpha=1;k.lineCap='round';
+    for(let i=0;i<3+cells.length;i++){const v=Math.sin(i*91.7+w*13+h*7)*.5+.5,u=Math.sin(i*47.3+5)*.5+.5,x=O+v*w*s,y=O+u*h*s,l=s*(.16+.16*v);k.strokeStyle='rgba(255,255,255,.5)';k.lineWidth=1.6;k.beginPath();k.moveTo(x,y);k.lineTo(x+l,y-l*.55);k.lineTo(x+l*1.35,y-l*1.3);k.stroke();}
+    if(left<=1){k.strokeStyle='rgba(255,255,255,.9)';k.lineWidth=2.2;const [cx,cy]=centreOf(cells);for(let i=0;i<7;i++){const a=i*.9+.3,r=s*(.55+.25*Math.sin(i*5));let x=O+cx*s+Math.cos(a)*s*.3,y=O+cy*s+Math.sin(a)*s*.3;k.beginPath();k.moveTo(x,y);for(let j=1;j<4;j++)k.lineTo(x+Math.cos(a+(j%2?.35:-.35))*r*j/3,y+Math.sin(a+(j%2?.35:-.35))*r*j/3);k.stroke();}}
+    put(shell);q.drawImage(frost,-O,-O,W,H);
+    // glassy rim, bright where the light falls
+    const rim=shape(s*.015,()=>'rgba(236,250,255,.9)'),m=rim.getContext('2d');m.globalCompositeOperation='destination-out';m.drawImage(shape(s*.035,()=>'#000'),1,1.5);put(rim);q.drawImage(hang,-O,-O,W,H);
+    const [cx,cy]=centreOf(cells);
+    carved(q,s,mix(color,'#06284a',.72),'rgba(255,255,255,.95)',lettering(q,String(left),cx*s,cy*s,s*.66));
+  }
+  // One block with everything it carries. The count or arrow is part of the moulding, so it never looks added on.
+  function piece(g,p,cells,s,x,y,state={}){
+    const color=PAINT[p.color]??p.color,[cx,cy]=centreOf(cells),X=cx*s,Y=cy*s;
+    if(state.thaw>0)return onBlock(g,'ice'+p.color+state.thaw,cells,s,x,y,q=>iced(q,cells,color,s,state.thaw));
+    const all=[[-1,-1,9,9]];
+    if(p.inner)return onBlock(g,'shell'+p.color+p.inner,cells,s,x,y,q=>{const b=block(cells,p.color,s,all);q.drawImage(b.c,-b.M,-b.M);
+      const [w,h]=size(cells),W=w*s+44,H=h*s+56,core=PAINT[p.inner],at=(inset,fill,dy=0)=>q.drawImage(layer(W,H,cells,s,inset,s*.12,22,22,fill),-22,-22+dy);
+      at(s*.17,()=>'rgba(255,255,255,.45)',2.5);at(s*.17,()=>mix(color,'#000000',.6));at(s*.2,k=>{const v=k.createLinearGradient(0,0,W*.4,H);v.addColorStop(0,mix(core,'#000000',.12));v.addColorStop(1,core);return v;},2);
+      for(const [a,b2] of cells)for(const dx of [.35,.65])for(const dy of [.35,.65])stud(q,(a+dx)*s,(b2+dy)*s,s*.095,core);});
+    if(p.movement)return onBlock(g,'arrow'+p.color+p.movement,cells,s,x,y,q=>{const b=block(cells,p.color,s,[plate(cells)]);q.drawImage(b.c,-b.M,-b.M);sunken(q,color,X-HALF*s,Y-HALF*s,2*HALF*s,2*HALF*s,s*.13);raised(q,color,s,Y-s*.3,Y+s*.3,arrow(q,X,Y,s,p.movement));});
+    if(p.screwed&&state.screwed)return onBlock(g,'screw'+p.color,cells,s,x,y,q=>{const b=block(cells,p.color,s,cells.map(c=>[c[0],c[1],c[0]+1,c[1]+1]));q.drawImage(b.c,-b.M,-b.M);for(const [a,b2] of cells)screwHead(q,(a+.5)*s,(b2+.48)*s,s*.21);});
+    if(p.driver)return onBlock(g,'driver'+p.color,cells,s,x,y,q=>{const b=block(cells,p.color,s,[plate(cells)]);q.drawImage(b.c,-b.M,-b.M);sunken(q,color,X-HALF*s,Y-HALF*s,2*HALF*s,2*HALF*s,s*.13);
+      q.save();q.translate(X,Y);q.rotate(Math.PI/4);const tool=(dx,dy)=>{round(q,-s*.13+dx,-s*.36+dy,s*.26,s*.36,s*.1);q.fill();q.fillRect(-s*.05+dx,-s*.02+dy,s*.1,s*.3);q.beginPath();q.moveTo(-s*.085+dx,s*.26+dy);q.lineTo(s*.085+dx,s*.26+dy);q.lineTo(s*.05+dx,s*.37+dy);q.lineTo(-s*.05+dx,s*.37+dy);q.fill();};raised(q,color,s,-s*.36,s*.36,tool);q.restore();});
+    drawBlock(g,cells,p.color,s,x,y);
+    const img=p.keyId?images.key:p.lockId&&state.locked?images.lock:null;if(img){const h=s*(p.keyId?.78:.82),w=h*img.width/img.height;g.drawImage(img,x+X-w/2,y+Y-h/2,w,h);}
+  }
+  // Brass dial with a number cut into it, shared by crates and shuttered exits.
+  function dial(q,x,y,r,n){
+    q.save();q.shadowColor='rgba(0,0,0,.6)';q.shadowBlur=r*.3;q.shadowOffsetY=r*.12;q.fillStyle='#5a3a10';q.beginPath();q.arc(x,y,r,0,7);q.fill();q.restore();
+    let v=q.createLinearGradient(x-r,y-r,x+r,y+r);v.addColorStop(0,'#ffe9ad');v.addColorStop(.4,'#d29a41');v.addColorStop(1,'#7a4c15');q.fillStyle=v;q.beginPath();q.arc(x,y,r*.96,0,7);q.fill();
+    v=q.createLinearGradient(x-r,y-r,x+r,y+r);v.addColorStop(0,'#8a5a1c');v.addColorStop(1,'#f0c46c');q.fillStyle=v;q.beginPath();q.arc(x,y,r*.8,0,7);q.fill();
+    v=q.createRadialGradient(x-r*.25,y-r*.3,r*.1,x,y,r*.8);v.addColorStop(0,'#eebf68');v.addColorStop(1,'#b87d2c');q.fillStyle=v;q.beginPath();q.arc(x,y,r*.75,0,7);q.fill();
+    carved(q,r*2.1,'#3b2208','rgba(255,240,200,.75)',lettering(q,String(n),x,y,r*1.22));
+  }
+  function plank(q,x,y,w,h,seed,shade=0,upright=false){
+    const wood=images.wood,sx=(seed*137)%180,sy=(seed*71)%(wood.height-70);q.save();round(q,x,y,w,h,3.5);q.clip();
+    if(upright){q.translate(x+w,y);q.rotate(Math.PI/2);q.drawImage(wood,sx,sy,Math.min(330,h*1.6),64,0,0,h,w);}else q.drawImage(wood,sx,sy,Math.min(330,w*1.6),64,x,y,w,h);
+    q.restore();q.save();round(q,x,y,w,h,3.5);q.clip();if(shade){q.fillStyle=`rgba(0,0,0,${shade})`;q.fillRect(x,y,w,h);}
+    q.lineWidth=2.4;q.strokeStyle='rgba(255,214,160,.42)';q.beginPath();q.moveTo(x+1,y+h);q.lineTo(x+1,y+1);q.lineTo(x+w,y+1);q.stroke();q.lineWidth=4;q.strokeStyle='rgba(0,0,0,.5)';q.beginPath();q.moveTo(x+w-1,y);q.lineTo(x+w-1,y+h-1);q.lineTo(x,y+h-1);q.stroke();q.restore();
+  }
+  // Walnut crate with brass corners, from the same workbench as the drawers on the map.
+  function crateArt(q,w,h,s,seed){
+    q.save();q.shadowColor='rgba(0,0,0,.65)';q.shadowBlur=s*.16;q.shadowOffsetY=s*.12;q.fillStyle='#1c0f08';round(q,0,0,w,h,10);q.fill();q.restore();
+    const e=s*.21,n=Math.max(3,Math.round((h-2*e)/(s*.36))),ph=(h-2*e)/n;for(let i=0;i<n;i++)plank(q,e-2,e+i*ph+1,w-2*e+4,ph-2.5,seed+i*3+1,.1+.08*(i%2));
+    let v=q.createLinearGradient(0,e,0,e+16);v.addColorStop(0,'rgba(0,0,0,.6)');v.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=v;q.fillRect(e,e,w-2*e,16);
+    v=q.createLinearGradient(e,0,e+12,0);v.addColorStop(0,'rgba(0,0,0,.45)');v.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=v;q.fillRect(e,e,12,h-2*e);
+    plank(q,1,1,e,h-2,seed+20,0,true);plank(q,w-e-1,1,e,h-2,seed+27,.06,true);plank(q,1,1,w-2,e,seed+31);plank(q,1,h-e-1,w-2,e,seed+38,.08);
+    const c=s*.36;for(const [x,y,a,b] of [[0,0,1,1],[w,0,-1,1],[0,h,1,-1],[w,h,-1,-1]]){q.save();q.translate(x,y);q.scale(a,b);
+      const L=o=>{q.beginPath();q.moveTo(o,o+7);q.quadraticCurveTo(o,o,o+7,o);q.lineTo(c,o);q.lineTo(c-5,e-o);q.lineTo(e-o+4,e-o);q.quadraticCurveTo(e-o,e-o,e-o,e-o+4);q.lineTo(e-o,c-5);q.lineTo(o,c);q.closePath();};
+      q.shadowColor='rgba(0,0,0,.6)';q.shadowBlur=5;q.shadowOffsetY=3*b;q.fillStyle='#6e4513';L(0);q.fill();q.shadowColor='transparent';q.restore();q.save();const g2=q.createLinearGradient(x-c,y-c,x+c,y+c);g2.addColorStop(0,'#ffe3a0');g2.addColorStop(.5,'#c98f38');g2.addColorStop(1,'#81511a');q.translate(x,y);q.scale(a,b);q.scale(1,1);q.fillStyle='#c98f38';L(1.6);q.fill();q.globalAlpha=.55;q.fillStyle=b>0?'#ffe3a0':'#7a4c15';L(1.6);q.save();q.clip();q.fillRect(0,0,c,3.4);q.restore();q.globalAlpha=1;
+      for(const [m,k] of [[c*.74,e*.5],[e*.5,c*.74]]){q.fillStyle='#5a380f';q.beginPath();q.arc(m,k,s*.043,0,7);q.fill();q.fillStyle='#ffdf98';q.beginPath();q.arc(m,k-1*b,s*.03,0,7);q.fill();}q.restore();}
+  }
+  // The opened crate comes apart along its planks.
+  function crateBreak(g,board,c,t){
+    const {s}=board,X=board.x+c.column*s+3,Y=board.y+c.row*s+3,w=c.width*s-6,h=c.height*s-6,rows=3;g.save();g.globalAlpha=Math.min(1,2.2*(1-t));
+    for(let i=0;i<rows;i++)for(const d of [-1,1]){const cx=X+w/2+d*w/4,cy=Y+(i+.5)*h/rows;g.save();g.translate(cx+d*t*s*(1.1+.3*i),cy+(i-1)*t*s*.7+t*t*s*2.2-t*s*.8);g.rotate(d*(i-.6)*t*1.5+d*t*.4);
+      g.beginPath();g.rect(-w/4,-h/rows/2,w/2,h/rows);g.clip();baked(g,['crate',w,h,s].join(),[-20,-20,w+40,h+46],q=>crateArt(q,w,h,s,c.width*5+c.height),X-cx,Y-cy);g.restore();}
+    g.restore();
   }
   function crate(g,board,c){
-    const {s}=board,X=board.x+c.column*s+3,Y=board.y+c.row*s+3,w=c.width*s-6,h=c.height*s-6;
-    g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=10;g.shadowOffsetY=8;g.fillStyle='#8a5526';round(g,X,Y,w,h,14);g.fill();g.restore();
-    g.fillStyle='#b77a37';round(g,X+8,Y+8,w-16,h-18,8);g.fill();
-    g.strokeStyle='#7a481d';g.lineWidth=9;g.beginPath();g.moveTo(X+14,Y+14);g.lineTo(X+w-14,Y+h-18);g.moveTo(X+w-14,Y+14);g.lineTo(X+14,Y+h-18);g.stroke();
-    g.fillStyle='#3a220e';g.beginPath();g.arc(X+w/2,Y+h/2,Math.min(34,s*.34),0,7);g.fill();text(g,String(c.left),X+w/2,Y+h/2,Math.min(44,s*.42),'#ffd86b');
+    const {s}=board,X=board.x+c.column*s+3,Y=board.y+c.row*s+3,w=c.width*s-6,h=c.height*s-6,r=Math.min(s*.4,40);
+    baked(g,['crate',w,h,s].join(),[-20,-20,w+40,h+46],q=>crateArt(q,w,h,s,c.width*5+c.height),X,Y);
+    baked(g,'dial'+r+c.left,[-r*1.4,-r*1.4,r*2.8,r*2.9],q=>dial(q,0,0,r,c.left),X+w/2,Y+h/2);
   }
   // 16 lamp segments around the clock face, clockwise from the red one at top right.
   const LAMPS=(()=>{
@@ -181,7 +276,7 @@ const workshopDraw = (() => {
   })();
   const FACE=[300,230,420,190];
   // Each lamp is a small bar that drains smoothly before the next one starts. The red one, last to go, flashes once only it is left.
-  function clock(g,{seconds,left=seconds*1000,total,frozen,failed,now=0,calm=false}){
+  function clock(g,{seconds,left=seconds*1000,total,frozen,failed,now=0,calm=false,rise=0}){
     g.save();g.fillStyle=frozen?'#04121c':'#100d0b';round(g,314,244,392,156,78);g.fill();
     g.strokeStyle=frozen?'#0d3a52':'#2a211a';g.lineWidth=5;g.stroke();g.lineCap='round';g.lineJoin='round';
     const level=failed?0:Math.min(16,16*left/(total*1000)),last=!frozen&&level<=1; // only the red lamp is left
@@ -199,6 +294,7 @@ const workshopDraw = (() => {
       else if(red&&!frozen)lampArt(g,i,fill,'#f03a30',12,.4,15,thin);
       else lampArt(g,i,fill,red?'#ff4a45':ice,14,.45,15,thin);
     }
+    if(rise>0&&level>0){const i=Math.min(15,Math.ceil(level)-1),pts=LAMPS[i](Math.max(.05,Math.min(1,level-i)));g.globalAlpha=rise;g.strokeStyle='#fffbe6';g.shadowColor='#ffe9a0';g.shadowBlur=26;stroke(g,pts,17);g.globalAlpha=1;}
     g.shadowBlur=0;
     const label=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(frozen){g.strokeStyle='#9fe8ff';g.lineWidth=5;for(let i=0;i<6;i++){g.save();g.translate(378,324);g.rotate(i*Math.PI/3);
@@ -211,5 +307,5 @@ const workshopDraw = (() => {
     const gr=g.createLinearGradient(x,y-27,x,y+27);gr.addColorStop(0,'#ffd65c');gr.addColorStop(1,'#eea00c');g.fillStyle=gr;g.beginPath();g.arc(x,y,27,0,7);g.fill();g.restore();
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.min(n,999)),x,y+2);
   }
-  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,mech,crate,clock,badge,mix,baked,baked1,memo,canvas};
+  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
 })();

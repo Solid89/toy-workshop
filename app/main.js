@@ -51,7 +51,7 @@ function placeHits() {
 // ---------- world map ----------
 let road = null, recall = null;
 const map = workshopMap.create({g, D, now, calm, sfx:n => sfx(n), H:() => H, current:() => save.current(), selected:() => selected, coins:() => stock().coins,
-  through:() => stock().completedThrough});
+  through:() => stock().completedThrough, stars:() => { const won = {}, all = stock().stars; for (const id in all) won[+id.slice(6)] = all[id]; return won; }});
 function placeMapHits() {
   const s = map.hud();
   // Every medal is a real button on a strip that moves with the track, so taps, keyboards and screen readers all work.
@@ -86,6 +86,9 @@ addEventListener('wheel', e => { if (onMap()) map.nudge(-e.deltaY/scale*(e.delta
 addEventListener('keydown', e => { if (!onMap()) return; const d = {ArrowUp:1, ArrowDown:-1, PageUp:5, PageDown:-5}[e.key]; if (d) { e.preventDefault(); map.nudge(d*workshopMap.GAP); } });
 
 // ---------- play ----------
+// Everything about one attempt that a restart clears. `ice` runs from 0 (none) to 1 (frozen solid).
+const fresh = () => ({offsets:new Map(), ghosts:[], gulps:[], shards:[], cracks:[], splits:[], doors:new Map(), used:new Set(), armed:false, pointer:null, held:null, result:null,
+  note:'', noteUntil:0, sandFx:null, lastSecond:null, ice:0, icedAt:now(), thawing:false});
 const levelData = n => data.levels[n-1];
 function startLevel(n) {
   if (!save.unlocked(n)) return;
@@ -93,11 +96,11 @@ function startLevel(n) {
   const entry = levelData(n), level = entry.level;
   const engine = workshopGeometry.create(level, data.shapes);
   play = {n, level, par:entry.par, engine, drag:makeDrag(engine), session:workshopSession.create({seconds:level.countdownSeconds}),
-    offsets:new Map(), ghosts:[], board:D.boardFor(level.columns, level.rows), armed:false, hammerUsed:false, pointer:null, held:null,
-    note:'', noteUntil:0, result:null, shards:[], start:new Map(engine.snapshot().map(p => [p.id, p])), lastSecond:null, sandFx:null, robot:workshopRobot.create(), gulps:[]};
+    ...fresh(), board:D.boardFor(level.columns, level.rows), start:new Map(engine.snapshot().map(p => [p.id, p])), robot:workshopRobot.create()};
   screen = 'game'; map.stop(); placeHits();
   say('Level ' + n + '. ' + WORLD(n) + '. Drag blocks to the gate of their color.');
-  const intro = {arrows:['Arrow blocks','Arrow blocks only slide the way their arrows point.'], ice:['Frozen blocks','The number shows how many blocks must leave before the ice melts.'],
+  const intro = {arrows:['Arrow blocks','Arrow blocks only slide the way their arrows point.'], ice:['Frozen blocks','The number in the ice shows how many blocks must leave before it melts.'],
+    shutter:['Shuttered exits','An exit with a number is shut. It opens once that many blocks have left through the other exits.'],
     crate:['Crates','A crate opens after enough blocks have left the board.'], screw:['Screws','Screwed blocks stay put until the screwdriver of their color leaves.'],
     keys:['Key and lock','Send the key block out through its gate to open the lock.'], shell:['Nested blocks','The first gate peels off the outer color. The block inside needs its own gate.']}[entry.intro];
   if (n === 1) info('Welcome!', 'Drag blocks anywhere there is room, and take each one to the exit of its color. Clear the board before time runs out.', [['Start', () => {}, 'go']]);
@@ -109,8 +112,7 @@ function restart() {
   if (!play) return; const n = play.n, from = new Map(play.engine.snapshot().map(p => [p.id, p])), shown = play;
   if (dialog.open) dialog.close();
   const level = shown.level, engine = workshopGeometry.create(level, data.shapes);
-  shown.engine = engine; shown.drag = makeDrag(engine); shown.session.restart(); shown.offsets.clear(); shown.ghosts = []; shown.shards = []; shown.gulps = [];
-  Object.assign(shown, {armed:false, hammerUsed:false, pointer:null, held:null, result:null, note:'', sandFx:null, lastSecond:null});
+  shown.engine = engine; shown.drag = makeDrag(engine); shown.session.restart(); Object.assign(shown, fresh());
   anims = [];
   // Every block glides back from where it was; departed blocks drop in from their gate.
   for (const p of engine.snapshot()) {
@@ -184,8 +186,12 @@ function settle(id, before, o, result) {
   if (result.exited) {
     play.offsets.delete(id);
     sfx('exit');
+    for (const other of result.thawed ?? []) { const q = engine.snapshot().find(x => x.id === other); if (!q || q.crate) continue; const fx = {piece:q, cells:cellsOf(q)}, p = play; p.cracks.push(fx); fx.a = tween(760, () => { p.cracks = p.cracks.filter(x => x !== fx); }); sfx('melt'); }
+    for (const c of play.level.crates ?? []) if (c.open === engine.exitCount()) { const fx = {crate:c}, p = play; p.splits.push(fx); fx.a = tween(620, () => { p.splits = p.splits.filter(x => x !== fx); }); sfx('crate'); }
+    for (const gate of result.opened ?? []) { play.doors.set(gate, tween(620)); sfx('door'); }
     if (result.keyId) { note('Lock opened'); sfx('unlock'); }
     else if (result.driver) { note('Unscrewed'); sfx('unlock'); }
+    else if (result.opened) note('Exit open');
     else if (result.thawed) note('Thawed');
   } else {
     if (!result.peeled && !result.dx && !result.dy) sfx('bump');
@@ -193,23 +199,35 @@ function settle(id, before, o, result) {
     if (rest.dx || rest.dy) { play.offsets.set(id, rest); rest.anim = tween(120, () => { if (play?.offsets.get(id) === rest) play.offsets.delete(id); }); }
     else play.offsets.delete(id);
     if (result.peeled) { sfx('exit'); note('Outer layer off'); }
+    else { const shut = shutBeside(after); if (shut) { sfx('bump'); note('This exit opens after ' + engine.gateLeft(shut.id) + ' more'); } }
   }
   record(result);
+}
+// The closed exit a block has been brought to, if it would otherwise fit through.
+function shutBeside(piece) {
+  const cells = workshopGeometry.occupiedCells(piece, data.shapes), {columns, rows} = play.engine;
+  return play.level.gates.find(gt => { const side = gt.side === 'left' || gt.side === 'right', edge = {left:0, right:columns-1, top:0, bottom:rows-1}[gt.side];
+    return gt.color === piece.color && play.engine.gateLeft(gt.id) > 0 && cells.some(c => c[side ? 0 : 1] === edge) && cells.every(c => c[side ? 1 : 0] >= gt.start && c[side ? 1 : 0] < gt.start+gt.span); });
 }
 function record(result) {
   const p = play, round = p.session.record(result, p.engine.snapshot().length);
   if (round.state === 'won') finish(round);
 }
 function finish(round) {
-  const p = play; p.result = 'won'; sfx('win');
-  let got = {coins:0, first:false}, saved = true;
-  try { got = save.win(p.n, round.moves); } catch { saved = false; }
-  const next = p.n < C.LAST ? p.n+1 : null;
-  tween(650, () => {
+  const p = play, items = p.used.size, most = C.limits(p.par); p.result = 'won'; sfx('win');
+  let got = {coins:0, bonus:0, first:false, stars:C.rate(round.moves, p.par, items), perfect:round.moves <= p.par && !items}, saved = true;
+  try { got = save.win(p.n, round.moves, p.par, items); } catch { saved = false; }
+  const next = p.n < C.LAST ? p.n+1 : null, onward = () => openMap(got.first ? p.n : undefined);
+  const lines = [got.perfect ? 'Perfect! ' + round.moves + ' moves, par ' + p.par + '.' : round.moves + ' moves · par ' + p.par];
+  if (items) lines.push('Items used: one star less');
+  if (got.stars < 3) lines.push('3 stars: ' + most[3] + ' moves or fewer, no items');
+  if (got.coins) lines.push('+' + got.coins + ' coins');
+  if (got.bonus) lines.push('+' + got.bonus + ' bonus: par, with no items');
+  if (!saved) lines.push('This result could not be saved.');
+  tween(1500, () => {
     if (play !== p) return;
-    info(next ? 'Level ' + p.n + ' complete!' : 'You finished Toy Workshop!',
-      round.moves + ' moves · par ' + p.par + (got.coins ? ' · +' + got.coins + ' coins' : '') + (p.hammerUsed ? ' · hammer used' : '') + (saved ? '' : ' · could not save'),
-      [[next ? 'Next level' : 'World map', () => openMap(got.first ? p.n : undefined), 'go'], ['Replay', restart], ['World map', () => openMap(got.first ? p.n : undefined)]].filter((b,i) => next || i < 2), true);
+    info(next ? 'Level ' + p.n + ' complete!' : 'You finished Toy Workshop!', lines.join('\n'),
+      [[next ? 'Next level' : 'World map', onward, 'go'], ['Replay', restart], ['World map', onward]].filter((b,i) => next || i < 2), true, got.stars);
   });
 }
 function fail() {
@@ -228,13 +246,13 @@ function shop(tool, label) {
 function useFreeze() {
   if (!running() || shop('freeze', 'Freeze')) return;
   if (play.session.snapshot().state === 'ready') play.session.start();
-  if (play.session.activateFreeze(10, () => save.spend('freeze'))) { sfx('freeze'); note('Timer frozen'); }
+  if (play.session.activateFreeze(10, () => save.spend('freeze'))) { play.used.add('freeze'); sfx('freeze'); note('Timer frozen'); }
 }
 function useSand() {
   if (!running() || shop('sand', 'Hourglass')) return;
   if (play.session.snapshot().state === 'ready') play.session.start();
   if (play.sandFx) return;
-  if (play.session.addTime(30, () => save.spend('sand'))) { const p = play; sfx('sand'); note('+30 seconds'); p.sandFx = tween(700, () => { p.sandFx = null; }); }
+  if (play.session.addTime(30, () => save.spend('sand'))) { const p = play; p.used.add('sand'); sfx('sand'); note('+30 seconds'); p.sandFx = tween(1000, () => { p.sandFx = null; }); p.sandFx.gain = 30000; }
 }
 function useHammer() {
   if (!play || play.result) return;
@@ -247,7 +265,7 @@ function smash(id) {
   if (!piece || !engine.canDestroy(id)) { sfx('bump'); return note('That block cannot be broken'); }
   if (p.session.snapshot().state === 'ready') p.session.start();
   if (!p.session.canCommit() || !save.spend('hammer')) return;
-  const result = engine.destroy(id); p.armed = false; p.hammerUsed = true; p.note = '';
+  const result = engine.destroy(id); p.armed = false; p.used.add('hammer'); p.note = '';
   sfx('hammer');
   const cells = cellsOf(piece), fx = {piece, cells, a:tween(520, () => { p.shards = p.shards.filter(s => s !== fx); })}; p.shards.push(fx);
   record(result);
@@ -256,42 +274,91 @@ function smash(id) {
 // ---------- drawing the game screen ----------
 function drawPiece(piece, x, y, engine) {
   const b = play.board, cells = cellsOf(piece);
-  D.drawBlock(g, cells, piece.color, b.s, x, y);
-  D.mech(g, piece, cells, b.s, x, y, {locked:engine.isLocked(piece.id), screwed:engine.isScrewed(piece.id), thaw:engine.thawLeft(piece.id)});
+  D.piece(g, piece, cells, b.s, x, y, {locked:engine.isLocked(piece.id), screwed:engine.isScrewed(piece.id), thaw:engine.thawLeft(piece.id)});
+}
+// ----- the freeze item's ice: it closes in from the edges and melts away from the middle -----
+const MW = 84, MH = 132, melt = {order:null, mask:null, wet:null}, sheets = {};
+function iceStep(p, frozen) {
+  const t = now(), dt = Math.min(80, t-p.icedAt); p.icedAt = t; const was = p.ice;
+  p.ice = calm() ? +frozen : Math.max(0, Math.min(1, p.ice + (frozen ? dt/520 : -dt/2300)));
+  if (!frozen && was > 0 && !p.thawing) { p.thawing = true; if (!p.result) { sfx('thaw'); note('Thawing: the clock is running'); } }
+  if (frozen || !p.ice) p.thawing = false;
+  return p.ice;
+}
+function meltMask(ice) {
+  if (!melt.order) {
+    const lump = (x, y, k) => Math.sin(x*k*1.3+y*k*.7)*.5 + Math.sin(x*k*.6-y*k*1.7+2)*.5; melt.order = new Float32Array(MW*MH);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const u = x/(MW-1)*2-1, v = y/(MH-1)*2-1.05; melt.order[y*MW+x] = Math.min(1, Math.max(0, .1 + .62*Math.hypot(u, v*.92)**1.35 + .1*lump(u, v, 5) + .06*lump(v, u, 11) + .05*lump(u, v, 21))); }
+    for (const k of ['mask', 'wet']) { melt[k] = D.canvas(MW, MH); }
+  }
+  const line = -.14 + (1-ice)*1.28;
+  for (const [k, rgb] of [['mask', [0,0,0]], ['wet', [226,248,255]]]) { const q = melt[k].getContext('2d'), im = q.createImageData(MW, MH), d = im.data;
+    for (let i = 0; i < melt.order.length; i++) { const e = (melt.order[i]-line)/.12; d[i*4] = rgb[0]; d[i*4+1] = rgb[1]; d[i*4+2] = rgb[2]; d[i*4+3] = k === 'mask' ? 255*Math.max(0, Math.min(1, e)) : 150*Math.exp(-(((e-.55)/.42)**2)); }
+    q.putImageData(im, 0, 0); }
+}
+// Paints a frozen part of the scene, less whatever has melted. `top` is where the part's own origin sits on the stage.
+function icy(name, [x, y, w, h], top, paint, sharp = 1, wet = 1) {
+  const k = Math.min(1, dpr*scale)*sharp, c = sheets[name] ??= D.canvas(8, 8), q = c.getContext('2d'), cw = Math.ceil(w*k), ch = Math.ceil(h*k);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } else { q.setTransform(1,0,0,1,0,0); q.clearRect(0, 0, cw, ch); }
+  q.globalCompositeOperation = 'source-over'; q.setTransform(k,0,0,k,-x*k,-y*k); paint(q);
+  const left = -offX/scale, wide = innerWidth/scale;
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(melt.mask, left, -top, wide, H); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = wet; q.drawImage(melt.wet, left, -top, wide, H); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+  g.drawImage(c, x, y, cw/k, ch/k);
+}
+// Meltwater: runnels down the board and drops falling from the clock and the frame.
+function meltwater(p, s) {
+  const u = 1-p.ice, b = p.board, hash = i => { const v = Math.sin(i*127.1+3)*43758.5; return v-Math.floor(v); };
+  const drop = (x, y, r, a) => { g.fillStyle = `rgba(168,226,255,${a})`; g.beginPath(); g.moveTo(x, y-r*2.3); g.quadraticCurveTo(x+r*1.25, y-r*.1, x, y+r); g.quadraticCurveTo(x-r*1.25, y-r*.1, x, y-r*2.3); g.fill(); g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x-r*.28, y-r*.1, r*.24, 0, 7); g.fill(); };
+  for (let i = 0; i < 22; i++) { const v = (u-hash(i)*.62)/.38; if (v <= 0 || v >= 1) continue; const x = b.x+hash(i+40)*b.w, y0 = b.y+s.board+hash(i+80)*b.h*.45, len = (.2+.5*hash(i+9))*b.h*v**1.4, a = .75*Math.min(1, (1-v)*3);
+    const w = g.createLinearGradient(0, y0, 0, y0+len); w.addColorStop(0, 'rgba(190,234,255,0)'); w.addColorStop(1, `rgba(200,238,255,${a*.55})`); g.strokeStyle = w; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x+Math.sin(i)*3, y0+len); g.stroke(); drop(x+Math.sin(i)*3, y0+len, 6+3*hash(i+5), a); }
+  for (let i = 0; i < 26; i++) { const v = (u-hash(i+200)*.66)/.34; if (v <= 0 || v >= 1) continue; const header = i%2, x = header ? 250+hash(i+240)*530 : b.x-50+hash(i+240)*(b.w+100), y0 = header ? s.head+452 : b.y+b.h+s.board+52, hang = Math.min(1, v/.35), fall = Math.max(0, v-.35)/.65;
+    drop(x, y0+hang*7+fall*fall*330, (5+3*hash(i+3))*hang, .95*Math.min(1, (1-v)*4)); }
 }
 function drawGame() {
-  const p = play, s = shift(), snap = p.session.snapshot(), frozen = snap.frozen, ice = frozen ? '_ice' : '';
-  const pat = g.createPattern(D.images.fabric, 'repeat'); g.fillStyle = pat; g.fillRect(-offX/scale, 0, innerWidth/scale, H);
-  if (frozen) { g.fillStyle = 'rgba(20,110,170,.28)'; g.fillRect(-offX/scale, 0, innerWidth/scale, H); }
+  const p = play, s = shift(), snap = p.session.snapshot(), ice = iceStep(p, snap.frozen), solid = ice >= 1, bare = ice <= 0, cold = ice > .5, wide = [-offX/scale, innerWidth/scale];
+  if (!solid && !bare) meltMask(ice);
+  const pat = g.createPattern(D.images.fabric, 'repeat'); g.fillStyle = pat; g.fillRect(wide[0], 0, wide[1], H);
+  if (!bare) { g.fillStyle = `rgba(20,110,170,${.28*ice})`; g.fillRect(wide[0], 0, wide[1], H); }
   // match the fabric to the header's darker lower edge
   const shade = g.createLinearGradient(0, s.head+330, 0, s.head+520); shade.addColorStop(0, 'rgba(0,14,18,0)'); shade.addColorStop(1, 'rgba(0,14,18,.12)');
-  g.fillStyle = shade; g.fillRect(-offX/scale, s.head+330, innerWidth/scale, H);
-  const gears = cogs.update(now(), frozen || calm()), cog = (i, art, x, y, k = 1) => workshopGears.draw(g, D.images['gear_'+art], x, y, gears[i].angle, k);
+  g.fillStyle = shade; g.fillRect(wide[0], s.head+330, wide[1], H);
+  const gears = cogs.update(now(), snap.frozen || calm()), cog = (i, art, x, y, k = 1) => workshopGears.draw(g, D.images['gear_'+art], x, y, gears[i].angle, k);
   cog(3, 'd', -13, H-30); cog(4, 'e', 1016, H-2);
   g.save(); g.translate(0, s.head);
-  g.drawImage(D.images['head'+ice], 0, 0);
-  if (!frozen) { // the frozen header has its own, held fast by the ice
+  const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:gaze(p), calm:calm()});
+  if (!solid) {
+    g.drawImage(D.images.head, 0, 0);
+    // the frozen header has its own gears, held fast by the ice
     g.save(); g.beginPath(); g.rect(-400, -400, 2400, 900); g.arc(119, 64, 42, 0, 7, true); g.clip();
     D.baked(g, 'cogshade', [-120,-120,260,290], q => { q.fillStyle = '#000'; for (const [x,y,r] of [[58,46,34],[8,74,50],[-8,6,76]]) { const v = q.createRadialGradient(x, y, r*.6, x, y, r+14); v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-120, -120, 260, 290); } });
     cog(2, 'dim', 56, 42, .66); cog(1, 'b', 5.5, 67.5); cog(0, 'a', -12, -3); g.restore();
     D.baked(g, 'cogshade2', [950,260,170,170], q => { const v = q.createRadialGradient(1036, 348, 30, 1036, 348, 66); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(950, 260, 170, 170); });
     cog(5, 'c', 1034, 341);
+    workshopRobot.back(g, D.images, robot, D.baked); D.baked(g, 'placard', [205,190,610,270], q => { q.shadowColor = 'rgba(0,0,0,.55)'; q.shadowBlur = 28; q.shadowOffsetY = 14; q.drawImage(D.images.placard, 235, 210); });
+    if (!bare) workshopRobot.front(g, D.images, robot);
   }
+  if (solid) g.drawImage(D.images.head_ice, 0, 0); else if (!bare) icy('head', [0, 0, 1024, D.images.head_ice.height], s.head, q => q.drawImage(D.images.head_ice, 0, 0), 1, .3);
   D.text(g, 'Level ' + p.n, 511, 47, 42);
   D.text(g, WORLD(p.n), 511, 84, 24, '#ffc93d', 800, 'center', 2);
-  D.text(g, 'Moves ' + snap.moves + '  ·  par ' + p.par, 511, 146, 25);
+  D.baked(g, 'tally', [330,110,364,74], q => { q.fillStyle = 'rgba(0,0,0,.4)'; D.round(q, 341, 121, 342, 52, 26); q.fill(); const v = q.createLinearGradient(0, 122, 0, 170); v.addColorStop(0, '#031417'); v.addColorStop(1, '#08282b'); q.fillStyle = v; D.round(q, 343, 122, 338, 48, 24); q.fill(); q.strokeStyle = '#4b7a78'; q.lineWidth = 2; q.stroke(); });
+  D.text(g, 'Moves ' + snap.moves + '  ·  par ' + p.par, 457, 147, 25);
+  // the stars still within reach, counting one more move for every block left
+  const within = C.rate(snap.moves + p.engine.snapshot().reduce((n, q) => n + (q.inner ? 2 : 1), 0), p.par, p.used.size);
+  D.baked(g, 'reach'+within, [570,120,110,52], q => workshopStars.row(q, 624, 148, 14, within, 2.2));
   D.text(g, String(stock().coins), 806, 66, 30);
-  const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:gaze(p), calm:calm()});
-  if (!frozen) { workshopRobot.back(g, D.images, robot, D.baked); D.baked(g, 'placard', [205,190,610,270], q => { q.shadowColor = 'rgba(0,0,0,.55)'; q.shadowBlur = 28; q.shadowOffsetY = 14; q.drawImage(D.images.placard, 235, 210); }); }
-  D.clock(g, {seconds:snap.seconds, left:snap.remainingMs, now:now(), calm:calm(), total:p.level.countdownSeconds, frozen, failed:snap.state === 'failed'});
-  if (!frozen) workshopRobot.front(g, D.images, robot);
-  if (p.sandFx) { const t = prog(p.sandFx); g.globalAlpha = 1 - t*t; D.text(g, '+30s', 512, 420 - t*60, 56, '#ffd65c'); g.globalAlpha = 1; }
+  // the hourglass pours its time back in along the lamps
+  const pour = p.sandFx ? ease(prog(p.sandFx)) : 1, left = Math.max(0, snap.remainingMs - (p.sandFx ? p.sandFx.gain*(1-pour) : 0));
+  D.clock(g, {seconds:Math.ceil(left/1000), left, now:now(), calm:calm(), total:p.level.countdownSeconds, frozen:cold, failed:snap.state === 'failed', rise:p.sandFx ? Math.min(1, 3*(1-prog(p.sandFx))) : 0});
+  if (bare) workshopRobot.front(g, D.images, robot);
+  if (p.sandFx) { const t = prog(p.sandFx); g.globalAlpha = 1 - t**3; D.text(g, '+30s', 512, 420 - t*60, 56, '#ffd65c'); g.globalAlpha = 1; }
   g.restore();
-  g.save(); g.translate(0, s.board); drawBoard(p, frozen); g.restore();
-  g.save(); g.translate(0, s.tools); drawTools(p, frozen); g.restore();
+  g.save(); g.translate(0, s.board); drawBoard(p, ice, s.board); g.restore();
+  g.save(); g.translate(0, s.tools); drawTools(p, ice, s.tools, snap.frozen); g.restore();
   // the frozen header brings its own frost, so the border starts beside it
-  if (frozen) D.baked(g, 'frost'+Math.round(H), [0,0,1024,H], q => { q.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H);
+  const frost = to => D.baked(to, 'frost'+Math.round(H), [0,0,1024,H], q => { q.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H);
     if (s.head > 8) { q.globalCompositeOperation = 'destination-in'; const v = q.createLinearGradient(0, s.head, 0, s.head+110); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); q.fillStyle = v; q.fillRect(0, 0, 1024, H); } });
+  if (solid) frost(g); else if (!bare) for (const [i, edge] of [[0, 0, 200, H], [824, 0, 200, H], [200, H-170, 624, 170], [200, 0, 624, 60]].entries()) icy('frost'+i, edge, 0, frost, .7); // it only touches the edges
+  if (p.thawing) meltwater(p, s);
   const msg = now() < p.noteUntil ? p.note : '';
   if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width + 48;
     g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
@@ -304,11 +371,11 @@ function gaze(p) {
   const o = p.offsets.get(p.held) ?? {dx:0, dy:0};
   return [(piece.column+o.dx+.5)/p.board.columns*2-1.4, (piece.row+o.dy+.5)/p.board.rows*2-1];
 }
-function drawBoard(p, frozen) {
+function drawBoard(p, ice, top) {
   const b = p.board, engine = p.engine, pieces = engine.snapshot();
-  D.frame(g, b, frozen);
-  const tile = D.tile(b.s, frozen);
-  for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) g.drawImage(tile, b.x + x*b.s, b.y + y*b.s);
+  const bed = (to, cold) => { D.frame(to, b, cold); const tile = D.tile(b.s, cold); for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) to.drawImage(tile, b.x + x*b.s, b.y + y*b.s); };
+  if (ice < 1) bed(g, false);
+  if (ice >= 1) bed(g, true); else if (ice > 0) icy('board', [b.x-90, b.y-78, b.w+184, b.h+160], top, q => bed(q, true));
   const used = new Set([...pieces, ...p.ghosts.map(x => x.piece)].flatMap(x => [x.color, x.inner]).filter(Boolean));
   const heldAt = p.held && p.offsets.get(p.held);
   const glow = gt => { const gulp = p.gulps.find(x => x.gate === gt), t = gulp ? prog(gulp.a) : 1;
@@ -324,8 +391,6 @@ function drawBoard(p, frozen) {
     if (piece.crate && engine.crateAt(piece.column + cellsOf(piece)[0][0], piece.row + cellsOf(piece)[0][1])) continue;
     const [x,y] = at(piece), held = piece.id === p.held;
     drawPiece(piece, x, held ? y-4 : y, engine);
-    if (p.armed && engine.canDestroy(piece.id)) { g.save(); g.strokeStyle = '#ffd65c'; g.setLineDash([10,9]); g.lineWidth = 4;
-      for (const [cx,cy] of cellsOf(piece)) g.strokeRect(x+cx*b.s+12, y+cy*b.s+12, b.s-24, b.s-24); g.restore(); }
   }
   for (const c of p.level.crates ?? []) if (c.open > engine.exitCount()) D.crate(g, b, {...c, left:c.open - engine.exitCount()});
   g.restore();
@@ -336,7 +401,16 @@ function drawBoard(p, frozen) {
     const dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*tx, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*ty;
     g.save(); D.openings(g, [ghost.gate], b); g.clip(); drawPiece(ghost.piece, b.x + (ghost.piece.column+dx)*b.s, b.y + (ghost.piece.row+dy)*b.s, engine); g.restore();
   }
-  for (const gt of p.level.gates) D.gateLip(g, gt, b, look(gt));
+  for (const gt of p.level.gates) { D.gateLip(g, gt, b, look(gt)); const shut = engine.gateLeft(gt.id), door = p.doors.get(gt.id); if (shut || door) D.shutter(g, gt, b, shut, shut ? 0 : ease(prog(door))); }
+  for (const fx of p.splits) D.crateBreak(g, b, fx.crate, prog(fx.a));
+  // Ice breaking off a block: the shell cracks, then chips tumble away.
+  for (const fx of p.cracks) {
+    const t = prog(fx.a), home = pieces.find(q => q.id === fx.piece.id) ?? fx.piece, [x0, y0] = at(home);
+    if (t < .45) { g.save(); g.globalAlpha = 1 - t/.45; D.piece(g, home, fx.cells, b.s, x0, y0, {thaw:1}); g.restore(); }
+    g.save(); g.globalAlpha = Math.min(1, 2.4*(1-t)); fx.cells.forEach(([cx, cy], i) => { for (let k = 0; k < 7; k++) { const a = (i*7+k)*2.4, d = b.s*(.25+t*(.7+k%3*.35)), z = b.s*(.07+.035*(k%3));
+      g.save(); g.translate(x0+(cx+.5)*b.s+Math.cos(a)*d, y0+(cy+.5)*b.s+Math.sin(a)*d+t*t*b.s*1.4); g.rotate(a+t*5*(k%2 ? 1 : -1)); g.fillStyle = k%2 ? 'rgba(232,248,255,.95)' : 'rgba(150,216,248,.9)'; g.beginPath(); g.moveTo(0, -z*1.4); g.lineTo(z, z*.2); g.lineTo(z*.2, z); g.lineTo(-z*.8, z*.4); g.closePath(); g.fill(); g.restore(); } });
+    g.restore();
+  }
   for (const fx of p.shards) {
     const t = prog(fx.a), x0 = b.x + fx.piece.column*b.s, y0 = b.y + fx.piece.row*b.s;
     g.save(); g.globalAlpha = 1 - t; g.fillStyle = D.PAINT[fx.piece.color];
@@ -347,12 +421,14 @@ function drawBoard(p, frozen) {
     g.save(); g.globalAlpha = Math.min(1, (1-t)*2); g.translate(x0+(c[0]+1.1)*b.s, y0+(c[1]+.6)*b.s); g.rotate(.9 - 1.6*swing); g.drawImage(h, -hs*.8, -hs*.7, hs, hs); g.restore();
   }
 }
-function drawTools(p, frozen) {
+function drawTools(p, ice, top, frozen) {
   const inv = stock().inventory, icons = ['freezeIcon','hammer','sand','restartIcon'], xs = [112,322,526,735], ws = [174,174,173,170];
+  const trays = (to, art) => xs.forEach((x, i) => to.drawImage(D.images[art], x + ws[i]/2 - 100, 1297));
+  if (ice > 0 && ice < 1) { trays(g, 'tile'); icy('tools', [0, 1280, 1024, 240], top, q => trays(q, 'tile_ice'), 1, .6); }
   xs.forEach((x, i) => {
     const active = (i === 0 && frozen) || (i === 1 && p.armed);
     if (active) { g.save(); g.shadowColor = i ? '#ffd65c' : '#46c8ff'; g.shadowBlur = 40; }
-    g.drawImage(D.images['tile'+(frozen?'_ice':'')], x + ws[i]/2 - 100, 1297);
+    if (ice <= 0 || ice >= 1 || active) g.drawImage(D.images[ice > .5 ? 'tile_ice' : 'tile'], x + ws[i]/2 - 100, 1297);
     if (active) { g.strokeStyle = i ? '#ffd65c' : '#7fdcff'; g.lineWidth = 5; D.round(g, x + ws[i]/2 - 89, 1308, 178, 176, 36); g.stroke(); g.restore(); }
     const size = [132,136,134,126][i];
     g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; g.shadowOffsetY = 6; g.drawImage(D.images[icons[i]], x + ws[i]/2 - size/2, 1397 - size/2, size, size); g.restore();
@@ -362,8 +438,9 @@ function drawTools(p, frozen) {
 
 // ---------- dialogs ----------
 let pausedByDialog = false;
-function info(title, body, actions, sticky=false) {
-  cancel();
+function info(title, body, actions, sticky=false, stars=0) {
+  cancel(); workshopStars.stop();
+  const party = document.getElementById('party'), shelf = document.getElementById('stars'); party.hidden = shelf.hidden = !stars; if (stars) shelf.setAttribute('aria-label', stars + (stars === 1 ? ' star' : ' stars') + ' of 3'); else shelf.removeAttribute('aria-label');
   if (play && !play.result) { play.session.suspend(); pausedByDialog = true; }
   document.getElementById('dialog-title').textContent = title;
   document.getElementById('dialog-body').textContent = body;
@@ -373,10 +450,11 @@ function info(title, body, actions, sticky=false) {
   dialog.dataset.sticky = String(sticky);
   document.getElementById('save-status').textContent = saveBroken ? 'Progress cannot be saved in this browser.' : '';
   if (!dialog.open) dialog.showModal();
+  if (stars) workshopStars.start(party, shelf, stars, {calm:calm(), sfx});
 }
 dialog.addEventListener('cancel', e => { if (dialog.dataset.sticky === 'true') e.preventDefault(); });
-dialog.addEventListener('close', () => { if (pausedByDialog && play && !document.hidden && !dialog.open) { play.session.resume(); pausedByDialog = false; } placeHits(); });
-function openPause() { if (play && !play.result) info('Paused', 'The clock is stopped.', [['Resume', () => {}, 'go'], ['Restart', restart], ['World map', () => openMap()]]); }
+dialog.addEventListener('close', () => { workshopStars.stop(); if (pausedByDialog && play && !document.hidden && !dialog.open) { play.session.resume(); pausedByDialog = false; } placeHits(); });
+function openPause() { if (play && !play.result) info('Paused', '3 stars: ' + C.limits(play.par)[3] + ' moves or fewer, no items\nBonus coins at par (' + play.par + ') or better', [['Resume', () => {}, 'go'], ['Restart', restart], ['World map', () => openMap()]]); }
 function openSettings() {
   const s = stock().settings, again = (name, value) => { save.setting(name, value); openSettings(); };
   info('Settings', 'Drag blocks out through gates of their color. Tap the clock to pause.', [

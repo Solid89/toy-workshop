@@ -1,5 +1,5 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs');
-const C=require('../app/campaign.js'),{shapes}=require('../tools/generate.cjs'),{verifyReplay}=require('../tools/replay.cjs'),geometry=require('../geometry.js');
+const C=require('../app/campaign.js'),{shapes,beside}=require('../tools/generate.cjs'),{verifyReplay}=require('../tools/replay.cjs'),geometry=require('../geometry.js');
 const entries=Array.from({length:100},(_,i)=>JSON.parse(fs.readFileSync(`content/campaign/${String(i+1).padStart(3,'0')}.json`)));
 const mem=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),m};};
 
@@ -19,6 +19,32 @@ test('every exit is exactly as long as the largest block of its color needs',()=
     for(const c of new Set(L.pieces.flatMap(p=>[p.color,p.inner]).filter(Boolean)))a.ok(L.gates.some(g=>g.color===c),`level ${L.number}: ${c} has an exit`);
   }
 });
+test('at most five colors, one exit each, and no block starts beside its own exit',()=>{
+  const five=['blue','green','purple','red','yellow'];
+  for(const {level:L} of entries){
+    const used=new Set(L.pieces.flatMap(p=>[p.color,p.inner]).filter(Boolean));for(const c of used)a.ok(five.includes(c),`level ${L.number}: ${c}`);
+    a.equal(new Set(L.gates.map(g=>g.color)).size,L.gates.length,`level ${L.number}: one exit per color`);
+    for(const p of L.pieces)for(const g of L.gates)a.ok(!beside(L,p,g),`level ${L.number}: ${p.id} starts beside its exit`);
+  }
+});
+test('every special block and shuttered exits appear, each explained the first time',()=>{
+  const intro={arrows:e=>e.level.pieces.some(p=>p.movement),ice:e=>e.level.pieces.some(p=>p.thaw),shutter:e=>e.level.gates.some(g=>g.opens),crate:e=>e.level.crates?.length,screw:e=>e.level.pieces.some(p=>p.screwed),keys:e=>e.level.pieces.some(p=>p.keyId),shell:e=>e.level.pieces.some(p=>p.inner)};
+  for(const [name,has] of Object.entries(intro)){const at=entries.findIndex(e=>e.intro===name);a.ok(at>=0,name);a.ok(has(entries[at]),`${name} is on the board that explains it`);a.equal(entries.findIndex(e=>has(e)),at,`${name} is not seen before it is explained`);}
+  a.ok(entries.filter(intro.shutter).length>=12);
+});
+test('stars follow par, and any item costs one',()=>{
+  a.deepEqual([18,19,20,21,25,26,60].map(m=>C.rate(m,18)),[3,3,3,2,2,1,1]);a.deepEqual([18,21,40].map(m=>C.rate(m,18,1)),[2,1,1]);a.equal(C.rate(12,18),3);
+  for(const {par} of entries){const m=C.limits(par);a.ok(m[3]>par&&m[2]>m[3]);a.equal(C.rate(m[3],par),3);a.equal(C.rate(m[3]+1,par),2);a.equal(C.rate(m[2]+1,par),1);}
+});
+test('the bonus needs par without items, is paid once, and the best stars are kept',()=>{
+  const s=mem(),c=C.open(s);let r=c.win(1,8,8,1);a.deepEqual([r.stars,r.bonus,r.coins],[2,0,50]);
+  r=c.win(1,8,8);a.deepEqual([r.stars,r.bonus,r.coins],[3,C.BONUS,0]);r=c.win(1,7,8);a.equal(r.bonus,0);c.win(1,30,8);
+  const kept=C.open(s).state();a.equal(kept.stars['level-001'],3);a.equal(kept.coins,C.GIFT.coins+50+C.BONUS);
+});
+test('progress saved before stars existed carries over',()=>{
+  const s=mem();s.setItem('toy-workshop.save',JSON.stringify({version:1,revision:9,completedThrough:12,coins:900,inventory:{freeze:1,hammer:2,sand:3},settings:{motion:'system',sound:true,haptics:true},practiceBestMoves:{'level-001':9}}));
+  const c=C.open(s);a.equal(c.current(),13);a.equal(c.state().coins,900);a.deepEqual(c.state().stars,{});a.equal(c.win(13,20,16).stars,2);a.deepEqual(C.open(s).state().stars,{'level-013':2});
+});
 test('no board repeats, including recolours',()=>{
   const seen=new Set(entries.map(e=>e.level.columns+'x'+e.level.rows+':'+e.level.pieces.map(p=>[p.shape,p.column,p.row]).sort().join(';')));
   a.equal(seen.size,100);
@@ -31,7 +57,7 @@ test('difficulty rises through each world: more drags, more blocks and more bloc
 test('levels unlock in order and each reward is paid once',()=>{
   const s=mem(),c=C.open(s);a.equal(c.current(),1);a.equal(c.unlocked(2),false);a.throws(()=>c.win(2,5));
   a.equal(c.state().coins,C.GIFT.coins);
-  a.deepEqual(c.win(1,9),{coins:50,first:true});a.deepEqual(c.win(1,9),{coins:0,first:false});c.win(1,7);
+  a.deepEqual(c.win(1,12,8),{coins:50,bonus:0,first:true,stars:1,perfect:false});a.deepEqual(c.win(1,12,8),{coins:0,bonus:0,first:false,stars:1,perfect:false});c.win(1,7,7,1);
   const again=C.open(s);a.equal(again.state().coins,C.GIFT.coins+50);a.equal(again.current(),2);a.equal(again.state().practiceBestMoves['level-001'],7);
 });
 test('50 to 51 opens the second world and level 100 ends the campaign',()=>{

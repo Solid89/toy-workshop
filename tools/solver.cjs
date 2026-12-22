@@ -12,12 +12,12 @@ function solve(level,shapes,{cap=40000,weight=3,drags=false,ms=Infinity}={}){
   const driver={};P.forEach((p,i)=>{if(p.driver)driver[p.color]=i;});
   // state: position per piece (-1 gone), then peeled flag per piece
   const start=new Int16Array(2*N);P.forEach((p,i)=>start[i]=p.row*C+p.column);
-  const grid=new Int8Array(C*R);
+  const grid=new Int8Array(C*R);let gone=0; // blocks that have left in the state last read by info()
   function info(s){
     let exits=0;grid.fill(0);
     for(let i=0;i<N;i++){if(s[i]<0){exits++;continue;}const x=s[i]%C,y=(s[i]/C)|0;for(const [a,b] of P[i].m)grid[(y+b)*C+x+a]=i+1;}
     for(const c of crates)if(c.open>exits)for(let y=c.row;y<c.row+c.height;y++)for(let x=c.column;x<c.column+c.width;x++)if(!grid[y*C+x])grid[y*C+x]=-1;
-    return exits;
+    return gone=exits;
   }
   const color=(s,i)=>s[N+i]?P[i].inner:P[i].color;
   const stuck=(s,i,exits)=>{const p=P[i];return exits<p.need||(p.lockId&&s[keyOwner[p.lockId]]>=0)||(p.screwed&&s[driver[p.color]]>=0);};
@@ -26,7 +26,7 @@ function solve(level,shapes,{cap=40000,weight=3,drags=false,ms=Infinity}={}){
     const p=P[i];if(p.movement&&!ALLOW[p.movement].includes(side))return null;
     const x=s[i]%C,y=(s[i]/C)|0,[sx,sy]=SIDE[side],col=color(s,i);
     const lo=sx?y:x,hi=lo+(sx?p.h:p.w);
-    const gate=level.gates.find(g=>g.side===side&&g.color===col&&lo>=g.start&&hi<=g.start+g.span);
+    const gate=level.gates.find(g=>g.side===side&&g.color===col&&(g.opens??0)<=gone&&lo>=g.start&&hi<=g.start+g.span);
     if(!gate)return null;
     const dist=sx<0?x+p.w:sx>0?C-x:sy<0?y+p.h:R-y;
     let real=0;for(const [a,b] of p.m)real=Math.max(real,sx<0?x+a+1:sx>0?C-x-a:sy<0?y+b+1:R-y-b);
