@@ -42,11 +42,26 @@ const workshopSound = (() => {
     door:b => { for (let i = 0; i < 7; i++) b.click(i*.05, 1200+i*90, .7); b.noise(.36, {freq:420, to:900, q:1.2, level:.5}); b.tone(120, .14, {to:70, type:'sine', level:1.3, at:.37}); b.bell(880, .4, .45, .5); },
     crate:b => { b.noise(.07, {freq:1300, q:.8, level:1.5}); b.tone(210, .1, {to:90, type:'square', level:.5}); for (const [f, at] of [[340,.09],[270,.16],[300,.25],[220,.33]]) b.tone(f, .06, {level:.9, at}); },
     // stars: one brighter note each, a cheer for three, a muted horn for one
+    // a block catching up with the finger
+    rush:b => { b.noise(.15, {freq:420, to:1700, q:.9, level:.6, attack:.04}); b.tone(190, .13, {to:330, type:'sine', level:.5}); },
+    // a star creaking on its last point, then falling away
+    slip:b => { b.click(0, 1500, .9); for (let i = 0; i < 5; i++) b.tone(760-i*46+(i%2)*120, .1, {to:640-i*40+(i%2)*110, type:'triangle', level:.42, at:.06+i*.13, wobble:26, rate:17}); },
+    drop:b => { b.tone(1250, .85, {to:210, type:'sine', level:.75, attack:.03, wobble:22, rate:9}); b.noise(.5, {freq:2600, to:500, level:.2, at:.05}); b.bell(196, .84, .8, .5); b.noise(.05, {freq:600, type:'lowpass', level:1, at:.84}); },
+    // two beats, a crack that runs, and the halves falling
+    heartbreak:b => { for (const at of [0,.17,.52,.69]) b.tone(at%.52 ? 62 : 74, .13, {to:46, type:'sine', level:1.7, at}); for (let i = 0; i < 6; i++) b.noise(.03, {freq:3300-i*330, q:3, level:1.2, at:.95+i*.045}); b.noise(.12, {freq:1500, q:.7, level:1.3, at:1.22}); [659,622,554,440].forEach((f, i) => b.bell(f, 1.32+i*.2, .75, .7)); b.tone(150, .3, {to:55, type:'sine', level:1.3, at:2.05}); },
+    // the map: cart wheels, brakes and a landing
+    roll:b => { for (let i = 0; i < 9; i++) { b.noise(.04, {freq:700+i%2*260, q:2, level:.75, at:i*.075}); b.tone(150+i%2*34, .04, {type:'square', level:.22, at:i*.075}); } }, hop:b => { b.tone(240, .22, {to:760, type:'sine', level:.9}); b.noise(.06, {freq:900, level:.4}); }, land:b => { b.tone(150, .14, {to:60, type:'sine', level:1.5}); b.noise(.05, {freq:800, type:'lowpass', level:1.2}); b.bell(1175, .03, .3, .4); },
+    brake:b => { b.tone(1480, .42, {to:980, type:'triangle', level:.32, wobble:60, rate:28, attack:.05}); b.noise(.4, {freq:3400, to:1800, q:3, level:.4, attack:.05}); },
+    // the map's extras
+    gift:b => { b.noise(.12, {freq:1800, to:4200, level:.6}); b.tone(300, .2, {to:900, type:'sine', level:.7, at:.05}); [784,988,1175,1568,1976].forEach((f, i) => b.bell(f, .2+i*.07, .6, .6)); }, coins:b => { for (let i = 0; i < 7; i++) b.bell(1760+i%3*310, i*.065, .4, .22); },
+    peg:b => { b.click(0, 2100, 1); b.tone(620, .03, {type:'square', level:.25}); }, whirl:b => { b.noise(.5, {freq:300, to:1500, q:.8, level:.7, attack:.2}); b.tone(120, .4, {to:300, type:'sine', level:.6}); }, prize:b => { [523,659,784,1047,1319].forEach((f, i) => { b.bell(f, i*.085, .7, .7); }); b.tone(262, .7, {level:.45, at:.3}); b.tone(392, .7, {level:.4, at:.3}); for (let i = 0; i < 8; i++) b.noise(.02, {freq:3200+i*517%2400, q:3, level:.5, at:.45+i*.06}); },
+    scrape:b => { for (let i = 0; i < 5; i++) b.noise(.07, {freq:2500+i%2*900, q:1.1, level:.75, at:i*.07, attack:.015}); }, found:b => { b.tone(330, .09, {to:880, type:'sine', level:.8}); b.bell(1047, .08, .8, .5); b.bell(1568, .17, .7, .7); }, nothing:b => { b.noise(.22, {freq:700, to:260, level:.5}); b.tone(220, .2, {to:150, type:'sine', level:.6, at:.04}); },
+    chest:b => { for (let i = 0; i < 4; i++) b.click(i*.06, 900+i*140, 1); b.tone(170, .55, {to:260, type:'sawtooth', level:.16, at:.24, wobble:18, rate:13}); b.tone(80, .2, {type:'sine', level:1.4, at:.26}); [523,659,784,1047,1319,1568,2093].forEach((f, i) => b.bell(f, .7+i*.08, .55, .9)); for (const f of [262,330,392]) b.tone(f, 1.1, {type:'sine', level:.35, at:.75, attack:.2}); }, shelve:b => { b.tone(210, .1, {to:120, level:1.1}); b.noise(.05, {freq:700, type:'lowpass', level:1.2}); b.bell(1319, .1, .6, .8); b.bell(1760, .2, .5, .9); },
     star1:b => { b.tone(130, .1, {type:'sine', level:1}); b.bell(784, 0, .9, .6); }, star2:b => { b.tone(146, .1, {type:'sine', level:1}); b.bell(988, 0, .9, .6); }, star3:b => { b.tone(165, .12, {type:'sine', level:1.2}); b.bell(1319, 0, 1, .9); b.bell(1568, .05, .6, .9); },
     cheer:b => { b.noise(.09, {freq:1500, q:.6, level:1.5}); b.tone(420, .34, {to:1700, type:'sine', level:.6, at:.03}); [1047,1319,1568,2093,2637,2093,2637,3136].forEach((f, i) => b.bell(f, .3+i*.075, .42, .6)); for (const f of [262,392,523,659]) b.tone(f, .9, {level:.4, at:.34, attack:.03}); for (let i = 0; i < 18; i++) b.noise(.02, {freq:3000+i*611%2600, q:3, level:.5, at:.5+i*.055}); },
     sad:b => { b.horn(311, 303, 0, .34); b.horn(294, 286, .36, .34); b.horn(277, 268, .72, .34); b.horn(262, 208, 1.08, .95, .9); b.tone(900, .06, {to:420, type:'sine', level:.4, at:2.1}); }
   };
-  const BUZZ = {exit:25, win:[30,60,30], bump:12, hammer:45, fail:80, freeze:[10,20,10,20,10], thaw:15, sand:[8,30,8,30,8], star3:40, cheer:[40,40,40,40,80], crate:30, door:20};
+  const BUZZ = {exit:25, win:[30,60,30], bump:12, hammer:45, fail:80, freeze:[10,20,10,20,10], thaw:15, sand:[8,30,8,30,8], star3:40, cheer:[40,40,40,40,80], crate:30, door:20, drop:35, heartbreak:[20,60,20,200,90], land:20, found:20, peg:4, chest:[30,40,30,40,60], prize:[30,40,60], gift:25};
   function play(name) {
     if (settings.haptics && globalThis.navigator?.vibrate && BUZZ[name]) navigator.vibrate(BUZZ[name]);
     if (!settings.sound || !EFFECTS[name]) return;

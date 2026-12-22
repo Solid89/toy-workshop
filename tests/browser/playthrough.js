@@ -26,7 +26,7 @@ const root=path.resolve(__dirname,'../..');const [from=1,to=100,step=1]=process.
       if(moved!==i+1){bad=`drag ${i+1} (${legs.map(l=>l.action+' '+l.pieceId+' '+l.dx+','+l.dy).join(' | ')}) counted ${moved}`;break;}
     }
     if(!bad&&!(await p.evaluate(n=>workshopDebug.save().completedThrough===n,n)))bad='win not saved';
-    const par=await p.evaluate(()=>workshopDebug.play?.par);if(!bad&&par!==drags.length)bad='par mismatch';
+    if(!bad&&!(await p.evaluate(n=>workshopDebug.save().stars['level-'+String(n).padStart(3,'0')]===3,n)))bad='no items used, but not three stars';
     if(bad){failures++;console.log('FAIL level',n,bad);}
   }
   console.log(`worker ${from}: done, ${failures} failures, ${errors.length} page errors ${errors.slice(0,3).join(';')}`);await b.close();process.exit(failures||errors.length?1:0);

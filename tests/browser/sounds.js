@@ -6,6 +6,6 @@ const {chromium}=require('playwright'),path=require('node:path');
     out[n]={peak:+peak.toFixed(2),secs:+(last/22050).toFixed(2),shape};}return out;});
   let bad=0;const say=(ok,t)=>{if(!ok){bad++;console.log('FAIL',t);}};
   for(const [n,s] of Object.entries(got)){console.log(n.padEnd(8),'peak',String(s.peak).padEnd(5),s.secs+'s');say(s.peak>.02&&s.peak<1,n+' level');say(s.secs<3.3,n+' ends');}
-  const far=(x,y)=>Math.hypot(...x.shape.map((v,i)=>v-y.shape[i]));const main=['win','fail','freeze','hammer','sand','thaw','cheer','sad','door','crate'];
+  const far=(x,y)=>Math.hypot(...x.shape.map((v,i)=>v-y.shape[i]));const main=['win','fail','freeze','hammer','sand','thaw','cheer','sad','door','crate','heartbreak','gift','prize','chest','found','rush','drop'];
   for(const x of main)for(const y of main)if(x<y)say(far(got[x],got[y])>.5,`${x} and ${y} are too alike (${far(got[x],got[y]).toFixed(2)})`);
   console.log(bad?bad+' problems':'all effects audible, unclipped and distinct');await b.close();process.exit(bad?1:0);})();

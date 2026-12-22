@@ -32,18 +32,17 @@ test('every special block and shuttered exits appear, each explained the first t
   for(const [name,has] of Object.entries(intro)){const at=entries.findIndex(e=>e.intro===name);a.ok(at>=0,name);a.ok(has(entries[at]),`${name} is on the board that explains it`);a.equal(entries.findIndex(e=>has(e)),at,`${name} is not seen before it is explained`);}
   a.ok(entries.filter(intro.shutter).length>=12);
 });
-test('stars follow par, and any item costs one',()=>{
-  a.deepEqual([18,19,20,21,25,26,60].map(m=>C.rate(m,18)),[3,3,3,2,2,1,1]);a.deepEqual([18,21,40].map(m=>C.rate(m,18,1)),[2,1,1]);a.equal(C.rate(12,18),3);
-  for(const {par} of entries){const m=C.limits(par);a.ok(m[3]>par&&m[2]>m[3]);a.equal(C.rate(m[3],par),3);a.equal(C.rate(m[3]+1,par),2);a.equal(C.rate(m[2]+1,par),1);}
+test('a level starts with three stars; each item costs one and the last stays until time runs out',()=>{
+  a.deepEqual([0,1,2,3,9].map(C.rate),[3,2,1,1,1]);
 });
-test('the bonus needs par without items, is paid once, and the best stars are kept',()=>{
-  const s=mem(),c=C.open(s);let r=c.win(1,8,8,1);a.deepEqual([r.stars,r.bonus,r.coins],[2,0,50]);
-  r=c.win(1,8,8);a.deepEqual([r.stars,r.bonus,r.coins],[3,C.BONUS,0]);r=c.win(1,7,8);a.equal(r.bonus,0);c.win(1,30,8);
+test('the bonus is for using no items, is paid once, and the best stars are kept',()=>{
+  const s=mem(),c=C.open(s);let r=c.win(1,80,1);a.deepEqual([r.stars,r.bonus,r.coins],[2,0,50]);
+  r=c.win(1,80);a.deepEqual([r.stars,r.bonus,r.coins],[3,C.BONUS,0]);r=c.win(1,7);a.equal(r.bonus,0);c.win(1,30,2);
   const kept=C.open(s).state();a.equal(kept.stars['level-001'],3);a.equal(kept.coins,C.GIFT.coins+50+C.BONUS);
 });
 test('progress saved before stars existed carries over',()=>{
   const s=mem();s.setItem('toy-workshop.save',JSON.stringify({version:1,revision:9,completedThrough:12,coins:900,inventory:{freeze:1,hammer:2,sand:3},settings:{motion:'system',sound:true,haptics:true},practiceBestMoves:{'level-001':9}}));
-  const c=C.open(s);a.equal(c.current(),13);a.equal(c.state().coins,900);a.deepEqual(c.state().stars,{});a.equal(c.win(13,20,16).stars,2);a.deepEqual(C.open(s).state().stars,{'level-013':2});
+  const c=C.open(s);a.equal(c.current(),13);a.equal(c.state().coins,900);a.deepEqual(c.state().stars,{});a.equal(c.win(13,20,1).stars,2);a.deepEqual(C.open(s).state().stars,{'level-013':2});
 });
 test('no board repeats, including recolours',()=>{
   const seen=new Set(entries.map(e=>e.level.columns+'x'+e.level.rows+':'+e.level.pieces.map(p=>[p.shape,p.column,p.row]).sort().join(';')));
@@ -57,7 +56,7 @@ test('difficulty rises through each world: more drags, more blocks and more bloc
 test('levels unlock in order and each reward is paid once',()=>{
   const s=mem(),c=C.open(s);a.equal(c.current(),1);a.equal(c.unlocked(2),false);a.throws(()=>c.win(2,5));
   a.equal(c.state().coins,C.GIFT.coins);
-  a.deepEqual(c.win(1,12,8),{coins:50,bonus:0,first:true,stars:1,perfect:false});a.deepEqual(c.win(1,12,8),{coins:0,bonus:0,first:false,stars:1,perfect:false});c.win(1,7,7,1);
+  a.deepEqual(c.win(1,12,2),{coins:50,bonus:0,first:true,stars:1,plays:1,spins:0});a.deepEqual(c.win(1,12,2),{coins:0,bonus:0,first:false,stars:1,plays:0,spins:0});c.win(1,7,1);
   const again=C.open(s);a.equal(again.state().coins,C.GIFT.coins+50);a.equal(again.current(),2);a.equal(again.state().practiceBestMoves['level-001'],7);
 });
 test('50 to 51 opens the second world and level 100 ends the campaign',()=>{
@@ -67,7 +66,7 @@ test('50 to 51 opens the second world and level 100 ends the campaign',()=>{
 test('tools: no spending below zero, buying needs coins, reset keeps settings',()=>{
   const c=C.open(mem());for(let i=0;i<3;i++)a.equal(c.spend('hammer'),true);a.equal(c.spend('hammer'),false);
   a.equal(c.buy('hammer'),true);a.equal(c.state().coins,0);a.equal(c.buy('hammer'),false);
-  c.setting('sound',false);c.win(1,6);c.reset();a.equal(c.state().completedThrough,0);a.equal(c.state().settings.sound,false);a.equal(c.state().inventory.hammer,3);
+  c.setting('sound',false);c.win(1,6);c.lose();c.reset();a.equal(c.state().completedThrough,0);a.equal(c.state().hearts,C.HEARTS);a.equal(c.state().hunt.plays,0);a.equal(c.state().settings.sound,false);a.equal(c.state().inventory.hammer,3);
 });
 test('a damaged primary save falls back to the backup',()=>{
   const s=mem(),c=C.open(s);c.win(1,8);c.win(2,8);s.setItem('toy-workshop.save','{broken');a.ok(C.open(s).state().completedThrough>=1);

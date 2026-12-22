@@ -1,6 +1,6 @@
 /* The world map: one railway climbing through all 100 levels. Scrolls by finger, wheel or keys; the robot rides it after a win. */
 const workshopMap = (() => {
-  const GAP = 208, CROSSING = 170, LAST = 100, EAR = 74, BULGE = 150, TAU = Math.PI*2;
+  const GAP = 208, CROSSING = 170, LAST = 100, EAR = 74, LEAD = 100, BOW = 140, TAU = Math.PI*2;
   // Heights grow upward: level 1 is 0. The two worlds are parted by a wider crossing with a bridge.
   const height = n => (n-1)*GAP + (n > 50 ? CROSSING : 0);
   const OFFSET = [-46, 58, -82, 40, -28, 84, -64, 22];          // the track's sway repeats every eight levels
@@ -12,16 +12,21 @@ const workshopMap = (() => {
   const district = n => DISTRICTS[Math.max(0, Math.min(9, Math.floor((n-1)/10)))];
   const seam = d => (height(d*10) + height(d*10+1))/2;           // height of the edge above district number d (1-9)
   const levelAt = h => { let n = Math.round(h/GAP)+1; if (n > 50) n = Math.max(h < seam(5) ? 50 : 51, Math.round((h-CROSSING)/GAP)+1); return Math.max(1, Math.min(LAST, n)); };
-  // Track from level n to n+1, as a cubic in stage units; y runs up.
+  // Track from level n to n+1 in stage units, y running up: straight out from the medal, round a bow, and straight in to the next.
+  // The straights are where the cart stops, STOP from the middle of a medal.
+  const STOP = EAR+LEAD, T = .2;
   function rail(n) {
-    const s = bulge(n), x0 = across(n)+s*EAR, x1 = across(n+1)+s*EAR, y1 = height(n+1)-height(n);
-    return [[x0,0], [x0+s*BULGE,0], [x1+s*BULGE,y1], [x1,y1]];
+    const s = bulge(n), x0 = across(n)+s*EAR, x1 = across(n+1)+s*EAR, y1 = height(n+1)-height(n), a = x0+s*LEAD, b = x1+s*LEAD;
+    return {s, from:[x0,0], c:[[a,0], [a+s*BOW,0], [b+s*BOW,y1], [b,y1]], to:[x1,y1]};
   }
-  const at = (c, t) => { const u = 1-t, k = [u*u*u, 3*u*u*t, 3*u*t*t, t*t*t]; return [0,1].map(i => k.reduce((s, v, j) => s + v*c[j][i], 0)); };
-  const slope = (c, t) => { const u = 1-t, k = [u*u, 2*u*t, t*t]; const d = [0,1].map(i => k.reduce((s, v, j) => s + 3*v*(c[j+1][i]-c[j][i]), 0)), l = Math.hypot(...d) || 1; return d.map(v => v/l); };
+  const cubic = (c, t) => { const u = 1-t, k = [u*u*u, 3*u*u*t, 3*u*t*t, t*t*t]; return [0,1].map(i => k.reduce((s, v, j) => s + v*c[j][i], 0)); };
+  const mid = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t], unit = d => { const l = Math.hypot(...d) || 1; return d.map(v => v/l); };
+  const at = (r, t) => t < T ? mid(r.from, r.c[0], t/T) : t > 1-T ? mid(r.c[3], r.to, (t-1+T)/T) : cubic(r.c, (t-T)/(1-2*T));
+  const slope = (r, t) => { if (t <= T) return unit([r.c[0][0]-r.from[0], r.c[0][1]-r.from[1]]); if (t >= 1-T) return unit([r.to[0]-r.c[3][0], r.to[1]-r.c[3][1]]);
+    const c = r.c, v = (t-T)/(1-2*T), u = 1-v, k = [u*u, 2*u*v, v*v]; return unit([0,1].map(i => k.reduce((s, w, j) => s + 3*w*(c[j+1][i]-c[j][i]), 0))); };
   // Evenly spaced points along a cubic, so sleepers and the cart keep an even pace.
   function walk(c, step) {
-    const N = 160, pts = [[0,0]]; let len = 0, p = at(c, 0);
+    const N = 240, pts = [[0,0]]; let len = 0, p = at(c, 0);
     for (let i = 1; i <= N; i++) { const q = at(c, i/N); len += Math.hypot(q[0]-p[0], q[1]-p[1]); pts.push([len, i/N]); p = q; }
     const find = d => { const i = Math.max(1, pts.findIndex(q => q[0] >= d)), a = pts[i-1], b = pts[i]; return a[1] + (b[1]-a[1])*(b[0] === a[0] ? 0 : Math.max(0, Math.min(1, (d-a[0])/(b[0]-a[0])))); };
     const n = Math.round(len/step); return {len, find, ts:Array.from({length:n}, (_, i) => find((i+.5)*len/n))};
@@ -51,7 +56,7 @@ const workshopMap = (() => {
 
   function create(env) {
     const {g, D, now, calm} = env, img = D.images;
-    let cam = 0, speed = 0, glide = null, finger = null, movedAt = -1e9, ride = null, burst = null, turned = 0, last = 0, gears = null, view = null, stars = {};
+    let cam = 0, speed = 0, glide = null, finger = null, movedAt = -1e9, ride = null, burst = null, settled = 0, turned = 0, last = 0, gears = null, view = null, stars = {};
     const hud = () => { const extra = env.H() - 1536; return {top:extra*.2, play:extra*.88, extra}; };
     // Where the camera's own height sits on screen: low, so the climb ahead is what you see.
     const base = () => { const s = hud(), y0 = s.top+150, y1 = 1262+s.play; return y0 + (y1-y0)*.66; };
@@ -80,10 +85,11 @@ const workshopMap = (() => {
 
     // ----- track -----
     const Z = 1.25;
+    const START = {from:[across(1)-EAR-190,0], c:[[across(1)-EAR-150,0],[across(1)-EAR-110,0],[across(1)-EAR-70,0],[across(1)-EAR-35,0]], to:[across(1)-EAR,0]};   // where the line begins
     function trackArt(n, lit) {
-      const key = n === 50 ? 'x' : (n-1)%8;
+      const key = n === 0 ? 'start' : n === 50 ? 'x' : (n-1)%8;
       return D.memo('rail'+key+lit, () => {
-        const c = rail(n), top = c[3][1], M = 50, xs = c.map(p => p[0]), x0 = Math.min(...xs)-M, w = Math.max(...xs)-x0+M, h = top+2*M, can = D.canvas(w*Z, h*Z), q = can.getContext('2d');
+        const c = n ? rail(n) : START, top = c.to[1], M = 50, xs = Array.from({length:61}, (_, i) => at(c, i/60)[0]), x0 = Math.min(...xs)-M, w = Math.max(...xs)-x0+M, h = top+2*M, can = D.canvas(w*Z, h*Z), q = can.getContext('2d');
         q.scale(Z, Z); q.translate(-x0, top+M); q.scale(1, 1);
         const pt = (t, off = 0) => { const [x, y] = at(c, t), [dx, dy] = slope(c, t); return [x - dy*off, -(y + dx*off)]; };
         const run = off => { q.beginPath(); for (let i = 0; i <= 60; i++) q.lineTo(...pt(i/60, off)); };
@@ -102,13 +108,16 @@ const workshopMap = (() => {
           run(off); q.lineWidth = 11; q.strokeStyle = metal[0]; q.stroke(); run(off); q.lineWidth = 8; q.strokeStyle = metal[1]; q.stroke();
           q.save(); q.translate(-.8, -1.6); run(off); q.lineWidth = 2.4; q.strokeStyle = metal[2]; q.stroke(); q.restore();
         }
+        if (!n) { const x = c.from[0]; q.save(); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 12*Z; q.shadowOffsetY = 7*Z; q.fillStyle = '#7d1f19'; D.round(q, x-14, -40, 24, 80, 6); q.fill(); q.restore(); q.fillStyle = '#c23a30'; D.round(q, x-12, -40, 18, 74, 5); q.fill(); for (const y of [-17, 17]) { q.fillStyle = '#c98a34'; q.beginPath(); q.arc(x+4, y, 11, 0, 7); q.fill(); q.fillStyle = '#ffdf97'; q.beginPath(); q.arc(x+2, y-3, 6, 0, 7); q.fill(); } }
         return {can, x0, w, h, M, top};
       });
     }
     function track(n, part = 1) {                                // part: how much of it already shines
       const y = screenY(height(n)), put = lit => { const a = trackArt(n, lit); g.drawImage(a.can, a.x0, y-a.top-a.M, a.w, a.h); return a; };
       if (part >= 1) return put(true); const a = put(false); if (part <= 0) return;
-      const cut = at(rail(n), part)[1]; g.save(); g.beginPath(); g.rect(0, y-cut, 1024, a.h); g.clip(); put(true); g.restore();
+      const c = rail(n), [cx, cy] = at(c, part), left = c.s > 0 ? 0 : cx, wide = c.s > 0 ? cx : 1024-cx; g.save(); g.beginPath();
+      if (part < T) g.rect(left, y-40, wide, 90); else if (part <= 1-T) g.rect(0, y-cy, 1024, cy+60); else { g.rect(0, y-cy+45, 1024, cy+15); g.rect(c.s > 0 ? cx : 0, y-cy-45, c.s > 0 ? 1024-cx : cx, 95); }
+      g.clip(); put(true); g.restore();
     }
 
     // ----- scenery -----
@@ -151,7 +160,7 @@ const workshopMap = (() => {
       g.restore();
     }
     function sign(d) {                                           // name plate at the start of each district
-      const h = d.first === 1 ? -GAP*.55 : seam((d.first-1)/10) + 74, side = d.first === 1 ? -1 : -bulge(d.first-1), y = screenY(h); if (y < -90 || y > env.H()+90) return;
+      const h = d.first === 1 ? -GAP*.76 : seam((d.first-1)/10) + 74, side = d.first === 1 ? -1 : -bulge(d.first-1), y = screenY(h); if (y < -90 || y > env.H()+90) return;
       const x = 512 + side*(d.first === 1 ? 0 : 372); g.save(); g.translate(x, y); g.scale(1.12, 1.12); sprite('plaque');
       D.text(g, d.first % 50 === 1 ? 'WORLD ' + d.world : `LEVELS ${d.first}–${d.last}`, 0, -18, 17, '#ffc93d', 800, 'center', 1.5); D.text(g, d.name, 0, 10, 25); g.restore();
     }
@@ -167,32 +176,54 @@ const workshopMap = (() => {
       if (done && n <= LAST) { const won = stars[n] ?? 0; D.baked(g, 'won'+won, [-76,46,152,72], q => workshopStars.row(q, 0, 79, 21, won, 2.05, -.42)); }
       g.restore();
     }
-    function robot(n, k = 1) { const bob = calm() ? 0 : Math.sin(now()/700); g.save(); g.translate(across(n)+90, screenY(height(n))-60+bob*2.5); g.rotate(bob*.018); g.scale(k, k); g.drawImage(img.map_robot, -76, -114); g.restore(); }
-    function cart(x, y, dist, k) {
-      g.save(); g.translate(x, y); g.scale(k, k); const jog = Math.sin(dist/13)*1.6; g.translate(0, jog*.6);
-      g.drawImage(img.map_robot, -112, -188);
-      D.baked(g, 'cart', [-90,-50,180,110], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 24; q.shadowOffsetY = 12; q.fillStyle = '#5d1712'; q.beginPath(); q.moveTo(-70,-24); q.lineTo(70,-24); q.lineTo(56,34); q.lineTo(-56,34); q.closePath(); q.fill(); q.shadowColor = 'transparent';
-        const v = q.createLinearGradient(0, -24, 0, 34); v.addColorStop(0, '#cf4034'); v.addColorStop(1, '#8a211a'); q.fillStyle = v; q.beginPath(); q.moveTo(-64,-22); q.lineTo(64,-22); q.lineTo(52,30); q.lineTo(-52,30); q.closePath(); q.fill();
-        const m = q.createLinearGradient(0, -34, 0, -14); m.addColorStop(0, '#ffe09a'); m.addColorStop(.5, '#c98a34'); m.addColorStop(1, '#6e430f'); q.fillStyle = m; D.round(q, -76, -34, 152, 18, 8); q.fill();
-        for (const a of [-44, 0, 44]) { q.fillStyle = '#7a4a12'; q.beginPath(); q.arc(a, 6, 7, 0, 7); q.fill(); q.fillStyle = '#eebc62'; q.beginPath(); q.arc(a-1, 4.5, 5, 0, 7); q.fill(); } });
-      for (const a of [-36, 36]) workshopGears.draw(g, img.gear_b, a, 38, dist/27, .5);
-      g.restore();
-    }
-
+    // The robot and his cart are rendered from one 3D model in every pose they need (tools/render3d). A frame knows where the
+    // cart's middle on the rail is, or for the frames without a cart, his feet or the spot the cart stands on.
+    const clamp = v => Math.max(0, Math.min(1, v)), K = .8, FR = env.frames, SIDE = 140, NEAR = 60;       // stage units per rendered pixel; where he waits beside a medal
+    function sprite3(name, i, x, y, flip, alpha = 1) { const list = FR[name], f = list[Math.max(0, Math.min(list.length-1, i))]; g.save(); g.globalAlpha *= alpha; g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(img['bot_'+name], f[0], f[1], f[2], f[3], -f[4]*K, -f[5]*K, f[2]*K, f[3]*K); g.restore(); return f; }
+    // Between two frames there is a short dissolve; quick movements (30 frames a second) are shown frame by frame, or he would look doubled.
+    function flow(name, v, x, y, flip, loop) { const n = FR[name].length, i = Math.floor(v), f = clamp((v-i-.3)/.4); sprite3(name, loop ? i%n : i, x, y, flip); if (f > .02 && (loop || i+1 < n)) sprite3(name, loop ? (i+1)%n : i+1, x, y, flip, f); }
+    const shade3 = (x, y, rx, ry, a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(rx/100, ry/100); D.baked(g, 'foot', [-100,-100,200,200], q => { const v = q.createRadialGradient(0, 0, 10, 0, 0, 100); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(.55, 'rgba(0,0,0,.4)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-100, -100, 200, 200); }); g.restore(); };
+    // His own shadow follows his feet: f[6], f[7] where he stands on the ground and f[8] how high he is, all in stage units.
+    const footing = (name, i, x, y, flip) => { const f = FR[name][Math.max(0, Math.min(FR[name].length-1, i))], up = Math.min(1, f[8]/90); shade3(x+(flip ? -1 : 1)*f[6], y+f[7]+4, 56*(1-.3*up), 24*(1-.3*up), 1-.6*up); };
+    const cartShade = (x, y, a = 0) => shade3(x, y+8, 92-30*Math.abs(Math.sin(a*Math.PI/180)), 44+30*Math.abs(Math.sin(a*Math.PI/180)));
+    const emptyCart = (x, y, gone, flip) => { cartShade(x, y); sprite3('cart', ((Math.floor(gone/8)%6)+6)%6, x, y, flip); };
+    const HOLD = 48/11;                                        // seconds in one idle loop
+    function waiting(n) { const s = bulge(n), x = across(n), y = screenY(height(n)); if (y < -260 || y > env.H()+260) return; emptyCart(x-s*STOP, y, 0, s < 0);
+      const v = calm() ? 0 : (now()-settled)/1000/HOLD*48 % 48; footing('idle', 0, x+s*SIDE, y+NEAR, s < 0); flow('idle', v, x+s*SIDE, y+NEAR, s < 0, true); }
     // ----- one frame -----
     function step(t) {
       const dt = Math.min(50, t-last); last = t; const was = cam;
-      if (ride) { const k = Math.min(1, (t-ride.t0)/ride.dur); if (k >= 1) arrive(); }
+      if (ride) { const k = t-ride.t0; if (!ride.hopped && k >= ride.ready) { ride.hopped = true; env.sfx('hop'); } if (!ride.off && k >= ride.ready+INTO) { ride.off = true; env.sfx('exit'); }
+        if (!ride.braked && k >= ride.stop-250) { ride.braked = true; env.sfx('brake'); } if (!ride.leapt && k >= ride.stop+OUT*.30) { ride.leapt = true; env.sfx('hop'); }
+        if (!ride.landed && k >= ride.stop+OUT*.50) { ride.landed = true; burst = {n:ride.to, t0:t}; env.sfx('unlock'); } if (!ride.down && k >= ride.stop+OUT*.90) { ride.down = true; env.sfx('land'); }
+        if (k >= ride.stop+OUT) { const r = ride; ride = null; settled = t; r.done?.(); } }
       if (glide) { const k = Math.min(1, (t-glide.t0)/glide.dur); cam = glide.from + (glide.to-glide.from)*ease(k); if (k >= 1) glide = null; }
       else if (!finger && Math.abs(speed) > .01) { cam += speed*dt; speed *= Math.exp(-dt/(calm() ? 60 : 420)); const c = limit(cam); if (c !== cam) { cam += (c-cam)*Math.min(1, dt/90); speed *= .7; } if (Math.abs(speed) <= .01) { speed = 0; cam = limit(cam); } }
       else if (!finger) { const c = limit(cam); if (c !== cam) cam = Math.abs(c-cam) < .5 ? c : cam + (c-cam)*Math.min(1, dt/90); }
       turned += (cam-was)/260;                                   // the scenery's gears are driven by the climb
     }
-    function arrive() { const r = ride; ride = null; burst = {n:r.to, t0:now()}; env.sfx('unlock'); r.done?.(); }
-    // Plays the climb from a level just won to the next one.
+    // From a level just won to the next: the cart rolls up, he hops in, rides the bow, brakes, leaps onto the new medal, cheers, and steps down beside it.
+    const INTO = 640, OUT = 1850;
+    // Phones unpack a picture the first time it is drawn; doing that while the win dialog is up keeps the ride smooth.
+    const warm = () => { for (const k of Object.keys(img)) if (k.startsWith('bot_')) img[k].decode?.().catch(() => {}); };
     function travel(from, done) {
       if (from >= LAST || calm()) { look(height(Math.min(LAST, from+1))); done?.(); return; }
-      ride = {from, to:from+1, t0:now(), dur:from === 50 ? 3000 : 2300, done, walk:walk(rail(from), 40), tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+450, dur:ride.dur-450}; env.sfx('exit');
+      const w = walk(rail(from), 40), way = w.len-2*LEAD, dur = 700+way*2.1, ready = 660; settled = now();
+      ride = {from, to:from+1, t0:now(), ready, dur, stop:ready+INTO+dur, done, walk:w, way, tick:0}; look(height(from)); glide = {from:cam, to:limit(height(from+1)), t0:now()+ready+INTO*.6, dur:dur+200}; env.sfx('roll');
+    }
+    const soft = k => k < .5 ? 2*k*k : 1-2*(1-k)**2;
+    // Draws whatever part of the journey the moment calls for, and returns how much of the track is lit.
+    function journey(t) {
+      const r = ride, k = t-r.t0, s = r.s ?? (r.s = bulge(r.from)), flip = s < 0, x0 = across(r.from), y0 = screenY(height(r.from)), x1 = across(r.to), y1 = screenY(height(r.to));
+      if (k < r.ready) { const u = Math.min(1, k/(r.ready-40)), gone = 2*STOP*soft(u); emptyCart(x0-s*STOP+s*gone, y0, gone, flip); const v = k/r.ready*(FR.ready.length-1); footing('ready', 0, x0+s*SIDE, y0+NEAR, flip); return () => sprite3('ready', Math.round(v), x0+s*SIDE, y0+NEAR, flip); }
+      if (k < r.ready+INTO) { const v = (k-r.ready)/INTO*(FR.into.length-1), x = x0+s*STOP; cartShade(x, y0); if (v < 11) footing('into', Math.round(v), x, y0, flip); return () => sprite3('into', Math.round(v), x, y0, flip); }
+      if (k < r.stop) {
+        const gone = LEAD + r.way*soft((k-r.ready-INTO)/r.dur), p = r.walk.find(gone), c = rail(r.from), [x, y] = at(c, p), [dx, dy] = slope(c, p), a = Math.atan2(dy, dx)*180/Math.PI, X = x, Y = y0-y, tick = Math.floor(gone/66); r.lit = p;
+        if (tick !== r.tick) { r.tick = tick; env.sfx('tick'); } cartShade(X, Y, a);
+        return () => { g.save(); g.translate(X, Y); g.rotate(Math.sin(gone/15)*.012); g.translate(0, -Math.abs(Math.sin(gone/33))*1.6); if (a < 2 || a > 178) sprite3('roll', ((Math.floor(gone/8)%6)+6)%6, 0, 0, a > 90); else flow('ride', a/6, 0, 0); g.restore(); };
+      }
+      r.lit = 1; const v = (k-r.stop)/OUT*(FR.out.length-1), x = x1+s*STOP, i = Math.round(v), bare = FR.out[i][9]; if (bare) emptyCart(x, y1, 0, !flip); else cartShade(x, y1);
+      return () => { if (i > 16) footing('out', i, x, y1, !flip); sprite3('out', i, x, y1, !flip); };
     }
     function draw() {
       stars = env.stars(); const t = now(), H = env.H(), current = env.current(), through = env.through(), s = hud(); if (!last) last = t;
@@ -205,22 +236,20 @@ const workshopMap = (() => {
       for (let d = 1; d < 10; d++) edge(d);
       for (let n = low; n <= high; n++) { const p = scenery(n); if (p) prop(p, spin); }
       DISTRICTS.forEach(sign);
-      const rideK = ride ? Math.max(0, Math.min(1, (t-ride.t0-450)/(ride.dur-450))) : 0, gone = ride ? ease(rideK)*ride.walk.len : 0, along = ride ? ride.walk.find(gone) : 0;
+      const along = ride ? ride.lit ?? 0 : 0;
+      if (low <= 2) { const a = trackArt(0, true); g.drawImage(a.can, a.x0, screenY(0)-a.M, a.w, a.h); }
       for (let n = Math.max(1, low-1); n <= Math.min(LAST, high); n++) track(n, ride?.from === n ? along : n <= through && !(ride && n > ride.from) ? 1 : 0);
       { const y = screenY(seam(5)); if (y > -120 && y < H+120) { const [bx] = at(rail(50), .5); g.save(); g.translate(bx, y+6); g.scale(1.08, 1.08); sprite('bridge'); g.restore(); } }
       for (let n = Math.min(LAST+1, high+1); n >= low; n--) {
-        const lit = ride && n === ride.to; const state = n <= through && !lit ? 'done' : n === current && !ride ? 'now' : 'locked'; let k = 1;
-        if (ride?.from === n) { const v = Math.min(1, (t-ride.t0)/420); k = 1 + .22*Math.sin(Math.PI*v); }
+        const lit = ride && n === ride.to && !ride.landed; const state = n <= through && !lit ? 'done' : n === current && !lit ? 'now' : 'locked'; let k = 1;
+        if (ride?.from === n) { const v = Math.min(1, (t-ride.t0)/420); k = 1 + .16*Math.sin(Math.PI*v); }
         if (burst?.n === n) { const v = Math.min(1, (t-burst.t0)/620); k = 1 + .3*Math.sin(Math.PI*v)*(1-v); }
         medal(n, k, state);
       }
       if (burst) { const v = (t-burst.t0)/900; if (v >= 1) burst = null; else { const x = across(burst.n), y = screenY(height(burst.n)); g.save(); g.globalCompositeOperation = 'lighter';
         g.globalAlpha = (1-v)**2; g.strokeStyle = '#ffc45a'; g.lineWidth = 14*(1-v)+2; g.beginPath(); g.arc(x, y, 84+150*(1-(1-v)**3), 0, 7); g.stroke();
         for (let i = 0; i < 16; i++) { const a = i*TAU/16+.2, r = 90 + (130+60*roll(i))*(1-(1-v)**2); g.fillStyle = i%2 ? '#ffe9a8' : '#ff9d2e'; g.beginPath(); g.arc(x+Math.cos(a)*r, y+Math.sin(a)*r+60*v*v, 8*(1-v), 0, 7); g.fill(); } g.restore(); } }
-      if (ride) { const c = rail(ride.from), [x, y] = at(c, along), pop = Math.min(1, (t-ride.t0)/380); cart(x, screenY(height(ride.from)+y)-34, gone, 1*(.4+.6*(1-(1-pop)**3)));
-        const step = Math.floor(gone/66); if (step !== ride.tick) { ride.tick = step; env.sfx('tick'); } }
-      else if (current <= LAST && through < LAST) robot(current, .9*(burst?.n === current ? Math.min(1, .6+.4*(t-burst.t0)/260) : 1));
-      else robot(LAST, .9);
+      if (ride) journey(t)(); else waiting(current);
       // warm dust in the lamplight, nearer than the cloth so it slides past faster
       if (!calm()) { g.fillStyle = '#ffd890'; for (let i = 0; i < 16; i++) { const y = ((roll(i)*H*1.3 + cam*(1.25+.3*roll(i+40)) - t*.012*(1+roll(i+7))) % (H*1.3) + H*1.3) % (H*1.3), x = roll(i+20)*1024 + 26*Math.sin(t/2600+i*2); g.globalAlpha = .1 + .22*roll(i+60); g.beginPath(); g.arc(x, y, 1.8+2.6*roll(i+80), 0, 7); g.fill(); } g.globalAlpha = 1; }
       shade(H, s); g.restore(); controls(s, current);
@@ -237,6 +266,9 @@ const workshopMap = (() => {
       D.baked(g, 'lamp', [0,0,260,380], q => { q.drawImage(img.map_lamp, 0, 0); q.globalCompositeOperation = 'destination-in'; const v = q.createLinearGradient(0, 200, 0, 350); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, 0, 260, 380); });
       g.save(); g.translate(0, s.top); shadowed('title', 290, 6, 432, 134, q => q.drawImage(img.map_title, 290, 6)); shadowed('coin', 744, 28, 166, 72, q => q.drawImage(img.map_coin, 744, 28)); g.drawImage(img.map_gear, 916, 18);
       D.text(g, String(env.coins()), 848, 63, 30); D.text(g, district(levelAt(cam)).name, 508, 110, 27); g.restore();
+      // hearts, on a pill of their own under the coins
+      g.save(); g.translate(0, s.top); D.baked(g, 'heartpill', [730,96,196,92], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 16; q.shadowOffsetY = 8; q.fillStyle = '#9a6a26'; D.round(q, 752, 106, 150, 62, 31); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, 108, 0, 166); v.addColorStop(0, '#0b3f42'); v.addColorStop(1, '#052326'); q.fillStyle = v; D.round(q, 755, 109, 144, 56, 28); q.fill(); });
+      const left = env.hearts(), beat = left > 0 && !calm() ? .05*Math.max(0, Math.sin(now()/240))*(now()%2400 < 760 ? 1 : 0) : 0; workshopHearts.heart(g, img, 792, 137, 52*(1+beat), left < 1); D.text(g, String(left), 856, 138, 32); g.restore();
       const dir = away(); if (dir && !ride) { g.save(); g.translate(512, 1226+s.play); D.baked(g, 'recall', [-150,-44,300,88], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 16; q.shadowOffsetY = 8; q.fillStyle = '#a56d22'; D.round(q, -126, -30, 252, 60, 30); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#0a3a3c'; D.round(q, -122, -26, 244, 52, 26); q.fill(); });
         D.text(g, 'Back to ' + current, 14, 1, 28); g.fillStyle = '#ffc93d'; g.beginPath(); g.moveTo(-100, dir*8); g.lineTo(-78, dir*8); g.lineTo(-89, -dir*9); g.fill(); g.restore(); }
       g.save(); g.translate(0, s.play); shadowed('play', 130, 1256, 762, 230, q => q.drawImage(img.map_play, 130, 1256)); D.text(g, 'Play Level ' + env.selected(), 512, 1366, 76); g.restore();
@@ -252,9 +284,9 @@ const workshopMap = (() => {
     }
     const release = id => { if (!finger || finger.id !== id) return; if (finger.moved) movedAt = now(); if (now()-finger.t > 90) speed = 0; finger = null; };
     const nudge = d => { glide = null; speed = 0; cam = limit(cam+d); };
-    return {draw, travel, look, down, drag, release, nudge, away, height, across, screenY, hud, justScrolled:() => now()-movedAt < 80,
+    return {draw, travel, warm, look, down, drag, release, nudge, away, height, across, screenY, hud, justScrolled:() => now()-movedAt < 80,
       goTo:(n, dur = 700) => look(height(n), dur), get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, stop:() => { ride = burst = glide = finger = null; speed = 0; }, base};
   }
-  return {create, height, across, rail, at, walk, scenery, district, levelAt, seam, DISTRICTS, GAP, LAST};
+  return {create, height, across, rail, at, slope, walk, scenery, district, levelAt, seam, DISTRICTS, GAP, LAST, STOP};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = workshopMap;

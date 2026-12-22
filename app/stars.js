@@ -25,6 +25,18 @@ const workshopStars = (() => {
   // Three small stars in a row, `n` of them won.
   function row(g, x, y, r, n, gap=2.25, arc=.18) { for (let i = 0; i < 3; i++) (i < n ? star : socket)(g, x+(i-1)*r*gap, y - (i === 1 ? r*arc : 0), r); }
 
+  // A star coming off its place: it slips, hangs by one point and swings, then lets go and tumbles down the screen.
+  // `t` is ms since it slipped, `hang` how long it holds on, `floor` where the screen ends. Returns false once it is gone.
+  function slip(g, x, y, r, t, hang, floor) {
+    if (t < 0) { star(g, x, y, r); return true; }
+    const grow = 1+1.9*(1-(1-Math.min(1, t/320))**3), R = r*grow, k = clamp(t/hang), slack = clamp(t/110), ax = .74*R*slack, ay = .34*R*slack; // the arm it hangs by
+    const angle = .95*(1-Math.exp(-4.2*k)*Math.cos(k*hang/92)) + .05*Math.sin(t/70)*(k > .72 ? 1 : 0), px = x-.74*r*slack, py = y-.34*r*slack;
+    const mood = {mood:'sad', dull:t > hang*.5 ? 1 : 0, blink:t%1300 < 110 ? 1 : 0};
+    if (t < hang) { g.save(); g.translate(px, py); g.rotate(angle); g.translate(ax, ay); star(g, 0, 0, R, mood); g.restore(); return true; }
+    const u = (t-hang)/1000, c = Math.cos(angle), s = Math.sin(angle), X = px+ax*c-ay*s + 46*u, Y = py+ax*s+ay*c + 60*u + 1750*u*u; if (Y > floor+3*R) return false;
+    star(g, X, Y, R*(1+.5*u), {...mood, tilt:angle+4.6*u, blink:0}); return true;
+  }
+
   // ----- the show -----
   let show = null; const COLORS = ['#e8474d', '#0f63d8', '#22a955', '#fbb414', '#94339a'];
   const out = t => 1-(1-t)**3, clamp = t => Math.max(0, Math.min(1, t));
@@ -73,5 +85,5 @@ const workshopStars = (() => {
       const k = b.k, W = b.two ? k*1.9 : k; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.scale(1, .55+.45*Math.abs(Math.cos(b.flip))); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-W/2, -k/2+k*.18, W, k); g.fillStyle = b.c; g.fillRect(-W/2, -k/2, W, k); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(-W/2, -k/2, W, k*.16);
       for (const d of b.two ? [-.45, .45] : [0]) { g.beginPath(); g.arc(d*k, 0, k*.24, 0, TAU); g.fill(); } g.restore(); }
   }
-  return {star, socket, row, start, stop, get playing() { return show ? {count:show.count, landed:show.landed, bits:show.bits.length} : null; }};
+  return {star, socket, path, row, slip, start, stop, get playing() { return show ? {count:show.count, landed:show.landed, bits:show.bits.length} : null; }};
 })();

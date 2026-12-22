@@ -6,6 +6,8 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 - `app/` screen layer (canvas), progression (`campaign.js`), sound, cut art (`app/art`), fonts (Baloo 2, OFL).
 - `tools/art.py`, then `art_frame.py`, `art_robot.py`, `art_gears.py`, `art_map.py` cut `app/art` from `artwork-source/screens`.
 - `app/stars.js` draws the stars and the end-of-level show; `app/sound.js` synthesises every effect; `tools/art_wood.py` makes the crate wood and small frost art.
+- `app/hearts.js` draws hearts and the heartbreak; `app/arcade.js` is the gift, prize wheel, toy hunt, chest and bookshelf. Their rules are in `app/campaign.js`, which saves a prize before it is shown.
+- `tools/render3d` models and renders the map robot, his cart and all clay and toy art (`robot.py`, `extras.py`), and `pack.py` trims them into `app/art` and `frames.json`. Needs Python 3.13 with `bpy`, numpy and Pillow; the game itself does not.
 - `app/map.js` is the scrolling world map, `app/gears.js` the idle gears; `app/main.js` ties the screens together.
 - Each level file also holds `shift`: how many extra drags it needs beyond one per block. `tools/generate.cjs` + `solver.cjs` make `content/campaign/NNN.json` (level, verified replay, par).
 - `drag.js` and `saves.js` are unchanged from checkpoint 35; `geometry.js` gained `glide` and `exitPath(..., from)`, `session.js` gained `remainingMs`.
@@ -14,7 +16,7 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 ## Decisions made without asking
 - Rebuilt the screen layer; the old renderers and their tests were removed (still in history at checkpoint-35).
 - Level 51: the screenshot's blocks on 7x8, but its two orange blocks became purple and green under the five-color limit, the second yellow exit is gone, and the red exit sits two squares lower so its block does not start beside it. Par 18, as in the screenshot; countdown 1:50 (screenshot: 1:15).
-- Restart is free. New players get 500 coins and 3 of each tool. Win: 50 coins, 150 every tenth level, first time only, plus 25 once per level for par or better without items. Prices: freeze 300, hammer 500, hourglass 400.
+- Restart is free. New players get 500 coins and 3 of each tool. Win: 50 coins, 150 every tenth level, first time only, plus 25 once per level for using no items. Prices: freeze 300, hammer 500, hourglass 400.
 - Freeze 10s, hourglass +30s. Countdown = 20s + 4s a drag + 6s for each block that must first move aside, rounded up to 5s, min 45.
 
 ## Changes after the first iPhone test
@@ -24,7 +26,7 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 
 ## Changes after the second iPhone test
 - Free dragging (`app/glide.js`): any direction, sliding along obstacles and into gaps; arrow blocks keep to their arrows. Commits go through `geometry.glide`. The pull settings now live in `app/glide.js`. `drag.js` (straight slides) remains only for the replay checker.
-- One drag is one move, so par counts whole drags.
+- One drag is one move. (`par` in the level files counts drags; since the sixth test only the generator and tests use it.)
 - Timer lamps drain smoothly (`session.snapshot().remainingMs`); the red lamp is steady until only it is left, then flashes (steady with reduced motion).
 - Background cloth is synthesised without repeats (`weave` in `tools/art_lib.py`).
 
@@ -41,11 +43,22 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 ## Changes after the fifth iPhone test
 - Board rules, all tested: at most five colors (red, blue, green, yellow, purple; orange and cyan are retired), one exit per color, no block starting beside its own exit. All 100 boards are new: 7 blocks on Level 1 rising to 19-25 on 81-100, and at least one block must be moved aside on every board (2.0 on average on Levels 1-10, 3.45 on 81-100). 73 pars are proven minimums, the rest are best found. 33 boards have a shuttered exit.
 - Shuttered exits (`opens` on a gate): shut until that many blocks have left. Introduced on Level 14. Hammer breaks do not count, as with ice and crates.
-- Stars (`rate`, `limits` in `app/campaign.js`): three up to 10% over par, two up to 35% over, else one; using any item costs one star; finishing always earns one. The best result per level is saved and shown on its medal. The count beside the moves shows what is still within reach.
+- Stars: the par rule was replaced after the sixth test, see below. The best result per level is saved and shown on its medal.
 - `saves.js` gained two additive fields, `stars` and `perfect`; older saves load unchanged and simply have no stars yet.
 - Marks are moulded into the blocks (`piece` in `app/draw.js`); frozen blocks wear the freeze item's frost and icicles; crates are walnut and brass and break apart when they open.
 - The freeze closes in from the edges and melts from the middle (`iceStep`, `meltMask`, `icy`, `meltwater` in `app/main.js`). The clock runs again as soon as the thaw starts.
 - The hourglass pours its 30 seconds back into the lamps over one second. The armed hammer shows only on its own tile.
+
+## Changes after the sixth iPhone test
+- Par is gone from the game. A level starts with three stars; each item used drops one (it dangles, then falls off the screen), but never the last. That one falls only when time runs out.
+- Losing: remaining stars fall one by one while the robot weeps and watches them, he slips behind the placard, and only then does the time-out dialog open (3.7 s with three stars). Reduced motion skips straight to it.
+- Hearts: five. Only running out of time costs one, not restarting or leaving. The heart breaks in the dialog. Replenishing is undecided, so at zero a free "Refill all 5" button stands in for it (`noHearts` in `app/main.js`).
+- Before the first move, after 4 seconds without a touch, the robot leans in, drums his fingers, bounces and looks at the player (`eager` in `app/robot.js`, `WAIT` in `app/main.js`).
+- A held-up block that suddenly has a way round rushes along that way (`rush` in `app/main.js`, `path` from `app/glide.js`) instead of appearing at the finger. Letting go or reaching the exit mid-rush finishes the trip first.
+- The map robot is a full-body 3D model of the game's robot with 185 rendered frames: waiting beside his level, hopping into the cart, riding, leaping onto the new medal, cheering, stepping down. The track now runs straight past each medal so the cart has somewhere to stop. Play works during the ride.
+- Map icons. Gift: once a day, seven gifts in turn, icon gone once claimed. Wheel: one free spin a day plus one for each of three daily goals. Toy hunt: 4x4, 6 cars, 2 buttons, 8 empty; a new level earns one play and the first time with three stars one more; players with progress start with one play per finished level. A full set opens a chest with one of 12 clay toys, never a repeat until all are found, then 200 coins. Bookshelf: each full shelf of four pays 3 hammers, 3 freezes or 3 hourglasses. Days follow the device's clock.
+- `saves.js` gained `hearts`, `daily`, `wheel`, `hunt` and `shelf`; older saves load unchanged.
+- The frozen screen's frost now also covers the strip above the header on tall phones.
 
 ## Not done
 - Ring puzzles are not in the campaign, and the ring lab has no screen (`circular.js` kept).

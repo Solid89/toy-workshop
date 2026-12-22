@@ -17,7 +17,7 @@ const workshopGlide = (() => {
       if (m === 'horizontal' || m === 'left' || m === 'right') stay.t = stay.b = 0;
       if (m === 'vertical' || m === 'up' || m === 'down') stay.l = stay.r = 0;
       if (m === 'left') stay.r = 0; if (m === 'right') stay.l = 0; if (m === 'up') stay.b = 0; if (m === 'down') stay.t = 0;
-      held = {id, x, y, cells, lim, stay, px:0, py:0, tx:0, ty:0, drawn:0}; return true;
+      held = {id, x, y, cells, lim, stay, px:0, py:0, tx:0, ty:0, drawn:0, path:[]}; return true;
     }
     function free(px, py) {
       const h = held; if (px < h.stay.l || px > h.stay.r || py < h.stay.t || py > h.stay.b) return false;
@@ -30,9 +30,10 @@ const workshopGlide = (() => {
     function update(x, y) {
       if (!held || ![x,y].every(Number.isFinite)) return null;
       const h = held; h.tx = x - h.x; h.ty = y - h.y;        // raw finger travel, also used to read intent at the walls
+      h.path = [];                                           // the way it went, corners and all, so the screen can show the trip
       let led = guide(); if (!led) { h.drawn = 0; sweep(null); led = guide(); }
       if (led) { h.drawn += DRAW; sweep(led); }
-      return {id:h.id, dx:h.px, dy:h.py, exit:nearExit()};
+      return {id:h.id, dx:h.px, dy:h.py, path:h.path, exit:nearExit()};
     }
     // Exits are only as wide as their blocks, so aim need not be perfect: when the finger pushes out at the wall
     // beside the block's own exit, the exit draws the block along the wall into line.
@@ -71,6 +72,7 @@ const workshopGlide = (() => {
           if (free(...to)) { [h.px, h.py] = to; eased = true; }
         }
         if (Math.abs(h.px-bx) + Math.abs(h.py-by) < 1e-6) break;
+        h.path.push([h.px, h.py]);
       }
     }
     // The held block's own open exit, if it is lined up with it and not being pulled away.

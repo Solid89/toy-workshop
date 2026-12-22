@@ -11,6 +11,12 @@ test('it slides along walls and blocks, never through them, even in one fast fli
   const wall=[0,1,2,3,4,5].map(r=>P('w'+r,'o','blue',3,r));const [e,d]=board([P('x','o','blue',0,0),...wall]);
   d.begin('x',.5,.5);const u=d.update(5.5,3.5);a.ok(u.dx<=2.07&&Math.abs(u.dy-3)<.02);const r=d.finish();a.deepEqual([r.dx,r.dy],[2,3]);a.equal(e.at(3,3),'w3');
 });
+test('when a held-up block finds a way round, the update tells the whole way it went, corner by corner',()=>{
+  const wall=[0,1,2,3,4].map(r=>P('w'+r,'o','blue',3,r));const [,d]=board([P('x','o','blue',1,1),...wall]);d.begin('x',1.5,1.5);
+  let u=d.update(4.5,1.5);a.ok(u.dx<1.1);d.update(4.5,3);u=d.update(4.5,5.5);u=u.dx<2.5?d.update(4.6,5.5):u;
+  a.ok(Math.abs(u.dx-3)<.15&&u.dy>3.8,`${u.dx} ${u.dy}`);a.ok(u.path.length>10);a.deepEqual(u.path.at(-1),[u.dx,u.dy]);
+  let p=u.path[0];for(const q of u.path){a.ok(Math.hypot(q[0]-p[0],q[1]-p[1])<.2);a.ok(!(q[0]>1.1&&q[0]<2.9&&q[1]<3.8),'never through the wall');p=q;}
+});
 test('it eases into a one-square gap when slightly out of line, and can turn corners in one drag',()=>{
   const wall=[0,1,3,4,5].map(r=>P('w'+r,'o','blue',2,r));const [e,d]=board([P('x','o','blue',0,0),...wall]);
   d.begin('x',.5,.5);d.update(.5,2.8);d.update(4.5,2.8);d.update(4.5,5.5);const r=d.finish();a.deepEqual([r.dx,r.dy],[4,5]);a.equal(e.at(4,5),'x');

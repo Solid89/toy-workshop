@@ -16,23 +16,26 @@ const workshopRobot = (() => {
     const left = snap.seconds/total, late = clamp((12-snap.seconds)/9);
     return clamp(Math.max(.72*smooth((.85-left)/.7), .72+.28*late - (late > 0 ? 0 : 1)));
   }
-  function pose(state, age, level, look, calm) {
+    // `hold`: how long he grieves in plain sight after time runs out. `wait`: how long the player has been thinking before the first move.
+  function pose(state, age, level, look, calm, {hold=0, wait=0}={}) {
     const p = {x:0, y:0, angle:0, scale:1, hands:1, browY:lerp(4,-8,level), browA:lerp(-15,24,level), open:lerp(.94,1.12,level),
-      pupil:lerp(1.08,.74,level), lookX:0, lookY:0, topA:0, sideA:0, topY:0, sideY:0, lid:0, sweat:0};
-    if (state === 'failed') {                             // lets go, drops, and is gone behind the placard
-      const t = calm ? 1 : age/900, dip = smooth((t-.16)/.84), flinch = calm ? 0 : hump(t/.3);
-      Object.assign(p, {x:-178*dip, y:lerp(0,112,dip) - 7*flinch, angle:-.1*dip, scale:lerp(1,.68,dip), hands:1-smooth((t-.1)/.28), hidden:t >= 1,
-        topA:-.25*smooth(t*3), sideA:.25*smooth(t*3), browY:-9, browA:27, open:1.16, pupil:.66});
-      return p;
+      pupil:lerp(1.08,.74,level), lookX:0, lookY:0, topA:0, sideA:0, topY:0, sideY:0, lid:0, sweat:0, tear:0, mouth:-.55*clamp((level-.35)/.5)};
+    if (state === 'failed') {                             // a start, then grief while the stars fall, and he slips away behind the placard
+      if (calm) return Object.assign(p, {hidden:true, hands:0, y:112, browA:27, mouth:-1});
+      const start = hump(age/320), grief = smooth((age-180)/520), t = (age-hold)/950, dip = smooth(t), sob = grief*Math.sin(age/150)*(1-dip);
+      if (look) { p.lookX = clamp(look[0],-1,1)*grief; p.lookY = clamp(look[1],-1,1)*grief; }
+      return Object.assign(p, {x:-150*dip, y:-9*start + 13*grief + 1.2*sob + 104*dip, angle:-.045*grief + .006*sob - .06*dip, scale:lerp(1,.7,dip), hands:1-smooth((t-.45)/.25), hidden:t >= 1,
+        topY:26*smooth((t-.12)/.5), sideY:20*smooth((t-.12)/.5), topA:-.12*start, sideA:.12*start, browY:lerp(-9,1,grief), browA:lerp(24,33,grief), open:lerp(1.2,.98,grief), pupil:lerp(.62,1.02,grief), lid:.2*grief, mouth:lerp(-.3,-1,grief), tear:grief > .6 ? ((age-500)%1150)/1150 : 0});
     }
     if (state === 'won') {
       const t = calm ? 1 : clamp(age/1400), b = t === 1 ? 0 : Math.sin(3*Math.PI*t)**2;
-      return Object.assign(p, {y:-6*b, angle:.03*Math.sin(6*Math.PI*t), browY:-6, browA:-4, open:1.02, pupil:1.15, topY:-5*b, sideY:-4*b, topA:-.1*b, sideA:.1*b, lid:.12});
+      return Object.assign(p, {y:-6*b, angle:.03*Math.sin(6*Math.PI*t), browY:-6, browA:-4, open:1.02, pupil:1.15, topY:-5*b, sideY:-4*b, topA:-.1*b, sideA:.1*b, lid:.12, mouth:1});
     }
     if (look) { p.lookX = clamp(look[0],-1,1); p.lookY = clamp(look[1],-1,1); }
     if (calm) return p;
     const beat = age % 3700, shake = clamp((level-.72)/.28);
     if (beat > 3480) p.lid = hump((beat-3480)/200);
+    if (state === 'idle' && wait > 0) return eager(p, wait);
     if (level > .3) {                                     // nervous fingers, faster as time goes
       const tap = Math.sin(age/lerp(330,95,level));
       p.topA = .05*level*tap; p.sideA = -.05*level*Math.sin(age/lerp(390,110,level)); p.topY = -1.5*level*Math.max(0,tap);
@@ -42,15 +45,28 @@ const workshopRobot = (() => {
     p.sweat = level > .62 ? (age % 1500)/1500 : 0;
     return p;
   }
+  // No block touched yet: he cannot wait. He studies the board, drums his fingers, bounces, looks at you, and starts over, a little keener each time.
+  const BEATS = 7600;
+  function eager(p, wait) {
+    const t = wait % BEATS, keen = Math.min(1.35, 1 + .12*Math.floor(wait/BEATS)), span = (a, b, soft=260) => smooth((t-a)/soft)*(1-smooth((t-b+soft)/soft));
+    const study = span(0,2100), drum = span(1900,3900), bounce = span(3800,5500,200), ask = span(5300,7200);
+    const beat = Math.sin(t/62), hop = Math.abs(Math.sin((t-3800)/1500*Math.PI*3.5));
+    p.y += keen*(13*study - 25*bounce*hop - 9*ask); p.x += keen*(-12*study + 6*ask); p.angle += keen*(-.1*study + .02*Math.sin(t/260)*drum + .05*Math.sin((t-3800)/1500*Math.PI*3.5)*bounce + .08*ask);
+    p.lookX = -.9*study + 1.2*Math.sin((t-300)/330)*study - .3*drum + .15*ask; p.lookY = .75*study + .2*drum - .55*ask - .3*bounce;
+    p.browY += -5*bounce - 7*ask - 2*study; p.browA += 7*study + 4*drum*Math.sin(t/240) - 9*ask; p.open += .07*bounce + .07*ask; p.pupil += .1*(bounce+ask); p.mouth = .9*Math.max(bounce, ask);
+    p.topY = -7*drum*Math.max(0,beat) + keen*(18*bounce*hop - 9*study + 5*ask); p.topA = .13*drum*beat; p.sideY = -7*drum*Math.max(0,-beat) + keen*(18*bounce*hop - 9*study + 5*ask); p.sideA = -.13*drum*beat;   // the hands keep hold of the placard while he bounces
+    if (t > 2060 && t < 2240) p.lid = hump((t-2060)/180); if (t > 6350 && t < 6530) p.lid = hump((t-6350)/180);
+    return p;
+  }
   function create() {
     let state = null, entered = 0, shown = null, last = 0, drawn = null;
-    function update(snap, total, {now, look=null, calm=false}) {
+    function update(snap, total, {now, look=null, calm=false, hold=0, wait=0}) {
       const next = mode(snap); if (next !== state) { state = next; entered = now; }
       if (snap.suspended && drawn && state !== 'failed') { last = now; return drawn; }
-      const goal = pose(state, now-entered, worry(snap, total), look, calm);
-      // Ease between moods so nothing snaps; the retreat already carries its own timing.
-      const k = !shown || calm || state === 'failed' ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
-      shown = shown && k < 1 ? Object.fromEntries(Object.entries(goal).map(([n, v]) => [n, typeof v === 'number' && !['sweat','lid'].includes(n) ? lerp(shown[n] ?? v, v, k) : v])) : {...goal};
+      const goal = pose(state, now-entered, worry(snap, total), look, calm, {hold, wait});
+      // Ease between moods so nothing snaps.
+      const k = !shown || calm ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
+      shown = shown && k < 1 ? Object.fromEntries(Object.entries(goal).map(([n, v]) => [n, typeof v === 'number' && !['sweat','lid','tear'].includes(n) ? lerp(shown[n] ?? v, v, k) : v])) : {...goal};
       return drawn = shown;
     }
     return {update, get state() { return state; }, get pose() { return drawn; }};
@@ -75,6 +91,13 @@ const workshopRobot = (() => {
     // Inner ends rise and outer ends fall as he worries.
     part(g, art.robot_brow_l, 729, 150, 0, p.browY, -p.browA*Math.PI/180);
     part(g, art.robot_brow_r, 779, 164, 0, p.browY, p.browA*Math.PI/180);
+    if (Math.abs(p.mouth) > .08) {                        // no mouth at rest, as in the artwork; it shows with a feeling
+      g.save(); g.translate(739, 221.5); g.rotate(.27); g.globalAlpha = Math.min(1, Math.abs(p.mouth)*1.8); g.lineCap = 'round'; const bow = q => { g.beginPath(); g.moveTo(-10.5, q - 3.2*p.mouth); g.quadraticCurveTo(0, q + 6.5*p.mouth, 10.5, q - 3.2*p.mouth); g.stroke(); };
+      g.strokeStyle = 'rgba(170,225,220,.55)'; g.lineWidth = 3; bow(1.6); g.strokeStyle = '#0b2628'; g.lineWidth = 3.4; bow(0); g.restore();
+    }
+    if (p.tear > 0) for (const [x, y, lag] of [[721,199,0],[771,214,.45]]) {
+      const t = (p.tear+lag)%1, r = 4.6*Math.min(1, t*5), Y = y+58*t*t; g.save(); g.globalAlpha = Math.min(1, (1-t)*3); const v = g.createLinearGradient(0, Y-9, 0, Y+6); v.addColorStop(0, '#e9f8ff'); v.addColorStop(1, '#69bdf2'); g.fillStyle = v;
+      g.beginPath(); g.moveTo(x, Y-r*2.1); g.quadraticCurveTo(x+r*1.5, Y+r*.2, x, Y+r); g.quadraticCurveTo(x-r*1.5, Y+r*.2, x, Y-r*2.1); g.fill(); g.restore(); }
     if (p.sweat > 0) { const t = p.sweat, y = 140+t*46; g.globalAlpha = Math.min(1, (1-t)*3); g.fillStyle = '#a9e2ff';
       g.beginPath(); g.moveTo(814, y-11); g.quadraticCurveTo(822, y+2, 814, y+6); g.quadraticCurveTo(806, y+2, 814, y-11); g.fill(); }
     g.restore();

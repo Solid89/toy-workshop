@@ -43,14 +43,13 @@ function placeHits() {
     button('Pause', 246, 236+s.head, 530, 176, openPause);
     [['Freeze timer',useFreeze],['Hammer: break one block',useHammer],['Hourglass: add time',useSand],['Restart level',restart]]
       .forEach(([label, fn], i) => button(label, [112,322,526,735][i], 1300+s.tools, 176, 182, fn));
-  } else {
-    placeMapHits();
-  }
+  } else if (screen === 'map') placeMapHits();
+  else arcade.place();
 }
 
 // ---------- world map ----------
 let road = null, recall = null;
-const map = workshopMap.create({g, D, now, calm, sfx:n => sfx(n), H:() => H, current:() => save.current(), selected:() => selected, coins:() => stock().coins,
+const map = workshopMap.create({g, D, now, calm, sfx:n => sfx(n), H:() => H, frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins,
   through:() => stock().completedThrough, stars:() => { const won = {}, all = stock().stars; for (const id in all) won[+id.slice(6)] = all[id]; return won; }});
 function placeMapHits() {
   const s = map.hud();
@@ -63,8 +62,13 @@ function placeMapHits() {
   recall = button('Back to level ' + save.current(), 372, 1186+s.play, 280, 76, () => { sfx('tap'); map.goTo(save.current(), 900); });
   button('Settings', 915, 18+s.top, 92, 92, openSettings);
   button('Play level ' + selected, 150, 1268+s.play, 724, 200, () => startLevel(selected));
-  followMap();
+  arcade.placeIcons(); followMap();
 }
+// The screens behind the map's side icons. The daily gift opens over the map itself.
+const EXTRAS = ['gift', 'wheel', 'hunt', 'shelf'];
+const arcade = workshopArcade.create({g, D, C, now, calm, sfx:n => sfx(n), save:() => { stock(); return save; }, button, H:() => H, refresh:() => placeHits(), go:to => {
+  if (to === 'map') { screen = 'map'; road = null; placeHits(); say('World map'); return; }
+  if (map.riding) return; screen = to; arcade.enter(to); if (screen === to) { placeHits(); say({gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookshelf'}[to]); } }});
 function followMap() { if (!road?.isConnected) return; road.style.transform = `translateY(${(map.base()+map.cam)*scale}px)`; recall.style.display = map.away() && !map.riding ? '' : 'none'; }
 function choose(n) { if (map.riding) return; if (!save.unlocked(n)) { sfx('bump'); say('Level ' + n + ' is locked'); return; } selected = n; sfx('tap'); startLevel(n); }
 // `from`: the level just won for the first time, which the robot now rides up from.
@@ -77,6 +81,8 @@ function openMap(from) {
   else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150);
   placeHits(); say('World map. Level ' + here + ' is next.');
 }
+for (const [type, act] of [['pointerdown', 'down'], ['pointermove', 'move']]) addEventListener(type, e => { if (EXTRAS.includes(screen) && !dialog.open && (type !== 'pointerdown' || e.button <= 0)) arcade[act](...toStage(e)); });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { if (EXTRAS.includes(screen)) arcade.up(); });
 const onMap = () => screen === 'map' && !dialog.open;
 addEventListener('pointerdown', e => { if (onMap() && e.button <= 0) map.down(e.pointerId, e.clientY/scale); });
 addEventListener('pointermove', e => { if (onMap()) map.drag(e.pointerId, e.clientY/scale); });
@@ -87,11 +93,12 @@ addEventListener('keydown', e => { if (!onMap()) return; const d = {ArrowUp:1, A
 
 // ---------- play ----------
 // Everything about one attempt that a restart clears. `ice` runs from 0 (none) to 1 (frozen solid).
-const fresh = () => ({offsets:new Map(), ghosts:[], gulps:[], shards:[], cracks:[], splits:[], doors:new Map(), used:new Set(), armed:false, pointer:null, held:null, result:null,
+const fresh = () => ({offsets:new Map(), ghosts:[], gulps:[], shards:[], cracks:[], splits:[], doors:new Map(), uses:0, falls:[], grief:0, lost:false, lostAt:undefined, idleAt:now(), armed:false, pointer:null, held:null, finger:null, result:null,
   note:'', noteUntil:0, sandFx:null, lastSecond:null, ice:0, icedAt:now(), thawing:false});
 const levelData = n => data.levels[n-1];
 function startLevel(n) {
   if (!save.unlocked(n)) return;
+  if (stock().hearts < 1) return noHearts(() => startLevel(n));
   leavePlay(); sfx('tap');
   const entry = levelData(n), level = entry.level;
   const engine = workshopGeometry.create(level, data.shapes);
@@ -139,21 +146,37 @@ function down(e) {
   if (engine.isFrozen(id)) { sfx('bump'); return note('Frozen: ' + engine.thawLeft(id) + ' more to thaw'); }
   if (engine.isLocked(id)) { sfx('bump'); return note('Locked: send out the key block'); }
   if (!play.session.start() || !play.drag.begin(id, x, y)) return;
-  play.pointer = e.pointerId; play.held = id; play.offsets.set(id, {dx:0, dy:0, cell:[0,0]}); view.setPointerCapture(e.pointerId); sfx('pick'); e.preventDefault();
+  const was = play.offsets.get(id), at = was ? shown(was) : [0,0], late = Math.hypot(...at) > .02;   // grabbed again before it had settled
+  play.pointer = e.pointerId; play.held = id; play.finger = [x, y]; play.offsets.set(id, {dx:at[0], dy:at[1], cell:[0,0], trail:late ? [[0,0]] : null}); view.setPointerCapture(e.pointerId); sfx('pick'); e.preventDefault();
 }
 function move(e) {
   if (!play || e.pointerId !== play.pointer) return;
   if (!play.session.canCommit()) return cancel();
-  const d = play.drag.update(...cellAt(...toStage(e)));
+  const finger = cellAt(...toStage(e)), d = play.drag.update(...finger);
   if (!d) return;
   const o = play.offsets.get(d.id), step = [Math.round(d.dx), Math.round(d.dy)];
   if (step.join() !== o.cell.join()) sfx('tick');
-  o.dx = d.dx; o.dy = d.dy; o.cell = step; o.pull = 0;
+  o.cell = step; o.pull = 0;
   // Exits are magnetic: the block leans toward its own exit, then is taken without letting go.
-  if (!d.exit) return;
-  o.pull = d.exit.pull; o.gate = d.exit.gateId;
-  const lean = .22*o.pull*o.pull; o.dx += d.exit.dir[0]*lean; o.dy += d.exit.dir[1]*lean;
-  if (d.exit.take) drop(d.exit);
+  let end = [d.dx, d.dy];
+  if (d.exit) { o.pull = d.exit.pull; o.gate = d.exit.gateId; const lean = .22*o.pull*o.pull; end = [end[0]+d.exit.dir[0]*lean, end[1]+d.exit.dir[1]*lean]; }
+  // A block held up by another can suddenly have a long way to go once the finger finds a way round. It rushes there along that way.
+  const jump = far([o.dx, o.dy], d.path) - Math.hypot(finger[0]-play.finger[0], finger[1]-play.finger[1]); play.finger = finger;
+  if (o.trail) o.trail.push(...d.path, end);
+  else if (jump > .4 && !calm()) { o.trail = [...d.path, end]; sfx('rush'); }
+  else [o.dx, o.dy] = end;
+  if (d.exit?.take) drop(d.exit);
+}
+const far = (from, path) => { let sum = 0, a = from; for (const b of path) { sum += Math.hypot(b[0]-a[0], b[1]-a[1]); a = b; } return sum; };
+const shown = o => { const k = o.anim ? 1-ease(prog(o.anim)) : 1; return [o.dx*k, o.dy*k]; };
+// Moves every rushing block along its way: fast when far behind, and never slower than a brisk slide.
+function rush(p, dt) {
+  for (const [id, o] of p.offsets) {
+    if (!o.trail) continue;
+    let go = Math.max(15, far([o.dx, o.dy], o.trail)/.075)*dt/1000;
+    while (o.trail.length && go > 0) { const [x, y] = o.trail[0], left = Math.hypot(x-o.dx, y-o.dy); if (left <= go) { o.dx = x; o.dy = y; go -= left; o.trail.shift(); } else { o.dx += (x-o.dx)*go/left; o.dy += (y-o.dy)*go/left; go = 0; } }
+    if (!o.trail.length) { o.trail = null; if (o.settle) p.offsets.delete(id); }
+  }
 }
 // Lets go of the held block: into an exit, or onto the squares beneath it.
 function drop(exit) {
@@ -178,9 +201,10 @@ function settle(id, before, o, result) {
     const gate = play.level.gates.find(gt => gt.id === result.gateId), {dir, land} = result, at = {column:before.column+land[0], row:before.row+land[1]};
     const cells = cellsOf(before), wide = Math.max(...cells.map(c => c[0]))+1, tall = Math.max(...cells.map(c => c[1]))+1;
     const reach = (dir[0] < 0 ? at.column+wide : dir[0] > 0 ? engine.columns-at.column : dir[1] < 0 ? at.row+tall : engine.rows-at.row) + .6;
-    const from = [o.dx, o.dy], far = reach, piece = {...before, inner:null};
-    const ghost = {piece, cells, from, to:[land[0]+dir[0]*reach, land[1]+dir[1]*reach], dir, gate}, gulp = {gate}, p = play;
-    p.ghosts.push(ghost); ghost.a = tween(190 + 70*Math.min(4, far), () => { p.ghosts = p.ghosts.filter(x => x !== ghost); });
+    // if it is still on its way to the exit it finishes that trip first
+    const way = o.trail ? [[o.dx, o.dy], ...o.trail] : null, from = way ? way.at(-1) : [o.dx, o.dy], piece = {...before, inner:null}, lead = way ? Math.min(230, 40+far(way[0], way)*26) : 0;
+    const ghost = {piece, cells, from, way, lead, to:[land[0]+dir[0]*reach, land[1]+dir[1]*reach], dir, gate}, gulp = {gate}, p = play;
+    p.ghosts.push(ghost); ghost.a = tween(lead + 190 + 70*Math.min(4, reach), () => { p.ghosts = p.ghosts.filter(x => x !== ghost); });
     p.gulps.push(gulp); gulp.a = tween(ghost.a.dur + 260, () => { p.gulps = p.gulps.filter(x => x !== gulp); });
   }
   if (result.exited) {
@@ -196,7 +220,8 @@ function settle(id, before, o, result) {
   } else {
     if (!result.peeled && !result.dx && !result.dy) sfx('bump');
     const rest = {dx:before.column + o.dx - after.column, dy:before.row + o.dy - after.row};
-    if (rest.dx || rest.dy) { play.offsets.set(id, rest); rest.anim = tween(120, () => { if (play?.offsets.get(id) === rest) play.offsets.delete(id); }); }
+    if (o.trail) { const turn = ([x, y]) => [before.column+x-after.column, before.row+y-after.row]; play.offsets.set(id, {...rest, settle:true, trail:[...o.trail.map(turn), [0,0]]}); }
+    else if (rest.dx || rest.dy) { play.offsets.set(id, rest); rest.anim = tween(120, () => { if (play?.offsets.get(id) === rest) play.offsets.delete(id); }); }
     else play.offsets.delete(id);
     if (result.peeled) { sfx('exit'); note('Outer layer off'); }
     else { const shut = shutBeside(after); if (shut) { sfx('bump'); note('This exit opens after ' + engine.gateLeft(shut.id) + ' more'); } }
@@ -214,27 +239,45 @@ function record(result) {
   if (round.state === 'won') finish(round);
 }
 function finish(round) {
-  const p = play, items = p.used.size, most = C.limits(p.par); p.result = 'won'; sfx('win');
-  let got = {coins:0, bonus:0, first:false, stars:C.rate(round.moves, p.par, items), perfect:round.moves <= p.par && !items}, saved = true;
-  try { got = save.win(p.n, round.moves, p.par, items); } catch { saved = false; }
-  const next = p.n < C.LAST ? p.n+1 : null, onward = () => openMap(got.first ? p.n : undefined);
-  const lines = [got.perfect ? 'Perfect! ' + round.moves + ' moves, par ' + p.par + '.' : round.moves + ' moves · par ' + p.par];
-  if (items) lines.push('Items used: one star less');
-  if (got.stars < 3) lines.push('3 stars: ' + most[3] + ' moves or fewer, no items');
+  const p = play, blocks = p.start.size; p.result = 'won'; sfx('win'); map.warm();
+  let got = {coins:0, bonus:0, first:false, stars:C.rate(p.uses), plays:0, spins:0}, saved = true;
+  try { got = save.win(p.n, round.moves, p.uses, blocks); } catch { saved = false; }
+  const next = p.n < C.LAST ? p.n+1 : null, onward = () => openMap(got.first ? p.n : undefined), many = (n, one) => '+' + n + ' ' + one + (n > 1 ? 's' : '');
+  const lines = [p.uses ? (p.uses > 1 ? p.uses + ' items used' : 'One item used') : 'No items used'];
   if (got.coins) lines.push('+' + got.coins + ' coins');
-  if (got.bonus) lines.push('+' + got.bonus + ' bonus: par, with no items');
+  if (got.bonus) lines.push('+' + got.bonus + ' bonus for using no items');
+  if (got.plays) lines.push(many(got.plays, 'toy hunt play'));
+  if (got.spins) lines.push(many(got.spins, 'wheel spin'));
   if (!saved) lines.push('This result could not be saved.');
   tween(1500, () => {
     if (play !== p) return;
     info(next ? 'Level ' + p.n + ' complete!' : 'You finished Toy Workshop!', lines.join('\n'),
-      [[next ? 'Next level' : 'World map', onward, 'go'], ['Replay', restart], ['World map', onward]].filter((b,i) => next || i < 2), true, got.stars);
+      [[next ? 'Next level' : 'World map', onward, 'go'], ['Replay', restart], ['World map', onward]].filter((b,i) => next || i < 2), true, {stars:got.stars});
   });
 }
+// ----- losing stars -----
+const STAR_X = [557, 599, 641], STAR_Y = 146;
+// Using an item: one star slips off its place and falls. The last one holds until time runs out.
+function useItem(p) { const had = C.rate(p.uses); p.uses++; if (C.rate(p.uses) < had) p.falls.push({i:had-1, t0:now()+420, hang:820}); }
+// Out of time: the stars go one by one, the last hanging on longest while the robot watches. Then he slips away, and only then the dialog.
 function fail() {
-  const p = play; p.result = 'failed'; cancel(); p.armed = false; sfx('fail');
-  // Leave the robot time to duck behind the placard before the dialog covers him.
-  tween(1500, () => { if (play === p) info("Time's up", 'The workshop clock ran out. Try a different order.', [['Try again', restart, 'go'], ['World map', () => openMap()]], true); });
+  const p = play, lit = C.rate(p.uses); p.result = 'failed'; cancel(); p.armed = false; sfx('fail'); p.lost = true;
+  let hearts = 0; try { hearts = save.lose(); } catch { hearts = stock().hearts; }
+  if (!calm()) for (let k = 0; k < lit; k++) p.falls.push({i:lit-1-k, t0:now()+350+k*430, hang:k === lit-1 ? 1250 : 560});
+  p.grief = 350+(lit-1)*430+1250;
+  tween(p.grief+1250, () => { if (play !== p) return;
+    info("Time's up", hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.', [['Try again', () => hearts ? restart() : noHearts(restart), 'go'], ['World map', () => openMap()]], true, {hearts}); });
 }
+// How hearts come back is still to be decided, so for now they can simply be refilled.
+function noHearts(then) { info('Out of hearts', 'You need a heart to play.\nWhile the game is being tested, refills are free.', [['Refill all ' + C.HEARTS, () => { save.refill(); sfx('unlock'); then(); }, 'go'], ['World map', () => { if (screen !== 'map') openMap(); }]], true, {hearts:0, quiet:true}); }
+function drawFalls(p, s) {
+  p.falls = p.falls.filter(f => { const t = now()-f.t0;
+    if (t >= 0 && !f.slipped) { f.slipped = true; if (!p.lost) sfx('slip'); } if (t >= f.hang && !f.gone) { f.gone = true; sfx('drop'); }
+    return workshopStars.slip(g, STAR_X[f.i], STAR_Y+s.head, 19, t, f.hang, H); });
+}
+// While he grieves he watches the star that is going.
+function mourn(p) { const f = p.falls.find(f => now() >= f.t0); if (!f) return [-.2, .9]; const t = now()-f.t0-f.hang; return [-.95, t < 0 ? -.35 : Math.min(1, t/330-.35)]; }
+
 // ---------- tools ----------
 const running = () => play && !play.result && !dialog.open && (play.session.snapshot().state === 'ready' || play.session.canCommit());
 function shop(tool, label) {
@@ -246,13 +289,13 @@ function shop(tool, label) {
 function useFreeze() {
   if (!running() || shop('freeze', 'Freeze')) return;
   if (play.session.snapshot().state === 'ready') play.session.start();
-  if (play.session.activateFreeze(10, () => save.spend('freeze'))) { play.used.add('freeze'); sfx('freeze'); note('Timer frozen'); }
+  if (play.session.activateFreeze(10, () => save.spend('freeze'))) { useItem(play); sfx('freeze'); note('Timer frozen'); }
 }
 function useSand() {
   if (!running() || shop('sand', 'Hourglass')) return;
   if (play.session.snapshot().state === 'ready') play.session.start();
   if (play.sandFx) return;
-  if (play.session.addTime(30, () => save.spend('sand'))) { const p = play; p.used.add('sand'); sfx('sand'); note('+30 seconds'); p.sandFx = tween(1000, () => { p.sandFx = null; }); p.sandFx.gain = 30000; }
+  if (play.session.addTime(30, () => save.spend('sand'))) { const p = play; useItem(p); sfx('sand'); note('+30 seconds'); p.sandFx = tween(1000, () => { p.sandFx = null; }); p.sandFx.gain = 30000; }
 }
 function useHammer() {
   if (!play || play.result) return;
@@ -265,7 +308,7 @@ function smash(id) {
   if (!piece || !engine.canDestroy(id)) { sfx('bump'); return note('That block cannot be broken'); }
   if (p.session.snapshot().state === 'ready') p.session.start();
   if (!p.session.canCommit() || !save.spend('hammer')) return;
-  const result = engine.destroy(id); p.armed = false; p.used.add('hammer'); p.note = '';
+  const result = engine.destroy(id); p.armed = false; useItem(p); p.note = '';
   sfx('hammer');
   const cells = cellsOf(piece), fx = {piece, cells, a:tween(520, () => { p.shards = p.shards.filter(s => s !== fx); })}; p.shards.push(fx);
   record(result);
@@ -314,8 +357,10 @@ function meltwater(p, s) {
   for (let i = 0; i < 26; i++) { const v = (u-hash(i+200)*.66)/.34; if (v <= 0 || v >= 1) continue; const header = i%2, x = header ? 250+hash(i+240)*530 : b.x-50+hash(i+240)*(b.w+100), y0 = header ? s.head+452 : b.y+b.h+s.board+52, hang = Math.min(1, v/.35), fall = Math.max(0, v-.35)/.65;
     drop(x, y0+hang*7+fall*fall*330, (5+3*hash(i+3))*hang, .95*Math.min(1, (1-v)*4)); }
 }
+const WAIT = 4000;                                        // how long the robot lets you think before he gets restless
 function drawGame() {
-  const p = play, s = shift(), snap = p.session.snapshot(), ice = iceStep(p, snap.frozen), solid = ice >= 1, bare = ice <= 0, cold = ice > .5, wide = [-offX/scale, innerWidth/scale];
+  const p = play, t = now(); rush(p, Math.min(60, t-(p.drawnAt ?? t))); p.drawnAt = t;
+  const s = shift(), snap = p.session.snapshot(), ice = iceStep(p, snap.frozen), solid = ice >= 1, bare = ice <= 0, cold = ice > .5, wide = [-offX/scale, innerWidth/scale];
   if (!solid && !bare) meltMask(ice);
   const pat = g.createPattern(D.images.fabric, 'repeat'); g.fillStyle = pat; g.fillRect(wide[0], 0, wide[1], H);
   if (!bare) { g.fillStyle = `rgba(20,110,170,${.28*ice})`; g.fillRect(wide[0], 0, wide[1], H); }
@@ -325,7 +370,8 @@ function drawGame() {
   const gears = cogs.update(now(), snap.frozen || calm()), cog = (i, art, x, y, k = 1) => workshopGears.draw(g, D.images['gear_'+art], x, y, gears[i].angle, k);
   cog(3, 'd', -13, H-30); cog(4, 'e', 1016, H-2);
   g.save(); g.translate(0, s.head);
-  const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:gaze(p), calm:calm()});
+  const thinking = snap.state === 'ready' && !dialog.open ? Math.max(0, now()-p.idleAt-WAIT) : 0;
+  const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:p.lost ? mourn(p) : gaze(p), calm:calm(), hold:p.grief, wait:thinking});
   if (!solid) {
     g.drawImage(D.images.head, 0, 0);
     // the frozen header has its own gears, held fast by the ice
@@ -341,10 +387,10 @@ function drawGame() {
   D.text(g, 'Level ' + p.n, 511, 47, 42);
   D.text(g, WORLD(p.n), 511, 84, 24, '#ffc93d', 800, 'center', 2);
   D.baked(g, 'tally', [330,110,364,74], q => { q.fillStyle = 'rgba(0,0,0,.4)'; D.round(q, 341, 121, 342, 52, 26); q.fill(); const v = q.createLinearGradient(0, 122, 0, 170); v.addColorStop(0, '#031417'); v.addColorStop(1, '#08282b'); q.fillStyle = v; D.round(q, 343, 122, 338, 48, 24); q.fill(); q.strokeStyle = '#4b7a78'; q.lineWidth = 2; q.stroke(); });
-  D.text(g, 'Moves ' + snap.moves + '  ·  par ' + p.par, 457, 147, 25);
-  // the stars still within reach, counting one more move for every block left
-  const within = C.rate(snap.moves + p.engine.snapshot().reduce((n, q) => n + (q.inner ? 2 : 1), 0), p.par, p.used.size);
-  D.baked(g, 'reach'+within, [570,120,110,52], q => workshopStars.row(q, 624, 148, 14, within, 2.2));
+  D.text(g, 'Moves ' + snap.moves, 437, 147, 27);
+  // three stars to begin with; the ones on their way down are drawn last, over everything
+  D.baked(g, 'sockets', [520,110,160,74], q => { for (const x of STAR_X) { workshopStars.socket(q, x, STAR_Y, 17.5); q.save(); q.translate(x, STAR_Y); workshopStars.path(q, 17.5); q.strokeStyle = 'rgba(255,214,130,.42)'; q.lineWidth = 2.2; q.stroke(); q.restore(); } });
+  if (!p.lost) for (let i = 0; i < C.rate(p.uses); i++) D.baked(g, 'lit'+i, [STAR_X[i]-32, STAR_Y-32, 64, 68], q => workshopStars.star(q, STAR_X[i], STAR_Y, 19));
   D.text(g, String(stock().coins), 806, 66, 30);
   // the hourglass pours its time back in along the lamps
   const pour = p.sandFx ? ease(prog(p.sandFx)) : 1, left = Math.max(0, snap.remainingMs - (p.sandFx ? p.sandFx.gain*(1-pour) : 0));
@@ -354,11 +400,15 @@ function drawGame() {
   g.restore();
   g.save(); g.translate(0, s.board); drawBoard(p, ice, s.board); g.restore();
   g.save(); g.translate(0, s.tools); drawTools(p, ice, s.tools, snap.frozen); g.restore();
-  // the frozen header brings its own frost, so the border starts beside it
+  // the frozen header brings its own frost, so the border makes room for it; on tall phones it also covers the strip above
   const frost = to => D.baked(to, 'frost'+Math.round(H), [0,0,1024,H], q => { q.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H);
-    if (s.head > 8) { q.globalCompositeOperation = 'destination-in'; const v = q.createLinearGradient(0, s.head, 0, s.head+110); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); q.fillStyle = v; q.fillRect(0, 0, 1024, H); } });
-  if (solid) frost(g); else if (!bare) for (const [i, edge] of [[0, 0, 200, H], [824, 0, 200, H], [200, H-170, 624, 170], [200, 0, 624, 60]].entries()) icy('frost'+i, edge, 0, frost, .7); // it only touches the edges
+    if (s.head > 8) { const T = s.head+70, strip = D.canvas(1024, T), z = strip.getContext('2d'); let v = z.createLinearGradient(0, s.head*.5, 0, T);
+      z.drawImage(D.images.frost, 0, 560, 1024, T, 0, 0, 1024, T); z.scale(1, -1); z.drawImage(D.images.frost, 0, 1536-T, 1024, T, 0, -T, 1024, T); z.scale(1, -1); z.globalCompositeOperation = 'destination-in'; v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = v; z.fillRect(0, 0, 1024, T);
+      q.globalCompositeOperation = 'destination-in'; v = q.createLinearGradient(0, s.head, 0, s.head+110); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); q.fillStyle = v; q.fillRect(0, 0, 1024, H); q.globalCompositeOperation = 'source-over'; q.drawImage(strip, 0, 0); } });
+  if (solid) frost(g); else if (!bare) for (const [i, edge] of [[0, 0, 200, H], [824, 0, 200, H], [200, H-170, 624, 170], [200, 0, 624, 60+s.head]].entries()) icy('frost'+i, edge, 0, frost, .7); // it only touches the edges
   if (p.thawing) meltwater(p, s);
+  if (p.lost) { const k = calm() ? 1 : Math.min(1, (now()-(p.lostAt ??= now()))/1600); const v = g.createLinearGradient(0, s.head+430, 0, s.head+620); v.addColorStop(0, 'rgba(1,8,14,0)'); v.addColorStop(1, `rgba(1,8,14,${.58*k})`); g.fillStyle = v; g.fillRect(wide[0], s.head+430, wide[1], H); }
+  drawFalls(p, s);
   const msg = now() < p.noteUntil ? p.note : '';
   if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width + 48;
     g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
@@ -370,6 +420,10 @@ function gaze(p) {
   const piece = p.held && p.engine.snapshot().find(x => x.id === p.held); if (!piece) return null;
   const o = p.offsets.get(p.held) ?? {dx:0, dy:0};
   return [(piece.column+o.dx+.5)/p.board.columns*2-1.4, (piece.row+o.dy+.5)/p.board.rows*2-1];
+}
+// The point a share of the way along a run of points.
+function along(way, share) {
+  let go = far(way[0], way)*share; for (let i = 1; i < way.length; i++) { const [a, b] = [way[i-1], way[i]], d = Math.hypot(b[0]-a[0], b[1]-a[1]); if (d >= go) return d ? [a[0]+(b[0]-a[0])*go/d, a[1]+(b[1]-a[1])*go/d] : b; go -= d; } return way.at(-1);
 }
 function drawBoard(p, ice, top) {
   const b = p.board, engine = p.engine, pieces = engine.snapshot();
@@ -383,7 +437,7 @@ function drawBoard(p, ice, top) {
   const look = gt => ({dim:!used.has(gt.color), pull:glow(gt)});
   for (const gt of p.level.gates) D.gateFloor(g, gt, b, look(gt));
   const at = piece => { const o = p.offsets.get(piece.id); let dx = 0, dy = 0;
-    if (o) { const k = o.anim ? 1 - ease(prog(o.anim)) : 1; dx = o.dx*k; dy = o.dy*k; }
+    if (o) [dx, dy] = shown(o);
     return [b.x + (piece.column+dx)*b.s, b.y + (piece.row+dy)*b.s]; };
   g.save(); D.openings(g, p.level.gates, b); g.clip();
   const order = [...pieces].sort((a,c) => (a.id === p.held) - (c.id === p.held) || a.row - c.row);
@@ -397,8 +451,9 @@ function drawBoard(p, ice, top) {
   // A departing block accelerates over the chute floor and under the lip, as if drawn in.
   for (const ghost of p.ghosts) {
     // it squares up with the opening first, then goes
-    const p1 = prog(ghost.a), go = p1**1.9, line = ease(Math.min(1, p1*2.5)), tx = ghost.dir[0] ? go : line, ty = ghost.dir[1] ? go : line;
-    const dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*tx, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*ty;
+    const spent = prog(ghost.a)*ghost.a.dur, p1 = Math.max(0, (spent-ghost.lead)/Math.max(1, ghost.a.dur-ghost.lead)), go = p1**1.9, line = ease(Math.min(1, p1*2.5)), tx = ghost.dir[0] ? go : line, ty = ghost.dir[1] ? go : line;
+    let dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*tx, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*ty;
+    if (spent < ghost.lead) [dx, dy] = along(ghost.way, spent/ghost.lead);
     g.save(); D.openings(g, [ghost.gate], b); g.clip(); drawPiece(ghost.piece, b.x + (ghost.piece.column+dx)*b.s, b.y + (ghost.piece.row+dy)*b.s, engine); g.restore();
   }
   for (const gt of p.level.gates) { D.gateLip(g, gt, b, look(gt)); const shut = engine.gateLeft(gt.id), door = p.doors.get(gt.id); if (shut || door) D.shutter(g, gt, b, shut, shut ? 0 : ease(prog(door))); }
@@ -438,9 +493,11 @@ function drawTools(p, ice, top, frozen) {
 
 // ---------- dialogs ----------
 let pausedByDialog = false;
-function info(title, body, actions, sticky=false, stars=0) {
-  cancel(); workshopStars.stop();
-  const party = document.getElementById('party'), shelf = document.getElementById('stars'); party.hidden = shelf.hidden = !stars; if (stars) shelf.setAttribute('aria-label', stars + (stars === 1 ? ' star' : ' stars') + ' of 3'); else shelf.removeAttribute('aria-label');
+// `show`: {stars:n} for the star show, {hearts:n left} for the breaking heart (quiet: just the row).
+function info(title, body, actions, sticky=false, show={}) {
+  cancel(); workshopStars.stop(); workshopHearts.stop();
+  const party = document.getElementById('party'), shelf = document.getElementById('stars'), hearts = show.hearts !== undefined; party.hidden = shelf.hidden = !show.stars && !hearts;
+  if (show.stars) shelf.setAttribute('aria-label', show.stars + (show.stars === 1 ? ' star' : ' stars') + ' of 3'); else if (hearts) shelf.setAttribute('aria-label', show.hearts + ' of ' + C.HEARTS + ' hearts left'); else shelf.removeAttribute('aria-label');
   if (play && !play.result) { play.session.suspend(); pausedByDialog = true; }
   document.getElementById('dialog-title').textContent = title;
   document.getElementById('dialog-body').textContent = body;
@@ -450,11 +507,12 @@ function info(title, body, actions, sticky=false, stars=0) {
   dialog.dataset.sticky = String(sticky);
   document.getElementById('save-status').textContent = saveBroken ? 'Progress cannot be saved in this browser.' : '';
   if (!dialog.open) dialog.showModal();
-  if (stars) workshopStars.start(party, shelf, stars, {calm:calm(), sfx});
+  if (show.stars) workshopStars.start(party, shelf, show.stars, {calm:calm(), sfx});
+  if (hearts) workshopHearts.start(party, shelf, {left:show.hearts, max:C.HEARTS}, D.images, {calm:calm() || show.quiet, sfx:show.quiet ? () => {} : sfx});
 }
 dialog.addEventListener('cancel', e => { if (dialog.dataset.sticky === 'true') e.preventDefault(); });
-dialog.addEventListener('close', () => { workshopStars.stop(); if (pausedByDialog && play && !document.hidden && !dialog.open) { play.session.resume(); pausedByDialog = false; } placeHits(); });
-function openPause() { if (play && !play.result) info('Paused', '3 stars: ' + C.limits(play.par)[3] + ' moves or fewer, no items\nBonus coins at par (' + play.par + ') or better', [['Resume', () => {}, 'go'], ['Restart', restart], ['World map', () => openMap()]]); }
+dialog.addEventListener('close', () => { workshopStars.stop(); workshopHearts.stop(); if (play) play.idleAt = now(); if (pausedByDialog && play && !document.hidden && !dialog.open) { play.session.resume(); pausedByDialog = false; } placeHits(); });
+function openPause() { if (play && !play.result) info('Paused', 'Each item you use costs a star.\nRunning out of time costs a heart.', [['Resume', () => {}, 'go'], ['Restart', restart], ['World map', () => openMap()]]); }
 function openSettings() {
   const s = stock().settings, again = (name, value) => { save.setting(name, value); openSettings(); };
   info('Settings', 'Drag blocks out through gates of their color. Tap the clock to pause.', [
@@ -472,15 +530,16 @@ function frame() {
   for (const a of anims.filter(a => t - a.t0 >= a.dur)) { anims.splice(anims.indexOf(a), 1); a.done?.(); }
   g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight);
   g.setTransform(dpr*scale,0,0,dpr*scale,dpr*offX,0);
-  if (screen === 'map') { map.draw(); followMap(); }
-  else if (play) {
+  if (screen === 'map' || screen === 'gift') { map.draw(); if (!map.riding && screen === 'map') arcade.drawIcons(); followMap(); }
+  if (EXTRAS.includes(screen)) arcade.draw();
+  else if (screen === 'game' && play) {
     const s = play.session.tick();
     if (s.state === 'failed' && !play.result) fail();
     if (s.state === 'playing' && !s.frozen && s.seconds <= 3 && s.seconds !== play.lastSecond) { play.lastSecond = s.seconds; sfx('warn'); }
     drawGame();
   }
 }
-view.addEventListener('pointerdown', down);
+view.addEventListener('pointerdown', e => { if (play) play.idleAt = now(); down(e); });
 view.addEventListener('pointermove', move);
 view.addEventListener('pointerup', up);
 view.addEventListener('pointercancel', cancel);
@@ -494,5 +553,5 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('storage', () => { if (screen === 'map') placeHits(); });
 Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { layout(); openMap(); frame(); document.body.dataset.ready = 'true'; });
 // Read-only hook for automated browser checks.
-globalThis.workshopDebug = {get play() { return play; }, get screen() { return screen; }, toClient:(col, row) => [offX + (play.board.x + col*play.board.s)*scale, (play.board.y + shift().board + row*play.board.s)*scale], save:() => stock(), map, cogs};
+globalThis.workshopDebug = {get play() { return play; }, get screen() { return screen; }, toClient:(col, row) => [offX + (play.board.x + col*play.board.s)*scale, (play.board.y + shift().board + row*play.board.s)*scale], save:() => stock(), map, cogs, arcade};
 })();

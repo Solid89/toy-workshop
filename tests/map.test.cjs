@@ -1,11 +1,18 @@
 const {test}=require('node:test'),a=require('node:assert/strict');
 const M=require('../app/map.js'),G=require('../app/gears.js');
 
-test('the track only ever climbs, joins every medal to the next, and stays on screen',()=>{
-  for(let n=1;n<M.LAST;n++){const c=M.rail(n),s=n%2?1:-1;let last=-1;
-    a.ok(M.height(n+1)>M.height(n));a.equal(c[0][0],M.across(n)+s*74);a.equal(c[3][0],M.across(n+1)+s*74);a.equal(c[3][1],M.height(n+1)-M.height(n));
-    for(let i=0;i<=40;i++){const [x,y]=M.at(c,i/40);a.ok(y>=last&&x>150&&x<874);last=y;}
-    const w=M.walk(c,33),steps=w.ts.map(t=>M.at(c,t)).map((p,i,all)=>i?Math.hypot(p[0]-all[i-1][0],p[1]-all[i-1][1]):0).slice(1);a.ok(Math.max(...steps)-Math.min(...steps)<4);}
+test('the track only ever climbs, joins every medal to the next, and leaves room for the icons at the sides',()=>{
+  for(let n=1;n<M.LAST;n++){const r=M.rail(n),s=n%2?1:-1;let last=-1;
+    a.ok(M.height(n+1)>M.height(n));a.equal(M.at(r,0)[0],M.across(n)+s*74);a.equal(M.at(r,1)[0],M.across(n+1)+s*74);a.equal(M.at(r,1)[1],M.height(n+1)-M.height(n));
+    for(let i=0;i<=60;i++){const [x,y]=M.at(r,i/60);a.ok(y>=last-1e-9&&x>176&&x<848,`level ${n}: ${x}`);last=y;}
+    const w=M.walk(r,33),steps=w.ts.map(t=>M.at(r,t)).map((p,i,all)=>i?Math.hypot(p[0]-all[i-1][0],p[1]-all[i-1][1]):0).slice(1);a.ok(Math.max(...steps)-Math.min(...steps)<4);}
+});
+test('the cart leaves and arrives level, turning smoothly on the way, and stops where the next one starts from',()=>{
+  for(let n=1;n<M.LAST;n++){const r=M.rail(n),s=n%2?1:-1,w=M.walk(r,33);let last=null;
+    const near=(t,x,y)=>{const p=M.at(r,t);a.ok(Math.abs(p[0]-x)<1&&Math.abs(p[1]-y)<1,`level ${n}`);};
+    near(w.find(M.STOP-74),M.across(n)+s*M.STOP,0);near(w.find(w.len-(M.STOP-74)),M.across(n+1)+s*M.STOP,M.height(n+1)-M.height(n));
+    a.ok(Math.abs(M.slope(r,.05)[0]-s)<1e-9&&Math.abs(M.slope(r,.95)[0]+s)<1e-9);
+    for(let d=0;d<=w.len;d+=4){const [x,y]=M.slope(r,w.find(d)),h=Math.atan2(y,x)*180/Math.PI;a.ok(h>=-1e-6&&h<=180+1e-6);if(last!==null)a.ok(Math.abs(h-last)<9,`level ${n}: turns ${Math.abs(h-last)} in 4 units`);last=h;}}
 });
 test('ten districts of ten levels, with the bridge between levels 50 and 51',()=>{
   a.equal(M.DISTRICTS.length,10);a.equal(new Set(M.DISTRICTS.map(d=>d.name)).size,10);
