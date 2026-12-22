@@ -154,7 +154,9 @@ const workshopPlasticRenderer = (() => {
     for(const [x,y] of cells)if(!filled.has(key([x,y+1])))
       add(ice,'path',{d:`M${x*100+18} ${y*100+90}l7 19 6-19 14 0 6 13 6-13 13 0 5 16 6-16Z`,fill:'#e4f7ff','fill-opacity':.92});
     const [column,row]=cueCell(cells);
-    const badge=add(ice,'g',{transform:`translate(${column*100+50} ${row*100+47})`,'data-thaw-badge':'true'});
+    // Move to a corner so arrows, keys and locks stay readable through the ice.
+    const marked=piece.movement||piece.keyId||piece.lockId;
+    const badge=add(ice,'g',{transform:marked?`translate(${column*100+77} ${row*100+22}) scale(.6)`:`translate(${column*100+50} ${row*100+47})`,'data-thaw-badge':'true'});
     add(badge,'circle',{r:27,fill:'#0c3550',stroke:'#9fe4ff','stroke-width':4});
     add(badge,'path',{d:'M0 -24V24M-21 -12L21 12M-21 12L21 -12',stroke:'#6fbfe8','stroke-width':3,'stroke-opacity':.55,'stroke-linecap':'round'});
     const text=add(badge,'text',{x:0,y:13,'text-anchor':'middle','font-family':'sans-serif','font-size':36,'font-weight':'900',fill:'#fff'});

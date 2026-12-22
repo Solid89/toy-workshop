@@ -23,7 +23,7 @@ test('Hammer never counts and cannot strand a counter',()=>{
 });
 test('unreachable counts are rejected and both certificates verify',()=>{
   const bad=structuredClone(level);bad.pieces.at(-1).thaw=5;
-  assert.throws(()=>geometry.create(bad,shapes),/never/);
+  assert.throws(()=>geometry.create(bad,shapes),/never release/);
   for(const id of ['fixture-frost-intro','fixture-frost-route']){
     const r=verifyReplay(fixtures[id],shapes,require(`../content/fixture-solutions/${id}.json`));
     assert.equal(r.ok,true,JSON.stringify(r));

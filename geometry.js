@@ -47,9 +47,9 @@ const workshopGeometry = (() => {
         keys.add(id);
       }
       if (Object.hasOwn(p,'lockId')) locks.add(link(p.lockId));
-      if (Object.hasOwn(p,'thaw')&&(!integer(p.thaw)||p.thaw<1||Object.hasOwn(p,'keyId')||Object.hasOwn(p,'lockId'))) throw new Error('Invalid thaw count');
+      if (Object.hasOwn(p,'thaw')&&(!integer(p.thaw)||p.thaw<1)) throw new Error('Invalid thaw count');
       const cells = occupiedCells(p,shapes);
-      if (Object.hasOwn(p,'crate')&&(!crates.has(p.crate)||['thaw','keyId','lockId'].some(k=>Object.hasOwn(p,k))||
+      if (Object.hasOwn(p,'crate')&&(!crates.has(p.crate)||
           !cells.every(([x,y])=>within(crates.get(p.crate),x,y)))) throw new Error('Invalid crate member');
       for (const [x,y] of cells) {
         if (!inside(x,y) || occupancy.has(key(x,y))) throw new Error('Invalid initial placement');
@@ -72,19 +72,23 @@ const workshopGeometry = (() => {
     }
     for(const a of crates.values())for(const b of crates.values())
       if(a!==b&&a.column<b.column+b.width&&b.column<a.column+a.width&&a.row<b.row+b.height&&b.row<a.row+a.height) throw new Error('Crates overlap');
-    const need=p=>p?.thaw??crates.get(p?.crate)?.open??0;
+    const need=p=>Math.max(p?.thaw??0,crates.get(p?.crate)?.open??0);
     // Only committed gate exits count toward thaw; Hammer breaks never do.
     let exits=0;
     const thawLeft=id=>Math.max(0,need(pieces.get(id))-exits);
     const isFrozen=id=>thawLeft(id)>0;
-    // Every block must still be able to thaw using the exits that remain possible.
-    function thawable(skip){
+    // Ignoring geometry: can counters and keys still release every block?
+    function completable(skip){
       let count=exits;
-      const waiting=[];
-      for(const [id,p] of pieces){if(id===skip)continue;if(need(p)>exits)waiting.push(need(p));else count++;}
-      return waiting.sort((a,b)=>a-b).every(n=>n<=count++);
+      const have=new Set(collected),waiting=[...pieces].filter(([id])=>id!==skip).map(([,p])=>p);
+      for(let i=0;i<waiting.length;){
+        const p=waiting[i];
+        if(need(p)>count||(p.lockId!==undefined&&!have.has(p.lockId))){i++;continue;}
+        waiting.splice(i,1);count++;if(p.keyId)have.add(p.keyId);i=0;
+      }
+      return !waiting.length;
     }
-    if(!thawable())throw new Error('Thaw count can never be reached');
+    if(!completable())throw new Error('Counters and keys can never release every block');
     function isLocked(id) {
       const lock=pieces.get(id)?.lockId;
       return lock!==undefined&&!collected.has(lock);
@@ -131,7 +135,7 @@ const workshopGeometry = (() => {
     // destroys these ordinary pieces without traversing a gate.
     function canDestroy(id){
       const p=pieces.get(id);
-      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&thawable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw','crate'].includes(k));
+      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&completable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw','crate'].includes(k));
     }
     function remove(id){
       const p=pieces.get(id);

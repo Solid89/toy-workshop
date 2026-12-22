@@ -117,9 +117,8 @@ def validate_level(level, worlds, shapes, colors, board_limits):
             links.add(link)
         if "thaw" in piece:
             number(piece, "thaw", 1, pid)
-            require("keyId" not in piece and "lockId" not in piece, f"{pid}: frozen blocks cannot carry keys or locks yet")
         if "crate" in piece:
-            require(piece["crate"] in crates and not {"thaw", "keyId", "lockId"} & set(piece), f"{pid}: invalid crate member")
+            require(piece["crate"] in crates, f"{pid}: invalid crate member")
         shape = reference(piece, "shape", shapes, pid)
         color = reference(piece, "color", colors, pid)
         if "variant" in piece:
@@ -153,11 +152,18 @@ def validate_level(level, worlds, shapes, colors, board_limits):
         require(any(compatible(gate) for gate in gates.values()),
                 f"{pid}: no matching gate wide enough in a permitted direction and lane")
 
-    need = lambda p: p.get("thaw") or (crates[p["crate"]]["open"] if "crate" in p else 0)
-    free = sum(not need(p) for p in pieces.values())
-    for i, count in enumerate(sorted(need(p) for p in pieces.values() if need(p))):
-        require(count <= free + i, f"{key}: thaw count {count} can never be reached")
     require(key_ids == lock_ids, f"{key}: every key and lock ID must be paired")
+    count, have, waiting = 0, set(), list(pieces.values())
+    while True:
+        ready = next((p for p in waiting
+                      if max(p.get("thaw", 0), crates[p["crate"]]["open"] if "crate" in p else 0) <= count
+                      and ("lockId" not in p or p["lockId"] in have)), None)
+        if ready is None:
+            break
+        waiting.remove(ready)
+        count += 1
+        have.add(ready.get("keyId"))
+    require(not waiting, f"{key}: counters and keys can never release every block")
 
 
 def load_content(root):

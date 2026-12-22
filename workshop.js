@@ -17,7 +17,7 @@ globalThis.addEventListener?.('hashchange',()=>{
   if(selectedFixture()!==fixtureId)globalThis.location?.reload();
 });
 const world = data.worlds[level.world];
-const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes'],['fixture-crate-intro','Practice · Crate basics'],['fixture-crate-route','Practice · Crate routes']]).get(fixtureId);
+const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes'],['fixture-crate-intro','Practice · Crate basics'],['fixture-crate-route','Practice · Crate routes'],['fixture-combo','Practice · Combined']]).get(fixtureId);
 const levelTitle = directionalTitle ?? (fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`);
 document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
@@ -351,7 +351,7 @@ deck.addEventListener('pointerdown',e=>{
   finishRewind();finishHammer();finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(hammerArmed){hammerDown(e,id);return;}
-  if(id&&boardEngine.isLocked(id)){
+  if(id&&boardEngine.isLocked(id)&&!boardEngine.isFrozen(id)){
     const lock=pieceNodes.get(id).lockId;
     lockNotice='NEEDS KEY '+linkNumbers.get(lock);
     renderSession();return;

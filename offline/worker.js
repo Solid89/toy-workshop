@@ -17,7 +17,8 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  const url = event.request.url;
+  // A practice board's #fragment must still match the cached page.
+  const url = event.request.url.split('#')[0];
   const key = event.request.mode === 'navigate' && (url === scope || url === index) ? index : files.includes(url) ? url : null;
   if (!key) return;
   event.respondWith((async () => {

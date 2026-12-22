@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-combo",
+  "moves": [
+    {
+      "pieceId": "lead",
+      "dx": 0,
+      "dy": -2,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "iced",
+      "dx": -1,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    },
+    {
+      "pieceId": "gift",
+      "dx": 0,
+      "dy": -4,
+      "action": "exit",
+      "gateId": "orange-top"
+    },
+    {
+      "pieceId": "toy",
+      "dx": 5,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-right"
+    },
+    {
+      "pieceId": "last",
+      "dx": 0,
+      "dy": 4,
+      "action": "exit",
+      "gateId": "yellow-bottom"
+    }
+  ]
+}
