@@ -105,8 +105,10 @@ function solve(level,shapes,{cap=40000,weight=3,drags=false,ms=Infinity}={}){
   return drags&&heap.length?{moves:null,bound:weight===1?heap[0][0]:0}:null;
 }
 // Fewest drags. `proven` is true when the exhaustive search finished, so no shorter solution exists.
-function solveDrags(level,shapes,{ms=6000}={}){
-  let best=null;for(const weight of [3,1.5]){const r=solve(level,shapes,{drags:true,weight,cap:Infinity,ms:ms/6});if(r?.moves&&(!best||r.moves.length<best.moves.length))best=r;}
+function solveDrags(level,shapes,{ms=6000,worth=0}={}){
+  // `worth`: give up at once when even the first rough solution is already this easy
+  const floor=level.pieces.length+level.pieces.filter(p=>p.inner).length;
+  let best=null;for(const weight of [3,1.5]){if(best&&best.moves.length-floor<worth)return null;const r=solve(level,shapes,{drags:true,weight,cap:Infinity,ms:ms/6});if(r?.moves&&(!best||r.moves.length<best.moves.length))best=r;}
   const least=level.pieces.length+level.pieces.filter(p=>p.inner).length;
   if(!best)return null;
   if(best.moves.length===least)return {drags:best.moves,proven:true,least,bound:least,gift:best.gift};

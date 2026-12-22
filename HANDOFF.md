@@ -4,15 +4,17 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 
 ## Map
 - `app/` screen layer (canvas), progression (`campaign.js`), sound, cut art (`app/art`), fonts (Baloo 2, OFL).
-- `tools/art.py` cuts `app/art` from `artwork-source/screens`. `tools/generate.cjs` + `solver.cjs` make `content/campaign/NNN.json` (level, verified replay, par).
+- `tools/art.py`, then `art_frame.py`, `art_robot.py`, `art_gears.py`, `art_map.py` cut `app/art` from `artwork-source/screens`.
+- `app/map.js` is the scrolling world map, `app/gears.js` the idle gears; `app/main.js` ties the screens together.
+- Each level file also holds `shift`: how many extra drags it needs beyond one per block. `tools/generate.cjs` + `solver.cjs` make `content/campaign/NNN.json` (level, verified replay, par).
 - `drag.js` and `saves.js` are unchanged from checkpoint 35; `geometry.js` gained `glide` and `exitPath(..., from)`, `session.js` gained `remainingMs`.
 - Browser checks: `tests/browser/` (playthrough.js, features.js, upgrade.js).
 
 ## Decisions made without asking
 - Rebuilt the screen layer; the old renderers and their tests were removed (still in history at checkpoint-35).
-- Level 51: screenshot layout on 7x8. Added gates for blue, green, orange, purple and a second yellow. Par 16 in whole drags (screenshot: 18), countdown 2:20 (not 1:15).
+- Level 51: screenshot layout on 7x8. Added gates for blue, green, orange, purple and a second yellow. Par 17 in whole drags (screenshot: 18), countdown 1:40 (screenshot: 1:15).
 - Restart is free. New players get 500 coins and 3 of each tool. Win: 50 coins, 150 every tenth level, first time only. Prices: freeze 300, hammer 500, hourglass 400.
-- Freeze 10s, hourglass +30s. Countdown = 25 + 4.5 x straight slides needed (6 x for levels 1-10), min 45.
+- Freeze 10s, hourglass +30s. Countdown = 20s + 4s a drag + 6s for each block that must first move aside, rounded up to 5s, min 45.
 
 ## Changes after the first iPhone test
 - Exits have no arrows. Blocks travel over a coloured floor and under the outer lip (`gateFloor`, `gateLip`, `openings` in `app/draw.js`).
@@ -21,10 +23,18 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 
 ## Changes after the second iPhone test
 - Free dragging (`app/glide.js`): any direction, sliding along obstacles and into gaps; arrow blocks keep to their arrows. Commits go through `geometry.glide`. The pull settings now live in `app/glide.js`. `drag.js` (straight slides) remains only for the replay checker.
-- One drag is one move, so par was recomputed in whole drags (`node tools/generate.cjs pars`). 97 of 100 are proven minimums; 42, 45 and 50 are best found. Boards and countdowns are unchanged.
-- Free dragging makes boards easier: in most levels par is now one drag per block. Harder boards would need regenerating with `solveDrags` as the target.
-- Timer lamps drain smoothly (`session.snapshot().remainingMs`); the red lamp pulses, faster in the last 10 seconds, steady with reduced motion.
+- One drag is one move, so par counts whole drags.
+- Timer lamps drain smoothly (`session.snapshot().remainingMs`); the red lamp is steady until only it is left, then flashes (steady with reduced motion).
 - Background cloth is synthesised without repeats (`weave` in `tools/art_lib.py`).
+
+## Changes after the third and fourth iPhone tests
+- All boards but 51 are new (`tools/generate.cjs`): BOARDSUMMARY
+- Every exit is exactly as long as the largest block of its color needs (`needed` in `tools/generate.cjs`; tested).
+- Exits are a notch cut in the leather rim with a tray level with the board and a moulded bar. Finished colors fade back.
+- Tool tiles, board frame and both headers were re-cut without leftovers from the screenshots.
+- Corner gears are whole gears rebuilt from the visible slices. Each rests 2-10 seconds, then turns a few teeth; starts are staggered. They stop while the clock is frozen or motion is reduced.
+- The world map is one track through all 100 levels, scrolled by finger, wheel or arrow keys. Ten districts of ten levels, each with its own cloth and scenery (names are placeholders in `DISTRICTS`, `app/map.js`). After a first win the robot rides a cart to the next level; reduced motion skips the ride.
+- Saved progress carries over, although the boards behind the level numbers changed.
 
 ## Not done
 - Ring puzzles are not in the campaign, and the ring lab has no screen (`circular.js` kept).

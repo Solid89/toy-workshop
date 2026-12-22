@@ -42,6 +42,12 @@ smooth(P,296,226,724,418,(0,0),1.2,1,f[226:418,296:724])
 p=plac[...,None]; clean=clean*(1-p)+P[...,:3]*p
 full=np.dstack([clean,np.zeros((Hh,Ww),np.float32)])
 smooth(full,348,20,670,106,(16,10)); smooth(full,398,124,624,168,(14,8),1.5); smooth(full,762,42,852,88,(5,6),1.5,1)
+# the corner gears turn in the game, so the header must not have its own (whole ones come from art_gears.py)
+gear=np.zeros((Hh,Ww),np.uint8)
+for c,r in (((-12,-3),92),((5,67),68),((56,42),48),((1034,341),68)): cv2.circle(gear,c,r,1,-1)
+knob=np.zeros((Hh,Ww),np.uint8); cv2.circle(knob,(119,64),44,1,-1); t=cv2.GaussianBlur(src,(0,0),4)[::8,::8]; gs=cv2.dilate(np.maximum(gear,knob)[::8,::8],np.ones((3,3),np.uint8))
+low=cv2.resize(cv2.GaussianBlur(cv2.inpaint(np.clip(t,0,255).astype(np.uint8),gs,4,cv2.INPAINT_TELEA),(0,0),1.6),(Ww,Hh),interpolation=cv2.INTER_CUBIC)
+al=(cv2.GaussianBlur(gear.astype(np.float32),(0,0),4)*(1-cv2.GaussianBlur(knob.astype(np.float32),(0,0),1.2)))[...,None]; full[...,:3]=full[...,:3]*(1-al)+(low+tex)*al
 soft=np.clip((404-yy)/90,0,1)*np.clip(yy/48,0,1); full[...,3]=soft*255   # the placard is its own layer, so nothing needs a hard edge
 save('head',full[:430,:1024])
 P[...,3]=plac*255; save('placard',P[210:430,235:785],92)

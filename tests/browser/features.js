@@ -52,6 +52,12 @@ const {chromium}=require('playwright'),path=require('node:path');const shots=pro
   await p.click('dialog >> text=Next level');await p.waitForTimeout(450);await p.screenshot({path:shots+'/features_travel.png'});
   await p.waitForSelector('dialog[open]');check('travel ends at the Clockwork Atelier',(await title())==='Clockwork Atelier');await p.click('dialog >> text=Continue');
   await p.click('[aria-label="Locked level 52"]');check('level 52 stays locked',await p.evaluate(()=>workshopDebug.screen==='map'));
-  await p.click('[aria-label="Earlier levels"]');await p.click('[aria-label="Earlier levels"]');check('earlier levels can be browsed and replayed',(await p.getAttribute('#hits button[aria-label^="Play"]','aria-label'))==='Play level 45');
+const cam=()=>p.evaluate(()=>workshopDebug.map.cam);const top=await cam();
+  await p.mouse.move(60,420);await p.mouse.down();await p.mouse.move(60,120,{steps:8});await p.waitForTimeout(120);await p.mouse.up();
+  check('dragging scrolls the map back down the track',await cam()<top-500&&await p.evaluate(()=>workshopDebug.screen==='map'));
+  const box=await p.locator('[aria-label="Level 48"]').boundingBox(),mid=[box.x+box.width/2,box.y+box.height/2];
+  await p.mouse.move(...mid);await p.mouse.down();await p.mouse.move(mid[0],mid[1]+60,{steps:5});await p.mouse.up();check('a drag that starts on a medal does not open it',await p.evaluate(()=>workshopDebug.screen==='map'));
+  await p.waitForTimeout(500);await p.mouse.wheel(0,600);await p.click('[aria-label="Back to level 51"]',{timeout:5000});await p.waitForTimeout(1100);check('one tap returns to the current level',Math.abs(await cam()-top)<2);
+  await p.click('[aria-label="Level 50"]');check('earlier levels can be replayed from the map',await p.evaluate(()=>workshopDebug.play?.n===50));
   check('no page errors',errors.length===0);console.log(errors.slice(0,3).join('\n'));await b.close();process.exit(bad?1:0);
 })();

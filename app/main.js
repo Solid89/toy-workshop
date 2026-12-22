@@ -14,7 +14,7 @@ const calm = () => { const m = stock().settings.motion; return m === 'reduced' |
 const ms = v => calm() ? 0 : v;
 
 let W = 1024, H = 1536, scale = 1, offX = 0, dpr = 1, screen = 'map';
-let play = null, travel = null, anims = [], selected = 1;
+let play = null, anims = [], selected = 1;
 const now = () => performance.now();
 const tween = (dur, done) => { const a = {t0:now(), dur:Math.max(1, ms(dur)), done}; anims.push(a); return a; };
 const prog = a => Math.min(1, (now() - a.t0) / a.dur);
@@ -27,7 +27,7 @@ function layout() {
   scale = Math.min(w/1024, h/1536); W = 1024; H = Math.max(1536, h/scale); offX = (w - 1024*scale)/2;
   placeHits();
 }
-const shift = () => { const extra = H - 1536; return {head:extra*.3, board:extra*.55, tools:extra*.8, map:extra/2}; };
+const shift = () => { const extra = H - 1536; return {head:extra*.3, board:extra*.55, tools:extra*.8}; };
 const toStage = e => [(e.clientX - offX)/scale, e.clientY/scale];
 function button(label, x, y, w, h, fn) {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', label);
@@ -44,64 +44,46 @@ function placeHits() {
     [['Freeze timer',useFreeze],['Hammer: break one block',useHammer],['Hourglass: add time',useSand],['Restart level',restart]]
       .forEach(([label, fn], i) => button(label, [112,322,526,735][i], 1300+s.tools, 176, 182, fn));
   } else {
-    button('Settings', 915, 20+s.map, 92, 92, openSettings);
-    button('Play level ' + selected, 150, 1268+s.map, 724, 200, () => startLevel(selected));
-    const first = windowStart();
-    NODES.forEach(([x,y], i) => { const n = first+i; if (n >= 1 && n <= C.LAST)
-      button((save.unlocked(n) ? 'Level ' : 'Locked level ') + n, x-78, y-78+s.map, 156, 156, () => choose(n)); });
-    button('Earlier levels', 36, 990+s.map, 170, 110, () => page(-3));
-    button('Later levels', 818, 1180+s.map, 170, 100, () => page(3));
+    placeMapHits();
   }
 }
 
 // ---------- world map ----------
-const NODES = [[473,1108],[556,912],[405,750],[556,474],[540,254]];
-let mapFocus = 1;
-const windowStart = () => mapFocus - 3;
-function page(d) { const next = Math.max(1, Math.min(save.current(), mapFocus + d)); if (next === mapFocus) return; mapFocus = selected = next; sfx('tap'); placeHits(); }
-function choose(n) { if (!save.unlocked(n)) { sfx('bump'); say('Level ' + n + ' is locked'); return; } selected = n; sfx('tap'); startLevel(n); }
+let road = null, recall = null;
+const map = workshopMap.create({g, D, now, calm, sfx:n => sfx(n), H:() => H, current:() => save.current(), selected:() => selected, coins:() => stock().coins,
+  through:() => stock().completedThrough});
+function placeMapHits() {
+  const s = map.hud();
+  // Every medal is a real button on a strip that moves with the track, so taps, keyboards and screen readers all work.
+  road = document.createElement('div'); road.id = 'road'; hits.append(road);
+  for (let n = 1; n <= C.LAST; n++) {
+    const b = button((save.unlocked(n) ? 'Level ' : 'Locked level ') + n, workshopMap.across(n)-84, -workshopMap.height(n)-84, 168, 168, () => choose(n));
+    b.addEventListener('focus', () => { hits.scrollTop = 0; if (b.matches(':focus-visible')) map.goTo(n, 300); }); road.append(b);
+  }
+  recall = button('Back to level ' + save.current(), 372, 1186+s.play, 280, 76, () => { sfx('tap'); map.goTo(save.current(), 900); });
+  button('Settings', 915, 18+s.top, 92, 92, openSettings);
+  button('Play level ' + selected, 150, 1268+s.play, 724, 200, () => startLevel(selected));
+  followMap();
+}
+function followMap() { if (!road?.isConnected) return; road.style.transform = `translateY(${(map.base()+map.cam)*scale}px)`; recall.style.display = map.away() && !map.riding ? '' : 'none'; }
+function choose(n) { if (map.riding) return; if (!save.unlocked(n)) { sfx('bump'); say('Level ' + n + ' is locked'); return; } selected = n; sfx('tap'); startLevel(n); }
+// `from`: the level just won for the first time, which the robot now rides up from.
 function openMap(from) {
-  leavePlay(); screen = 'map'; selected = mapFocus = save.current(); travel = null;
-  if (from && from < mapFocus) {
-    travel = {from, a:tween(1100, () => { travel = null; if (from === 50 && mapFocus === 51) info('Clockwork Atelier', 'World 1 is complete. Keys and locks await upstairs.', [['Continue', () => {}, 'go']]); })};
-  }
-  placeHits(); say('World map. Level ' + mapFocus + ' is next.');
+  const played = play?.n, here = save.current(), first = screen === 'map' && !road; leavePlay(); screen = 'map'; selected = here; map.stop();
+  const at = workshopMap.height;
+  if (from && from < here) map.travel(from, () => { if (from === 50 && here === 51 && screen === 'map') info('Clockwork Atelier', 'World 1 is complete. Keys and locks await upstairs.', [['Continue', () => {}, 'go']]); });
+  else if (first) map.look(at(here), 1500, at(here)-900);
+  else if (played && Math.abs(played-here) > 3) map.look(at(played));
+  else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150);
+  placeHits(); say('World map. Level ' + here + ' is next.');
 }
-function medal(n, x, y, here = save.current()) {
-  if (n > C.LAST) { g.drawImage(D.images.node_locked, x-110, y-110); D.text(g, 'SOON', x, y-10, 34); return; }
-  const done = n < 1 || n <= stock().completedThrough, current = n === here && !done;
-  const art = done ? 'node_done' : current ? 'node_now' : 'node_locked';
-  if (current) { g.save(); g.shadowColor = '#ff9a1f'; g.shadowBlur = 40 + (calm() ? 0 : 16*Math.sin(now()/300)); g.drawImage(D.images[art], x-110, y-110); g.restore(); }
-  else g.drawImage(D.images[art], x-110, y-110);
-  D.text(g, n < 1 ? '★' : String(n), x, y - (current ? 4 : 17), current ? 78 : 60, done || current ? '#fdf0d4' : '#e8ddc6');
-}
-// A spark climbs the track from the finished medal to the next one.
-function spark(t) {
-  const [x0,y0] = NODES[3], [x1,y1] = NODES[4], at = k => [x0 + (x1-x0)*k - Math.sin(k*Math.PI)*235, y0 + (y1-y0)*k];
-  for (let i = 10; i >= 0; i--) { const [x,y] = at(Math.max(0, t - i*.025)); g.save(); g.globalAlpha = 1 - i/11; g.fillStyle = '#ffe9a8'; g.shadowColor = '#ffb020'; g.shadowBlur = 30;
-    g.beginPath(); g.arc(x, y, 22 - i*1.6, 0, 7); g.fill(); g.restore(); }
-}
-function drawMap() {
-  const s = shift(), img = D.images.map, left = -offX/scale, width = innerWidth/scale;
-  if (s.map > 0) {
-    g.fillStyle = '#0c1522'; g.fillRect(left, 0, width, s.map+2);
-    g.fillStyle = g.createPattern(D.images.fabric, 'repeat'); g.fillRect(left, 1530+s.map, width, H);
-  }
-  g.save(); g.translate(0, s.map); g.drawImage(img, 0, 0);
-  if (s.map > 0) for (const [y0,y1,c] of [[0,70,'12,21,34'],[1536,1446,'6,38,43']]) {
-    const fade = g.createLinearGradient(0, y0, 0, y1); fade.addColorStop(0, `rgba(${c},1)`); fade.addColorStop(1, `rgba(${c},0)`); g.fillStyle = fade; g.fillRect(0, Math.min(y0,y1), 1024, Math.abs(y1-y0)); }
-  const state = stock(), t = travel ? prog(travel.a) : 1;
-  D.text(g, state.coins.toLocaleString('en-US').replace(',', ''), 848, 63, 30);
-  // While travelling, show the window the player just left, then switch.
-  const focus = travel ? travel.from : mapFocus;
-  NODES.forEach(([x,y], i) => medal(focus-3+i, x, y, travel ? -1 : save.current()));
-  if (travel) spark(ease(t));
-  D.text(g, mapFocus <= 51 ? 'World 1' : 'World 2', 154, 877, 34);
-  D.text(g, 'Play Level ' + selected, 512, 1366, 76);
-  if (mapFocus > 1) D.text(g, '▼', 120, 1045, 44, '#e8c36a');
-  if (mapFocus < save.current()) D.text(g, '▲', 904, 1228, 44, '#e8c36a');
-  g.restore();
-}
+const onMap = () => screen === 'map' && !dialog.open;
+addEventListener('pointerdown', e => { if (onMap() && e.button <= 0) map.down(e.pointerId, e.clientY/scale); });
+addEventListener('pointermove', e => { if (onMap()) map.drag(e.pointerId, e.clientY/scale); });
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, e => map.release(e.pointerId));
+addEventListener('click', e => { if (screen === 'map' && map.justScrolled() && hits.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+addEventListener('wheel', e => { if (onMap()) map.nudge(-e.deltaY/scale*(e.deltaMode ? 30 : 1)); }, {passive:true});
+addEventListener('keydown', e => { if (!onMap()) return; const d = {ArrowUp:1, ArrowDown:-1, PageUp:5, PageDown:-5}[e.key]; if (d) { e.preventDefault(); map.nudge(d*workshopMap.GAP); } });
 
 // ---------- play ----------
 const levelData = n => data.levels[n-1];
@@ -113,7 +95,7 @@ function startLevel(n) {
   play = {n, level, par:entry.par, engine, drag:makeDrag(engine), session:workshopSession.create({seconds:level.countdownSeconds}),
     offsets:new Map(), ghosts:[], board:D.boardFor(level.columns, level.rows), armed:false, hammerUsed:false, pointer:null, held:null,
     note:'', noteUntil:0, result:null, shards:[], start:new Map(engine.snapshot().map(p => [p.id, p])), lastSecond:null, sandFx:null, robot:workshopRobot.create(), gulps:[]};
-  screen = 'game'; travel = null; placeHits();
+  screen = 'game'; map.stop(); placeHits();
   say('Level ' + n + '. ' + WORLD(n) + '. Drag blocks to the gate of their color.');
   const intro = {arrows:['Arrow blocks','Arrow blocks only slide the way their arrows point.'], ice:['Frozen blocks','The number shows how many blocks must leave before the ice melts.'],
     crate:['Crates','A crate opens after enough blocks have left the board.'], screw:['Screws','Screwed blocks stay put until the screwdriver of their color leaves.'],
@@ -284,9 +266,17 @@ function drawGame() {
   // match the fabric to the header's darker lower edge
   const shade = g.createLinearGradient(0, s.head+330, 0, s.head+520); shade.addColorStop(0, 'rgba(0,14,18,0)'); shade.addColorStop(1, 'rgba(0,14,18,.12)');
   g.fillStyle = shade; g.fillRect(-offX/scale, s.head+330, innerWidth/scale, H);
-  g.drawImage(D.images.gearl, 0, H-158); g.drawImage(D.images.gearr, 918, H-121);
+  const gears = cogs.update(now(), frozen || calm()), cog = (i, art, x, y, k = 1) => workshopGears.draw(g, D.images['gear_'+art], x, y, gears[i].angle, k);
+  cog(3, 'd', -13, H-30); cog(4, 'e', 1016, H-2);
   g.save(); g.translate(0, s.head);
   g.drawImage(D.images['head'+ice], 0, 0);
+  if (!frozen) { // the frozen header has its own, held fast by the ice
+    g.save(); g.beginPath(); g.rect(-400, -400, 2400, 900); g.arc(119, 64, 42, 0, 7, true); g.clip();
+    D.baked(g, 'cogshade', [-120,-120,260,290], q => { q.fillStyle = '#000'; for (const [x,y,r] of [[58,46,34],[8,74,50],[-8,6,76]]) { const v = q.createRadialGradient(x, y, r*.6, x, y, r+14); v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-120, -120, 260, 290); } });
+    cog(2, 'dim', 56, 42, .66); cog(1, 'b', 5.5, 67.5); cog(0, 'a', -12, -3); g.restore();
+    D.baked(g, 'cogshade2', [950,260,170,170], q => { const v = q.createRadialGradient(1036, 348, 30, 1036, 348, 66); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(950, 260, 170, 170); });
+    cog(5, 'c', 1034, 341);
+  }
   D.text(g, 'Level ' + p.n, 511, 47, 42);
   D.text(g, WORLD(p.n), 511, 84, 24, '#ffc93d', 800, 'center', 2);
   D.text(g, 'Moves ' + snap.moves + '  ·  par ' + p.par, 511, 146, 25);
@@ -306,6 +296,8 @@ function drawGame() {
   if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width + 48;
     g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
 }
+// The corner gears, each on its own clock: big, middle and small top left, fine-toothed and riveted at the bottom, one on the right.
+const cogs = workshopGears.create([15,16,16,34,6,16]);
 // He watches the block being moved.
 function gaze(p) {
   const piece = p.held && p.engine.snapshot().find(x => x.id === p.held); if (!piece) return null;
@@ -402,7 +394,7 @@ function frame() {
   for (const a of anims.filter(a => t - a.t0 >= a.dur)) { anims.splice(anims.indexOf(a), 1); a.done?.(); }
   g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight);
   g.setTransform(dpr*scale,0,0,dpr*scale,dpr*offX,0);
-  if (screen === 'map') drawMap();
+  if (screen === 'map') { map.draw(); followMap(); }
   else if (play) {
     const s = play.session.tick();
     if (s.state === 'failed' && !play.result) fail();
@@ -424,5 +416,5 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('storage', () => { if (screen === 'map') placeHits(); });
 Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { layout(); openMap(); frame(); document.body.dataset.ready = 'true'; });
 // Read-only hook for automated browser checks.
-globalThis.workshopDebug = {get play() { return play; }, get screen() { return screen; }, toClient:(col, row) => [offX + (play.board.x + col*play.board.s)*scale, (play.board.y + shift().board + row*play.board.s)*scale], save:() => stock()};
+globalThis.workshopDebug = {get play() { return play; }, get screen() { return screen; }, toClient:(col, row) => [offX + (play.board.x + col*play.board.s)*scale, (play.board.y + shift().board + row*play.board.s)*scale], save:() => stock(), map, cogs};
 })();

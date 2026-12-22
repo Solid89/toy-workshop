@@ -11,6 +11,14 @@ test('100 levels, two worlds, every one solvable without tools by its stored rep
     a.ok(L.countdownSeconds>=45);
     const r=verifyReplay(L,shapes,e.replay);a.equal(r.ok,true,`level ${i+1}: ${r.reason}`);});
 });
+test('every exit is exactly as long as the largest block of its color needs',()=>{
+  const size=(p,side)=>{const r=shapes[p.shape].rows;return side==='left'||side==='right'?r.length:r[0].length;};
+  for(const {level:L} of entries){
+    for(const g of L.gates){const users=L.pieces.filter(p=>p.color===g.color||p.inner===g.color);a.ok(users.length,`level ${L.number}: ${g.color} exit has a block`);
+      a.equal(g.span,Math.max(...users.map(p=>size(p,g.side))),`level ${L.number}: ${g.color} exit on the ${g.side}`);}
+    for(const c of new Set(L.pieces.flatMap(p=>[p.color,p.inner]).filter(Boolean)))a.ok(L.gates.some(g=>g.color===c),`level ${L.number}: ${c} has an exit`);
+  }
+});
 test('no board repeats, including recolours',()=>{
   const seen=new Set(entries.map(e=>e.level.columns+'x'+e.level.rows+':'+e.level.pieces.map(p=>[p.shape,p.column,p.row]).sort().join(';')));
   a.equal(seen.size,100);

@@ -8,6 +8,8 @@ const workshopDraw = (() => {
   function memo(key,make){let v=cache.get(key);if(!v){v=make();cache.set(key,v);}return v;}
   // Draw once at double size into a stage rectangle, then reuse: glows and shadows are costly every frame.
   function baked(g,key,[x,y,w,h],draw){const c=memo('z'+key,()=>{const c=canvas(w*2,h*2),q=c.getContext('2d');q.scale(2,2);q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x,y,w,h);}
+  // The same at stage size, for large soft washes.
+  function baked1(g,key,[x,y,w,h],draw){const c=memo('y'+key,()=>{const c=canvas(w,h),q=c.getContext('2d');q.translate(-x,-y);draw(q);return c;});g.drawImage(c,x,y,w,h);}
   function mix(hex,to,t){const a=parseInt(hex.slice(1),16),b=parseInt(to.slice(1),16);
     return '#'+[16,8,0].map(s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t).toString(16).padStart(2,'0')).join('');}
   function round(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
@@ -209,5 +211,5 @@ const workshopDraw = (() => {
     const gr=g.createLinearGradient(x,y-27,x,y+27);gr.addColorStop(0,'#ffd65c');gr.addColorStop(1,'#eea00c');g.fillStyle=gr;g.beginPath();g.arc(x,y,27,0,7);g.fill();g.restore();
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.min(n,999)),x,y+2);
   }
-  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,mech,crate,clock,badge,mix,baked};
+  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,mech,crate,clock,badge,mix,baked,baked1,memo,canvas};
 })();
