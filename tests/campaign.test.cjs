@@ -15,9 +15,10 @@ test('no board repeats, including recolours',()=>{
   const seen=new Set(entries.map(e=>e.level.columns+'x'+e.level.rows+':'+e.level.pieces.map(p=>[p.shape,p.column,p.row]).sort().join(';')));
   a.equal(seen.size,100);
 });
-test('difficulty rises across bands (average drags and block count)',()=>{
+test('difficulty rises through each world: more drags, more blocks and more blocks to move aside',()=>{
   const avg=(f,t,k)=>entries.slice(f,t).reduce((s,e)=>s+k(e),0)/(t-f);
-  for(const k of [e=>e.par,e=>e.level.pieces.length]){a.ok(avg(0,10,k)<avg(10,25,k));a.ok(avg(10,25,k)<avg(25,50,k));a.ok(avg(50,70,k)<avg(80,100,k));}
+  for(const k of [e=>e.par,e=>e.level.pieces.length,e=>e.shift])for(const [w,x,y,z] of [[0,10,25,50],[51,65,80,100]]){a.ok(avg(w,x,k)<avg(x,y,k));a.ok(avg(x,y,k)<avg(y,z,k));}
+  for(const e of entries.slice(8))a.ok(e.shift>=1,`level ${e.level.number} needs planning, not just the right order`);
 });
 test('levels unlock in order and each reward is paid once',()=>{
   const s=mem(),c=C.open(s);a.equal(c.current(),1);a.equal(c.unlocked(2),false);a.throws(()=>c.win(2,5));
