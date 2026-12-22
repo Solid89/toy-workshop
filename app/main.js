@@ -112,7 +112,7 @@ function startLevel(n) {
   const engine = workshopGeometry.create(level, data.shapes);
   play = {n, level, par:entry.par, engine, drag:makeDrag(engine), session:workshopSession.create({seconds:level.countdownSeconds}),
     offsets:new Map(), ghosts:[], board:D.boardFor(level.columns, level.rows), armed:false, hammerUsed:false, pointer:null, held:null,
-    note:'', noteUntil:0, result:null, shards:[], start:new Map(engine.snapshot().map(p => [p.id, p])), lastSecond:null, sandFx:null};
+    note:'', noteUntil:0, result:null, shards:[], start:new Map(engine.snapshot().map(p => [p.id, p])), lastSecond:null, sandFx:null, robot:workshopRobot.create(), gulps:[]};
   screen = 'game'; travel = null; placeHits();
   say('Level ' + n + '. ' + WORLD(n) + '. Drag blocks to the gate of their color.');
   const intro = {arrows:['Arrow blocks','Arrow blocks only slide the way their arrows point.'], ice:['Frozen blocks','The number shows how many blocks must leave before the ice melts.'],
@@ -127,7 +127,7 @@ function restart() {
   if (!play) return; const n = play.n, from = new Map(play.engine.snapshot().map(p => [p.id, p])), shown = play;
   if (dialog.open) dialog.close();
   const level = shown.level, engine = workshopGeometry.create(level, data.shapes);
-  shown.engine = engine; shown.drag = makeDrag(engine); shown.session.restart(); shown.offsets.clear(); shown.ghosts = []; shown.shards = [];
+  shown.engine = engine; shown.drag = makeDrag(engine); shown.session.restart(); shown.offsets.clear(); shown.ghosts = []; shown.shards = []; shown.gulps = [];
   Object.assign(shown, {armed:false, hammerUsed:false, pointer:null, held:null, result:null, note:'', sandFx:null, lastSecond:null});
   anims = [];
   // Every block glides back from where it was; departed blocks drop in from their gate.
@@ -164,10 +164,28 @@ function move(e) {
   if (!d) return;
   const o = play.offsets.get(d.id), step = [Math.round(d.dx), Math.round(d.dy)];
   if (step.join() !== o.cell.join()) sfx('tick');
-  o.dx = d.dx; o.dy = d.dy; o.cell = step;
+  o.dx = d.dx; o.dy = d.dy; o.cell = step; o.pull = 0;
+  attract(d, o);
 }
-function cancel() {
-  if (!play || play.pointer === null) return;
+// Exits are magnetic: a block heading for its own open exit leans toward it, then is taken without letting go.
+const PULL_FROM = 1.1, TAKE_AT = .5, INTENT = .2;
+function attract(d, o) {
+  const engine = play.engine, dir = [Math.sign(d.dx), Math.sign(d.dy)], travelled = Math.abs(d.dx) + Math.abs(d.dy);
+  if (travelled < INTENT) return;
+  const path = engine.exitPath(d.id, ...dir); if (!path) return;
+  const piece = engine.snapshot().find(p => p.id === d.id), cells = workshopGeometry.occupiedCells(piece, data.shapes);
+  const toWall = Math.min(...cells.map(([x,y]) => dir[0] < 0 ? x : dir[0] > 0 ? engine.columns-1-x : dir[1] < 0 ? y : engine.rows-1-y));
+  const left = toWall - travelled;
+  if (left > PULL_FROM) return;
+  o.pull = Math.min(1, (PULL_FROM-left)/(PULL_FROM-TAKE_AT)); o.gate = path.gateId;
+  const lean = .22*o.pull*o.pull; o.dx += dir[0]*lean; o.dy += dir[1]*lean;
+  if (left > TAKE_AT) return;
+  play.drag.finish(false); play.pointer = play.held = null;
+  const dx = dir[0]*path.distance, dy = dir[1]*path.distance;
+  settle(d.id, piece, o, {id:d.id, dx, dy, ...engine.exit(d.id, dx, dy)});
+}
+function cancel(e) {
+  if (!play || play.pointer === null || (e?.pointerId !== undefined && e.pointerId !== play.pointer)) return;
   play.drag.finish(false); play.offsets.delete(play.held); play.pointer = play.held = null;
 }
 function up(e) {
@@ -176,14 +194,23 @@ function up(e) {
   play.drag.update(...cellAt(...toStage(e)));
   const id = play.held, engine = play.engine, before = engine.snapshot().find(p => p.id === id), o = play.offsets.get(id);
   const result = play.drag.finish(true); play.pointer = play.held = null;
+  settle(id, before, o, result);
+}
+// Shows whatever the engine decided: a departure, a peeled shell or a slide into place.
+function settle(id, before, o, result) {
+  const engine = play.engine;
   const after = engine.snapshot().find(p => p.id === id);
+  if (result.exited || result.peeled) {
+    const gate = play.level.gates.find(gt => gt.id === result.gateId), dir = [Math.sign(result.dx), Math.sign(result.dy)];
+    const cells = cellsOf(before), wide = Math.max(...cells.map(c => c[0]))+1, tall = Math.max(...cells.map(c => c[1]))+1;
+    const reach = (dir[0] < 0 ? before.column+wide : dir[0] > 0 ? engine.columns-before.column : dir[1] < 0 ? before.row+tall : engine.rows-before.row) + .6;
+    const from = [o.dx, o.dy], far = Math.max(.5, reach - Math.abs(o.dx+o.dy)), piece = {...before, inner:null};
+    const ghost = {piece, cells, from, to:[dir[0]*reach, dir[1]*reach], gate}, gulp = {gate}, p = play;
+    p.ghosts.push(ghost); ghost.a = tween(170 + 75*Math.min(4, far), () => { p.ghosts = p.ghosts.filter(x => x !== ghost); });
+    p.gulps.push(gulp); gulp.a = tween(ghost.a.dur + 260, () => { p.gulps = p.gulps.filter(x => x !== gulp); });
+  }
   if (result.exited) {
     play.offsets.delete(id);
-    const gate = play.level.gates.find(gt => gt.id === result.gateId), dir = [Math.sign(result.dx), Math.sign(result.dy)];
-    const cells = cellsOf(before), span = dir[0] ? Math.max(...cells.map(c => c[0]))+1 : Math.max(...cells.map(c => c[1]))+1;
-    const reach = dir[0] < 0 ? before.column+span : dir[0] > 0 ? engine.columns-before.column : dir[1] < 0 ? before.row+span : engine.rows-before.row;
-    const ghost = {piece:before, cells, from:[o.dx, o.dy], to:[dir[0]*reach, dir[1]*reach], gate};
-    play.ghosts.push(ghost); ghost.a = tween(260, () => { if (play) play.ghosts = play.ghosts.filter(x => x !== ghost); });
     sfx('exit');
     if (result.keyId) { note('Lock opened'); sfx('unlock'); }
     else if (result.driver) { note('Unscrewed'); sfx('unlock'); }
@@ -215,7 +242,8 @@ function finish(round) {
 }
 function fail() {
   const p = play; p.result = 'failed'; cancel(); p.armed = false; sfx('fail');
-  tween(500, () => { if (play === p) info("Time's up", 'The workshop clock ran out. Try a different order.', [['Try again', restart, 'go'], ['World map', () => openMap()]], true); });
+  // Leave the robot time to duck behind the placard before the dialog covers him.
+  tween(1500, () => { if (play === p) info("Time's up", 'The workshop clock ran out. Try a different order.', [['Try again', restart, 'go'], ['World map', () => openMap()]], true); });
 }
 // ---------- tools ----------
 const running = () => play && !play.result && !dialog.open && (play.session.snapshot().state === 'ready' || play.session.canCommit());
@@ -273,25 +301,25 @@ function drawGame() {
   D.text(g, WORLD(p.n), 511, 84, 24, '#ffc93d', 800, 'center', 2);
   D.text(g, 'Moves ' + snap.moves + '  ·  par ' + p.par, 511, 146, 25);
   D.text(g, String(stock().coins), 806, 66, 30);
+  const robot = p.robot.update(snap, p.level.countdownSeconds, {now:now(), look:gaze(p), calm:calm()});
+  if (!frozen) { workshopRobot.back(g, D.images, robot); g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetY = 7; g.drawImage(D.images.placard, 235, 210); g.restore(); }
   D.clock(g, {seconds:snap.seconds, total:p.level.countdownSeconds, frozen, failed:snap.state === 'failed'});
-  blink(snap);
+  if (!frozen) workshopRobot.front(g, D.images, robot);
   if (p.sandFx) { const t = prog(p.sandFx); g.globalAlpha = 1 - t*t; D.text(g, '+30s', 512, 420 - t*60, 56, '#ffd65c'); g.globalAlpha = 1; }
   g.restore();
   g.save(); g.translate(0, s.board); drawBoard(p, frozen); g.restore();
   g.save(); g.translate(0, s.tools); drawTools(p, frozen); g.restore();
-  if (frozen) g.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H);
+  // the frozen header brings its own frost, so the border starts beside it
+  if (frozen) { g.save(); g.beginPath(); g.rect(0, s.head, 1024, H); g.clip(); g.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H); g.restore(); }
   const msg = now() < p.noteUntil ? p.note : '';
   if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width + 48;
     g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
 }
-// The robot blinks, and worries when time is short.
-function blink(snap) {
-  if (calm()) return;
-  const t = now() % 4200, worried = snap.state === 'playing' && snap.seconds <= 10;
-  const lid = t < 140 ? Math.sin(t/140*Math.PI) : 0;
-  if (lid > 0) for (const [x,y,r] of [[720,180,15],[760,189,14]]) {
-    g.save(); g.beginPath(); g.ellipse(x, y, r, r*1.15, .2, 0, 7); g.clip(); g.fillStyle = '#4e9a9e'; g.fillRect(x-r-2, y-r*1.2, 2*r+4, 2.4*r*lid); g.restore(); }
-  if (worried) { g.fillStyle = 'rgba(150,215,255,.9)'; const d = (now()/12) % 34; g.beginPath(); g.ellipse(816, 150+d, 7, 11, 0, 0, 7); g.fill(); }
+// He watches the block being moved.
+function gaze(p) {
+  const piece = p.held && p.engine.snapshot().find(x => x.id === p.held); if (!piece) return null;
+  const o = p.offsets.get(p.held) ?? {dx:0, dy:0};
+  return [(piece.column+o.dx+.5)/p.board.columns*2-1.4, (piece.row+o.dy+.5)/p.board.rows*2-1];
 }
 function drawBoard(p, frozen) {
   const b = p.board, engine = p.engine, pieces = engine.snapshot();
@@ -299,11 +327,15 @@ function drawBoard(p, frozen) {
   const tile = D.tile(b.s, frozen);
   for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) g.drawImage(tile, b.x + x*b.s, b.y + y*b.s);
   const used = new Set([...pieces, ...p.ghosts.map(x => x.piece)].flatMap(x => [x.color, x.inner]).filter(Boolean));
-  for (const gt of p.level.gates) D.gate(g, gt, b, {dim:!used.has(gt.color)});
+  const heldAt = p.held && p.offsets.get(p.held);
+  const glow = gt => { const gulp = p.gulps.find(x => x.gate === gt), t = gulp ? prog(gulp.a) : 1;
+    return Math.max(gulp ? (t < .5 ? 1 : 2-2*t) : 0, heldAt?.pull && heldAt.gate === gt.id ? .75*heldAt.pull : 0); };
+  const look = gt => ({dim:!used.has(gt.color), pull:glow(gt)});
+  for (const gt of p.level.gates) D.gateFloor(g, gt, b, look(gt));
   const at = piece => { const o = p.offsets.get(piece.id); let dx = 0, dy = 0;
     if (o) { const k = o.anim ? 1 - ease(prog(o.anim)) : 1; dx = o.dx*k; dy = o.dy*k; }
     return [b.x + (piece.column+dx)*b.s, b.y + (piece.row+dy)*b.s]; };
-  g.save(); g.beginPath(); g.rect(b.x-14, b.y-14, b.w+28, b.h+28); g.clip();
+  g.save(); D.openings(g, p.level.gates, b); g.clip();
   const order = [...pieces].sort((a,c) => (a.id === p.held) - (c.id === p.held) || a.row - c.row);
   for (const piece of order) {
     if (piece.crate && engine.crateAt(piece.column + cellsOf(piece)[0][0], piece.row + cellsOf(piece)[0][1])) continue;
@@ -315,14 +347,12 @@ function drawBoard(p, frozen) {
   }
   for (const c of p.level.crates ?? []) if (c.open > engine.exitCount()) D.crate(g, b, {...c, left:c.open - engine.exitCount()});
   g.restore();
-  // Departing blocks slide under the lip of their own gate.
+  // A departing block accelerates over the chute floor and under the lip, as if drawn in.
   for (const ghost of p.ghosts) {
-    const t = ease(prog(ghost.a)), dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*t, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*t;
-    const side = ghost.gate.side, clip = {x:b.x, y:b.y, w:b.w, h:b.h};
-    if (side === 'left') { clip.x -= 40; clip.w += 40; } if (side === 'right') clip.w += 40; if (side === 'top') { clip.y -= 40; clip.h += 40; } if (side === 'bottom') clip.h += 40;
-    g.save(); g.beginPath(); g.rect(clip.x, clip.y, clip.w, clip.h); g.clip(); drawPiece(ghost.piece, b.x + (ghost.piece.column+dx)*b.s, b.y + (ghost.piece.row+dy)*b.s, engine); g.restore();
-    D.gate(g, ghost.gate, b, {lipOnly:true});
+    const t = prog(ghost.a)**1.9, dx = ghost.from[0] + (ghost.to[0]-ghost.from[0])*t, dy = ghost.from[1] + (ghost.to[1]-ghost.from[1])*t;
+    g.save(); D.openings(g, [ghost.gate], b); g.clip(); drawPiece(ghost.piece, b.x + (ghost.piece.column+dx)*b.s, b.y + (ghost.piece.row+dy)*b.s, engine); g.restore();
   }
+  for (const gt of p.level.gates) D.gateLip(g, gt, b, look(gt));
   for (const fx of p.shards) {
     const t = prog(fx.a), x0 = b.x + fx.piece.column*b.s, y0 = b.y + fx.piece.row*b.s;
     g.save(); g.globalAlpha = 1 - t; g.fillStyle = D.PAINT[fx.piece.color];

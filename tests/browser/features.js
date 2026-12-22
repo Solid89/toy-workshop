@@ -28,7 +28,17 @@ const {chromium}=require('playwright'),path=require('node:path');const shots=pro
   await p.screenshot({path:shots+'/features_game.png'});
   await p.evaluate(()=>{const t=performance.now.bind(performance);performance.now=()=>t()+600000;});
   await p.evaluate(()=>workshopDebug.play.session.start());await p.evaluate(()=>{const t=performance.now.bind(performance);performance.now=()=>t()+600000;});
-  await p.waitForTimeout(900);check('time runs out into a retry screen',(await title())==="Time's up");
+  await p.waitForTimeout(1000);check('robot is fully hidden behind the placard before the dialog',await p.evaluate(()=>workshopDebug.play.robot.pose.hidden===true)&&!(await dlg()));
+  await p.waitForSelector('dialog[open]');check('time runs out into a retry screen',(await title())==="Time's up");
+  // magnetic exit: the block is taken while the finger is still down, as one move
+  await p.click('dialog >> text=Try again');await p.waitForTimeout(500);
+  check('robot comes back on retry',await p.evaluate(()=>!workshopDebug.play.robot.pose.hidden));
+  const first=require('../../content/campaign/001.json').replay.moves;
+  for(const m of first){const pts=await p.evaluate(({id,dx,dy})=>{const q=workshopDebug.play.engine.snapshot().find(q=>q.id===id),c=workshopGeometry.occupiedCells(q,workshopCampaignData.shapes);c.sort((a,b)=>(a[0]*dx+a[1]*dy)-(b[0]*dx+b[1]*dy));const [x,y]=c[0];
+      return [workshopDebug.toClient(x+.5,y+.5),workshopDebug.toClient(x+.5+dx,y+.5+dy)];},{id:m.pieceId,dx:m.dx,dy:m.dy});
+    const n=(await snap()).left;await p.mouse.move(...pts[0]);await p.mouse.down();await p.mouse.move(...pts[1],{steps:12});
+    if(m.action==='exit'){s=await snap();check('exit takes the block before release',s.left===n-1);const mv=s.moves;await p.mouse.up();check('release adds no extra move',(await snap()).moves===mv);break;}
+    await p.mouse.up();}
   // world transition
   await p.evaluate(()=>{const c=workshopCampaign.open(localStorage);for(let n=1;n<=49;n++)c.win(n,9);});
   await p.reload();await p.waitForSelector('body[data-ready]');check('reload resumes at level 50',(await save()).completedThrough===49);

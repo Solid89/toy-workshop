@@ -1,29 +1,8 @@
 """Cut the game's layers out of the three approved screenshots (artwork-source/screens).
-Needs: pip install opencv-python-headless numpy pillow. Output: app/art/*.webp"""
+Needs: pip install opencv-python-headless numpy pillow. Output: app/art/*.webp
+Then run tools/art_robot.py, which replaces head.webp with a robot-free one."""
 import cv2, numpy as np
-from pathlib import Path
-from PIL import Image
-R=Path(__file__).resolve().parents[1]; O=R/'app/art'; S=R/'artwork-source/screens'
-load=lambda n:cv2.cvtColor(cv2.imread(str(S/n)),cv2.COLOR_BGR2BGRA).astype(np.float32)
-def save(n,a,q=88):
-    Image.fromarray(cv2.cvtColor(np.clip(a,0,255).astype(np.uint8),cv2.COLOR_BGRA2RGBA)).save(O/(n+'.webp'),quality=q,method=6)
-def rmask(shape,x0,y0,x1,y1,r,soft=1.5):
-    m=np.zeros(shape[:2],np.uint8)
-    cv2.rectangle(m,(x0+r,y0),(x1-r,y1),255,-1); cv2.rectangle(m,(x0,y0+r),(x1,y1-r),255,-1)
-    for c in ((x0+r,y0+r),(x1-r,y0+r),(x0+r,y1-r),(x1-r,y1-r)): cv2.circle(m,c,r,255,-1,cv2.LINE_AA)
-    return cv2.GaussianBlur(m.astype(np.float32),(0,0),soft)
-def smooth(img,x0,y0,x1,y1,inset,noise=2.0,order=2,mask=None):
-    """repaint a flat plate: polynomial colour fit to its rim, plus grain. Removes baked lettering without smears."""
-    a=img[y0:y1,x0:x1,:3]; h,w=a.shape[:2]; yy,xx=np.mgrid[0:h,0:w]; X=xx/w-.5; Y=yy/h-.5
-    inner=np.zeros((h,w),bool); inner[inset[1]:h-inset[1],inset[0]:w-inset[0]]=True
-    if mask is not None: inner=mask
-    ring=cv2.dilate(inner.astype(np.uint8),np.ones((13,13),np.uint8)).astype(bool)&~inner
-    F=np.stack([np.ones_like(X),X,Y]+([X*X,Y*Y,X*Y] if order==2 else []),2); fit=np.zeros_like(a)
-    for c in range(3): fit[...,c]=F@np.linalg.lstsq(F[ring],a[...,c][ring],rcond=None)[0]
-    g=cv2.GaussianBlur(np.random.default_rng(7).normal(0,1,(h,w)).astype(np.float32),(0,0),1.0); fit+=(g/g.std()*noise)[...,None]
-    al=cv2.GaussianBlur(inner.astype(np.float32),(0,0),3)[...,None]; img[y0:y1,x0:x1,:3]=a*(1-al)+fit*al
-def crop(img,x0,y0,x1,y1,al):
-    c=img[y0:y1,x0:x1].copy(); c[...,3]=al[y0:y1,x0:x1]; return c
+from art_lib import load, save, rmask, smooth, crop
 
 for tag,name in (('','game.png'),('_ice','frozen.png')):
     im=load(name); raw=im.copy()
@@ -68,7 +47,13 @@ for tag,name in (('','game.png'),('_ice','frozen.png')):
         # frost fern border: brighten-only layer from the frozen screenshot
         base=load('game.png'); d=(raw[...,:3]-base[...,:3]).clip(0).mean(2); al=np.clip((raw[...,:3].mean(2)-52)*2.4,0,255)
         yy,xx=np.mgrid[0:1536,0:1024]; edge=np.clip((105-np.minimum(np.minimum(xx,1023-xx),np.minimum(yy,1535-yy)*1.1))/45,0,1)
-        al[:140,335:880]=0; f=raw.copy(); f[...,3]=al*edge; save('frost',f,80)
+        al[:140,335:880]=0; 
+        # frost only: no gears (warm colours), buttons, board rim or tool tiles, which would double up on taller screens
+        warm=cv2.dilate((raw[...,2]>raw[...,0]).astype(np.uint8),np.ones((5,5),np.uint8)); al[warm>0]=0
+        solid=np.zeros(raw.shape[:2],np.float32)
+        for x0,y0,x1,y1 in ((62,14,972,124),(84,124,948,1500)): solid[y0:y1,x0:x1]=1
+        al=al*(1-cv2.GaussianBlur(solid,(0,0),7))
+        f=raw.copy(); f[...,3]=al*edge; save('frost',f,80)
 # one gate sprite, cut from the yellow gate, chevron removed (drawn live), other colours re-tinted in game
 g=load('game.png')[706:924,89:161].copy(); hsv=cv2.cvtColor(g[...,:3].astype(np.uint8),cv2.COLOR_BGR2HSV)
 m=((hsv[...,0]>=8)&(hsv[...,0]<=40)&(hsv[...,1]>110)&(hsv[...,2]>95)).astype(np.uint8)

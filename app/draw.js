@@ -80,32 +80,45 @@ const workshopDraw = (() => {
       g.putImageData(d,0,0);return c;
     });
   }
-  function chevron(g,x,y,side){
-    const a={left:Math.PI,right:0,top:-Math.PI/2,bottom:Math.PI/2}[side];
-    g.save();g.translate(x,y);g.rotate(a);g.strokeStyle='#fdf0d4';g.lineWidth=9;g.lineCap=g.lineJoin='round';
-    g.shadowColor='rgba(0,0,0,.35)';g.shadowOffsetY=2;g.beginPath();g.moveTo(-7,-17);g.lineTo(10,0);g.lineTo(-7,17);g.stroke();g.restore();
-  }
-  // side gates are the sprite; other sides are the same sprite turned.
-  function gate(g,gt,board,{lipOnly=false,dim=false}={}){
-    const art=gateArt(gt.color),len=gt.span*board.s-4,T=70,end=40;
-    const {x,y,w,h,s}=board,along=gt.start*s+2;
-    g.save();
+  // Local frame for every side: wall at x=0, outside is negative x, y runs 0..len along the opening.
+  const T=70,LIP=31;
+  function gateFrame(g,gt,{x,y,w,h,s}){
+    const len=gt.span*s-4,along=gt.start*s+2;
     if(gt.side==='left')g.translate(x+3,y+along);
     else if(gt.side==='right'){g.translate(x+w-3,y+along+len);g.rotate(Math.PI);}
     else if(gt.side==='top'){g.translate(x+along+len,y+3);g.rotate(Math.PI/2);}
     else {g.translate(x+along,y+h-3);g.rotate(-Math.PI/2);}
-    // local frame: gate occupies x -T..0, y 0..len
-    const sw=lipOnly?art.width*.45:art.width,dw=lipOnly?T*.45:T;
-    g.globalAlpha=dim?.38:1;
-    g.drawImage(art,0,0,sw,end,-T,0,dw,end);
-    g.drawImage(art,0,end,sw,art.height-2*end,-T,end,dw,Math.max(0,len-2*end));
-    g.drawImage(art,0,art.height-end,sw,end,-T,len-end,dw,end);
+    return len;
+  }
+  // The coloured chute floor: open to the board, falling into shadow under the lip. `pull` 0..1 lights it up.
+  function gateFloor(g,gt,board,{dim=false,pull=0}={}){
+    const p=PAINT[gt.color];g.save();const len=gateFrame(g,gt,board),x0=-T+LIP-4,w=T-LIP+4;
+    g.globalAlpha=dim?.4:1;
+    if(dim){g.fillStyle='#012624';g.fillRect(x0,0,w,len);}
+    const fall=g.createLinearGradient(x0,0,0,0);fall.addColorStop(0,mix(p,'#000000',.72));fall.addColorStop(.45,mix(p,'#000000',.42));fall.addColorStop(1,mix(p,'#000000',.2));
+    g.fillStyle=fall;g.fillRect(x0,0,w+1,len);
+    for(const [y,h] of [[0,9],[len,-9]]){const e=g.createLinearGradient(0,y,0,y+h);e.addColorStop(0,'rgba(0,0,0,.55)');e.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=e;g.fillRect(x0,Math.min(y,y+h),w,9);}
+    if(pull>0){const l=g.createLinearGradient(x0,0,0,0);l.addColorStop(0,mix(p,'#ffffff',.55));l.addColorStop(1,p);g.globalAlpha=pull*.75;g.fillStyle=l;g.fillRect(x0,0,w+1,len);}
     g.restore();
-    if(!lipOnly){
-      const mid=along+len/2;
-      const cx=gt.side==='left'?x-22:gt.side==='right'?x+w+22:x+mid,cy=gt.side==='top'?y-22:gt.side==='bottom'?y+h+22:y+mid;
-      g.globalAlpha=dim?.4:1;chevron(g,cx,cy,gt.side);g.globalAlpha=1;
-    }
+  }
+  // The raised outer lip, always drawn above the blocks so they slide beneath it.
+  function gateLip(g,gt,board,{dim=false,pull=0}={}){
+    const art=gateArt(gt.color),end=Math.min(40,gt.span*board.s/2-3),sw=art.width*.45;
+    g.save();const len=gateFrame(g,gt,board);
+    if(dim){g.fillStyle='#06383a';round(g,-T,2,LIP,len-4,10);g.fill();}
+    g.globalAlpha=dim?.4:1;
+    if(!dim){g.save();g.shadowColor=pull>0?mix(PAINT[gt.color],'#ffffff',.35):'rgba(0,0,0,.6)';g.shadowBlur=pull>0?10+26*pull:9;g.fillStyle=mix(PAINT[gt.color],'#000000',.35);round(g,-T+2,4,LIP-3,len-8,9);g.fill();g.restore();}
+    g.drawImage(art,0,0,sw,end,-T,0,LIP,end);
+    g.drawImage(art,0,40,sw,art.height-80,-T,end,LIP,Math.max(0,len-2*end));
+    g.drawImage(art,0,art.height-end,sw,end,-T,len-end,LIP,end);
+    g.restore();
+  }
+  // Clip region for blocks: the board plus every chute up to the middle of its lip.
+  function openings(g,gates,b){
+    g.beginPath();g.rect(b.x,b.y,b.w,b.h);const d=T-LIP/2;
+    for(const t of gates){const a=t.start*b.s,l=t.span*b.s;
+      if(t.side==='left')g.rect(b.x-d,b.y+a,d+1,l);else if(t.side==='right')g.rect(b.x+b.w-1,b.y+a,d+1,l);
+      else if(t.side==='top')g.rect(b.x+a,b.y-d,l,d+1);else g.rect(b.x+a,b.y+b.h-1,l,d+1);}
   }
   const SRC={l:65,t:54,r:67,b:53,c:104};
   function frame(g,board,ice){
@@ -114,7 +127,7 @@ const workshopDraw = (() => {
     const xs=[0,c,iw-c,iw],ys=[0,c,ih-c,ih],dx=[X,X+c,X+W-c,X+W],dy=[Y,Y+c,Y+H-c,Y+H];
     for(let i=0;i<3;i++)for(let j=0;j<3;j++){if(i===1&&j===1)continue;
       g.drawImage(img,xs[i],ys[j],xs[i+1]-xs[i],ys[j+1]-ys[j],dx[i]-.5,dy[j]-.5,dx[i+1]-dx[i]+1,dy[j+1]-dy[j]+1);}
-    g.fillStyle='#012624';g.fillRect(board.x-2,board.y-2,board.w+4,board.h+4);
+    g.fillStyle='#012624';g.fillRect(board.x-2,board.y-7,board.w+4,board.h+15);
   }
   const boardFor=(columns,rows,cy=843)=>{const s=Math.floor(Math.min(700/columns,740/rows)),w=s*columns,h=s*rows;return {s,w,h,x:512-w/2,y:cy-h/2,columns,rows};};
   function mech(g,p,cells,s,ox,oy,state){
@@ -184,5 +197,5 @@ const workshopDraw = (() => {
     const gr=g.createLinearGradient(x,y-27,x,y+27);gr.addColorStop(0,'#ffd65c');gr.addColorStop(1,'#eea00c');g.fillStyle=gr;g.beginPath();g.arc(x,y,27,0,7);g.fill();g.restore();
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.min(n,999)),x,y+2);
   }
-  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gate,frame,boardFor,mech,crate,clock,badge,mix};
+  return {PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,mech,crate,clock,badge,mix};
 })();

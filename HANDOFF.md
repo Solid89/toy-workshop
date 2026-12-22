@@ -15,9 +15,14 @@ Continues from checkpoint-35 (96424d4). `python3 tools/build.py`, `node --test t
 - Freeze 10s, hourglass +30s. Countdown = 25 + 4.5 x par (6 x par for levels 1-10), min 45.
 - Par is the shortest solution the search found, not a proven minimum.
 
+## Changes after the first iPhone test
+- Exits have no arrows. Blocks travel over a coloured floor and under the outer lip (`gateFloor`, `gateLip`, `openings` in `app/draw.js`).
+- Magnetic exits: `attract` in `app/main.js`. Lean starts 1.1 cells from the wall, the block is taken at 0.5 cells without lifting the finger. Tune `PULL_FROM`, `TAKE_AT`, `INTENT`.
+- Live robot (`app/robot.js`), cut from the approved screenshot by `tools/art_robot.py`: brows and eyes worry more as time falls, and he hides behind the placard at time-out. While frozen he uses the screenshot's fixed frozen pose.
+
 ## Not done
 - Ring puzzles are not in the campaign, and the ring lab has no screen (`circular.js` kept).
-- Robot: blink and worry only; the checkpoint 35 robot rig and sand/hammer flight effects were not ported.
+- Sand/hammer flight effects from checkpoint 35 were not ported.
 - Restart is a short glide, not a step-by-step rewind (`restart.js` kept, unused by the app).
 - No mid-level save: closing the game restarts that level.
 - Human playtesting of difficulty and timers.
