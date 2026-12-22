@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="felt">#06262b</color>
+  <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/felt</item>
+    <item name="android:statusBarColor">@color/felt</item>
+    <item name="android:navigationBarColor">@color/felt</item>
+    <item name="android:colorAccent">#e8821e</item>
+  </style>
+</resources>

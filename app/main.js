@@ -87,6 +87,8 @@ addEventListener('pointerup', e => { screen === 'game' ? game.up(e, ...toStage(e
 addEventListener('click', e => { if (screen !== 'game' && current().scroll?.justScrolled() && hits.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('wheel', e => { if (!open() && !F.prize) current().wheel?.(e.deltaY/scale*(e.deltaMode ? 30 : 1)); }, {passive:true});
 addEventListener('keydown', e => { if (open() || F.prize || e.target.type === 'range') return; if (e.key === 'Escape') { if (screen === 'game') game.disarm(); else if (screen !== 'map') hits.querySelector('button[aria-label^="Back"]')?.click(); return; } const d = {ArrowUp:-208, ArrowDown:208, PageUp:-1040, PageDown:1040}[e.key]; if (d && current().wheel) { e.preventDefault(); current().wheel(d); } });
+// The Back key of an Android phone, asked by the app made from this game: true when there was something here to go back from.
+globalThis.workshopBack = () => { if (open()) { if (dialog.dataset.sticky !== 'true') dialog.close(); return true; } if (F.prize) return true; if (screen === 'map') return false; hits.querySelector('button[aria-label^="Back"]')?.click(); return true; };
 const rest = () => { if (screen === 'game') game.hold(document.hidden || open()); };
 document.addEventListener('visibilitychange', rest); addEventListener('resize', layout); addEventListener('storage', () => { save.forget(); if (screen === 'map' && !map.riding) refresh(); });
 

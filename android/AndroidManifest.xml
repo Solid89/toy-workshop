@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No internet permission on purpose: the app cannot send or fetch anything. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.toyworkshop">
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <application android:label="Toy Workshop" android:icon="@mipmap/icon" android:theme="@style/Game" android:appCategory="game"
+      android:allowBackup="true" android:hasFragileUserData="true" android:extractNativeLibs="false">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait"
+        android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

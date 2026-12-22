@@ -1,36 +1,27 @@
+// Fills the phone with the rest of the game after the first visit and tells the settings screen how far it is.
 (() => {
-  const status = document.getElementById('offline-status');
-  if (!globalThis.isSecureContext || !globalThis.navigator?.serviceWorker) {
-    status.textContent = 'Offline installation requires HTTPS or a supported localhost browser.';
-    return;
+  const status = globalThis.workshopOffline = {text:'Getting ready for offline play…', ready:false}, say = (text, ready = false) => { status.text = text; status.ready = ready; };
+  const sw = globalThis.isSecureContext && globalThis.navigator?.serviceWorker;
+  if (!sw) return say('Offline play needs a web address that starts with https.');
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const done = () => say(iphone && !installed ? 'Ready offline. Tap Share, then Add to Home Screen.' : 'Ready to play offline.', true);
+  const ask = () => new Promise(answer => { const c = new MessageChannel(), late = setTimeout(() => answer(null), 8000); c.port1.onmessage = e => { clearTimeout(late); c.port1.close(); answer(e.data); }; sw.controller.postMessage('workshop-offline-check', [c.port2]); });
+  let busy = false;
+  async function fill() {
+    if (busy || !sw.controller) return; busy = true;
+    try {
+      for (let round = 0; round < 3; round++) {
+        const have = await ask(); if (!have) return say('Offline play could not be checked.'); if (!have.core) return say('Part of the game is missing. Reconnect and open it again.');
+        const todo = [...have.missing]; let left = todo.length; if (!left) return done();
+        const tell = () => say('Getting ready for offline play: ' + Math.round(100*(1-left/have.total)) + '%'); tell();
+        await Promise.all([0,1,2].map(async () => { while (todo.length) { const path = todo.shift(); try { const r = await fetch('./' + path); if (r.ok) { await r.arrayBuffer(); left--; tell(); } } catch { /* tried again below */ } } }));
+        if (left) await new Promise(ok => setTimeout(ok, 4000));
+      }
+      const have = await ask(); if (have && !have.missing.length) done(); else say('Not all of the game is on this phone yet. Reconnect to finish.');
+    } finally { busy = false; }
   }
-  const sw = navigator.serviceWorker;
-  function check() {
-    if (!sw.controller) return;
-    const channel = new MessageChannel();
-    const timeout = setTimeout(() => { status.textContent = 'Offline readiness could not be verified.'; channel.port1.close(); }, 5000);
-    channel.port1.onmessage = event => {
-      clearTimeout(timeout);
-      channel.port1.close();
-      status.textContent = event.data?.complete === true ? 'Offline package ready.' : 'Offline package incomplete; reconnect to repair.';
-    };
-    sw.controller.postMessage('workshop-offline-check', [channel.port2]);
-  }
-  status.textContent = 'Preparing offline package…';
-  sw.addEventListener('controllerchange', check);
-  sw.register('./offline-sw.js').then(registration => {
-    function monitor(worker) {
-      if (!worker) return;
-      worker.addEventListener('statechange', () => {
-        if (worker.state === 'redundant' && !sw.controller)
-          status.textContent = 'Offline download failed; reconnect and reload.';
-      });
-    }
-    monitor(registration.installing);
-    registration.addEventListener('updatefound', () => monitor(registration.installing));
-    if (sw.controller) check();
-  }).catch(() => {
-    if (sw.controller) check();
-    else status.textContent = 'Offline setup failed; reconnect and reload.';
-  });
+  navigator.storage?.persist?.().catch(() => {});
+  sw.addEventListener('controllerchange', fill); addEventListener('online', fill);
+  sw.register('./offline-sw.js').then(reg => { reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', e => { if (e.target.state === 'redundant' && !sw.controller) say('The download stopped. Reconnect and open the game again.'); })); fill(); })
+    .catch(() => sw.controller ? fill() : say('Offline play could not be set up. Reconnect and open the game again.'));
 })();

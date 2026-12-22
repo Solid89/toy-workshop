@@ -60,16 +60,19 @@ def copy_folders(out):
 def build_offline(standalone):
     source, out = ROOT / "offline", DIST / "offline"
     out.mkdir(parents=True, exist_ok=True)
-    html = standalone.replace("</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"></head>')
+    html = standalone.replace("</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-180.png"></head>')
     html = html.replace("</body>", "<script>" + (source / "register.js").read_text() + "</script></body>")
-    core = {"index.html": html.encode("utf-8"), "manifest.webmanifest": (source / "manifest.webmanifest").read_bytes(),
-            "icon-192.png": (source / "icon-192.png").read_bytes(), "icon.png": (ROOT / "assets/Freeze_Timer.png").read_bytes()}
+    core = {"index.html": html.encode("utf-8"), **{p.name: p.read_bytes() for p in (source / "manifest.webmanifest", *sorted(source.glob("icon-*.png")))}}
     extra = copy_folders(out)
     mark = lambda data: hashlib.sha256(data).hexdigest()[:16]
     worker = (source / "worker.js").read_text()
     lists = {"/*CORE*/": {k: mark(v) for k, v in core.items()}, "/*EXTRA*/": {k: mark(v) for k, v in extra.items()}}
     for key, table in lists.items():
         worker = worker.replace(key + "{}", json.dumps(table, separators=(",", ":")))
+    worker = worker.replace("__REVISION__", mark(json.dumps(lists, sort_keys=True).encode()))
+    for old in out.glob("*"):
+        if old.is_file():
+            old.unlink()
     for name, data in {**core, "offline-sw.js": worker.encode()}.items():
         (out / name).write_bytes(data)
     print(f"Built {out.relative_to(ROOT)} ({len(core) + len(extra) + 1} files, {(sum(map(len, core.values())) + sum(map(len, extra.values()))) / 1e6:.1f} MB)")
