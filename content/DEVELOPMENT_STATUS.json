@@ -1,6 +1,6 @@
 {
-  "checkpoint": 35,
-  "stage": "Mechanic combinations, screws and nested shells",
+  "checkpoint": "58-rc1",
+  "stage": "Release candidate: campaign, new screen layer, offline package",
   "referenceGameRecovery": {
     "file": "Toy_Workshop_Checkpoint_35.zip",
     "testedChecks": 194,
@@ -8,46 +8,21 @@
   },
   "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards. Ring model, snapped drag and button rotation, Ring lab sandbox. Ring transfers, outer gates, inner-key/outer-lock alignment, timed ring puzzle with 14-move shortest solution. 35A: frozen keys and locks, keys and frozen blocks in crates, deadlock rejection, combined board. Offline reload with #fragment fixed. 35B: screwdriver blocks free screwed blocks of the same color (user chose on-board block over a power-up). 35C: one-layer nested shells; combined all-mechanics board. Checkpoint 35 complete for rectangular boards.",
+  "completed": "See HANDOFF.md",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9\u00d79, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
-    "Real iPad/iPhone Safari touch and installed offline check",
-    "Visual refinement and missing map details in audit report",
-    "Human timer and compact touch playtest",
-    "Ring puzzle: tools, saves and restart rewind animation"
+    "Real iPhone/iPad checks",
+    "Human difficulty and timer playtest",
+    "Ring puzzles in campaign",
+    "Full robot reactions"
   ],
-  "exportEvidence": "Chromium played the 14-move ring solution in the standalone export to completion, then reset; no page errors.",
+  "exportEvidence": "All 100 levels played to a saved win in Chromium by pointer drags.",
   "next": {
-    "checkpoint": 36,
-    "goal": "Ascending world map with numbered markers, completed checks, current highlight and locked levels",
-    "model": "Sol 6.2 Work Medium",
-    "dependencies": [
-      "saves",
-      "approved/world-map.webp"
-    ]
+    "goal": "Owner playtest"
   },
   "workflow": "audit/WORKFLOW.md",
   "visualAudit": "audit/VISUAL_AUDIT.md",
-  "assetHashes": {
-    "assets/Canvas_Weave.png": "bfbcfd2f9038fc0cdca3e38fa1251c07f322829768fdcebb516c836b23786788",
-    "assets/Freeze_Frost_Edge.png": "3326e9fc96dd6bac42f0a653e144e34609de208de6b65484ced6e50535b7b2af",
-    "assets/Freeze_Icicles.png": "4fdfff2a409a0d6f6f7bea51806946b1d1ab1af04cdaae15fa0b50e061f0463f",
-    "assets/Freeze_Timer.png": "f368837943475acbf4d7a084c944b0ca0469ee034c31d68252a6708c817f6329",
-    "assets/Hammer.png": "ad3b6e01a57a1d6ee6ee191ae3a8c6e27de2654061dffab61daf88b6f37f8986",
-    "assets/Leather_Grain.png": "d595d6b91032511de022a3b07eecf4545df42ec4ff325ed97f27b0559263bbbc",
-    "assets/Restart.png": "e7047b37564b30d71196a39854f18e014b5312edc3fb55937fcb04f4db45733d",
-    "assets/Robot_Body.png": "39ae17d4203bbeff24ddb5a7e18437136ff5021d2b69121e0327ea4165d18dc8",
-    "assets/Robot_Brow_Left.png": "98dfbe0d88beec422cf14a8319bda6b25414c2956be3ca0faf4634d2acd14859",
-    "assets/Robot_Brow_Right.png": "7ee9d204e84b104c1902427fc69f2653d33dcb5141ba65760c9bc36205279a58",
-    "assets/Robot_Eye_Left.png": "049c4182ab585f8e78d00fd62e2ebd77070af40a70a60a4e33518cc19823333d",
-    "assets/Robot_Eye_Right.png": "0bee7f12d3b05f60940d74d882f71e11eb0e81183df1cfedcc54da45f3d78654",
-    "assets/Robot_Finger_Left.png": "db2ab79229d9e4f524b7972bbcc1462245d393d0a69da966de32c3a26cde5435",
-    "assets/Robot_Finger_Right.png": "4e50b8b83f365580827b9ee2a744ccf1897780cab26ffa417d1d9fb8464e36fc",
-    "assets/Robot_Grip_Side.png": "95afdceec556b19736dcbc466569b81b129d4a3211d8a4dc2a8cc3a399fc79f2",
-    "assets/Robot_Grip_Top.png": "e65b98cdc739e369bbba9b0ae2d868a33f5cd4a7524a99aebc5770978fca3547",
-    "assets/Sand_Timer.png": "b9ad5af1349441a045f583e4ff591d7a1deaea5d2ecfa02f4438ebf370319071",
-    "assets/Workshop_Placard_Charcoal_Teal.png": "c895cce73e94349d02cd101d211610b8f5ba446d0ffe627aaaba3e3cf3795a86"
-  },
+  "assetHashes": {},
   "authoritativeReferences": {
     "artwork-source/approved/main-gameplay.webp": {
       "libraryId": "libfile_fde3_f-c79b39b2185881919ceb19ac044c9a5e_6f1f6dfb518c8191963080c4bff1b419",

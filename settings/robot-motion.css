@@ -1,7 +1,0 @@
-/* Presentation attributes remain in the SVG intrinsic coordinate system.
-   Transition only the character, never the timer, layout or game pieces. */
-.timer-scene { --robot-pose-transition: 0ms; }
-.timer-scene [data-robot-body], .timer-scene [data-robot-part] {
-  transition: transform var(--robot-pose-transition) ease-out,
-              opacity var(--robot-pose-transition) linear;
-}

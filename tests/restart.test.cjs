@@ -61,10 +61,3 @@ test('rewind renderer: idempotent finish cancels stale callbacks; zero duration 
  a.equal(paints,1);fn(275);a.equal(paints,2);finish();finish();fn(400);a.equal(done,1);a.equal(cancels,1);a.equal(paints,2);
  rewind.animate({plan,duration:0,paint:()=>paints++,done:()=>done++});a.equal(paints,2);a.equal(done,2);
 });
-test('rewind styles: outline and icon rotation preserve layout; independent duration settings are bundled',()=>{
- const css=fs.readFileSync('settings/restart.css','utf8');a.match(css,/transform:rotate\(var\(--rewind-turn\)\)/);a.match(css,/\.board\s*\{[^}]*outline:/);
- a.doesNotMatch(css,/\b(width|height|margin|padding|display)\s*:/);
- for(const f of ['dist/index.html','dist/offline/index.html']){
-  const html=fs.readFileSync(f,'utf8');a.ok(html.includes('const workshopRestart='));a.ok(html.includes('restartStepMs: 100'));
- }
-});

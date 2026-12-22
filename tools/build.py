@@ -1,73 +1,47 @@
-"""Build the standalone workshop preview using only Python's standard library."""
-import base64
-import hashlib
-import re
-import json
-from content import load_content
+"""Build the standalone game (dist/index.html) and the offline install folder (dist/offline)."""
+import base64, hashlib, json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "app"
+SCRIPTS = ["geometry.js", "drag.js", "session.js", "saves.js", "app/campaign.js", "app/sound.js", "app/draw.js", "app/main.js"]
 
 
-def game_html(content):
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
-
-    def embed_css(match):
-        source = ROOT / match[1]
-        css = source.read_text(encoding="utf-8")
-        def embed_asset(asset):
-            path = (source.parent / asset[1]).resolve()
-            if path.parent != ROOT / "assets" or path.suffix != ".png":
-                raise ValueError("Unsupported stylesheet asset: " + asset[1])
-            return 'url("data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode("ascii") + '")'
-        css = re.sub(r'url\("([.\w/-]+\.png)"\)', embed_asset, css)
-        return "<style>" + css + "</style>"
-
-    scripts = []
-    def collect_deferred_script(match):
-        if match[1] == "dist/content.js":
-            scripts.append(content_script(content, embed=True))
-        else:
-            scripts.append((ROOT / match[1]).read_text(encoding="utf-8"))
-        return ""
-
-    html = re.sub(r'<link rel="stylesheet" href="\./([\w./-]+\.css)">', embed_css, html)
-    html = re.sub(r'<script defer src="\./([\w./-]+\.js)"></script>', collect_deferred_script, html)
-    if not scripts or html.count("</body>") != 1 or re.search(r'(src|href)="\./', html):
-        raise ValueError("Standalone build contains a missing entry point or an unresolved local reference")
-    inline_scripts = "\n".join("<script>" + script + "</script>" for script in scripts)
-    return html.replace("</body>", inline_scripts + "\n</body>")
+def uri(path, mime):
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
-def content_script(content, *, embed=False):
-    artwork = {}
-    for record in content["artwork"].values():
-        name = record["file"]
-        artwork[name] = "./assets/" + name
-        if embed:
-            data = (ROOT / "assets" / name).read_bytes()
-            artwork[name] = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
-    def literal(value):
-        return json.dumps(value, separators=(",", ":")).replace("<", "\\u003c")
-    return f"const workshopContent = {literal(content)};\nconst workshopArtwork = {literal(artwork)};"
+def campaign():
+    files = sorted((ROOT / "content/campaign").glob("*.json"))
+    entries = [json.loads(f.read_text()) for f in files]
+    if [e["level"]["number"] for e in entries] != list(range(1, 101)):
+        raise SystemExit("content/campaign must hold levels 1-100")
+    import subprocess
+    shapes = json.loads(subprocess.check_output(["node", "-e", "console.log(JSON.stringify(require('./tools/shapes.cjs')))"], cwd=ROOT))
+    return {"shapes": shapes, "levels": [{"level": e["level"], "par": e["par"], "intro": e["intro"]} for e in entries]}
+
+
+def game_html():
+    art = {p.stem: uri(p, "image/webp") for p in sorted((APP / "art").glob("*.webp"))}
+    for key, name in (("freezeIcon", "Freeze_Timer"), ("hammer", "Hammer"), ("sand", "Sand_Timer"), ("restartIcon", "Restart")):
+        art[key] = uri(ROOT / "assets" / (name + ".png"), "image/png")
+    fonts = "".join(f"@font-face{{font-family:Toy;font-weight:{w};src:url({uri(APP / f'fonts/baloo-{w}.woff2', 'font/woff2')})}}" for w in (700, 800))
+    lit = lambda v: json.dumps(v, separators=(",", ":")).replace("<", "\\u003c")
+    scripts = [f"const workshopCampaignData={lit(campaign())};\nconst workshopArt={lit(art)};"]
+    scripts += [(ROOT / s).read_text(encoding="utf-8") for s in SCRIPTS]
+    html = (APP / "index.html").read_text(encoding="utf-8")
+    html = html.replace("/*CSS*/", fonts + (APP / "style.css").read_text())
+    return html.replace("<!--SCRIPTS-->", "\n".join(f"<script>{s}</script>" for s in scripts))
 
 
 def build_offline(standalone):
-    source = ROOT / "offline"
-    out = ROOT / "dist" / "offline"
-    out.mkdir(exist_ok=True)
-    html = standalone.decode("utf-8").replace(
-        "</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"></head>'
-    ).replace(
-        '<p id="save-status" role="status"></p>',
-        '<p id="save-status" role="status"></p><p id="offline-status" role="status"></p>'
-    ).replace("</body>", "<script>" + (source / "register.js").read_text() + "</script></body>")
-    resources = {
-        "index.html": html.encode("utf-8"),
-        "manifest.webmanifest": (source / "manifest.webmanifest").read_bytes(),
-        "icon-192.png": (source / "icon-192.png").read_bytes(),
-        "icon.png": (ROOT / "assets" / "Freeze_Timer.png").read_bytes(),
-    }
+    source, out = ROOT / "offline", ROOT / "dist/offline"
+    out.mkdir(parents=True, exist_ok=True)
+    html = standalone.replace("</head>", '<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"></head>')
+    html = html.replace('<p id="save-status" role="status"></p>', '<p id="save-status" role="status"></p><p id="offline-status" role="status"></p>')
+    html = html.replace("</body>", "<script>" + (source / "register.js").read_text() + "</script></body>")
+    resources = {"index.html": html.encode("utf-8"), "manifest.webmanifest": (source / "manifest.webmanifest").read_bytes(),
+                 "icon-192.png": (source / "icon-192.png").read_bytes(), "icon.png": (ROOT / "assets/Freeze_Timer.png").read_bytes()}
     worker = (source / "worker.js").read_bytes()
     digest = hashlib.sha256(worker)
     for name, data in sorted(resources.items()):
@@ -79,14 +53,9 @@ def build_offline(standalone):
 
 
 if __name__ == "__main__":
-    try:
-        catalog = load_content(ROOT)
-    except (ValueError, OSError) as error:
-        raise SystemExit(f"Content validation failed: {error}") from error
-    content = game_html(catalog).encode("utf-8")
-    output = ROOT / "dist" / "index.html"
-    output.parent.mkdir(exist_ok=True)
-    output.with_name("content.js").write_text(content_script(catalog), encoding="utf-8")
-    output.write_bytes(content)
-    print(f"Built {output.relative_to(ROOT)} ({len(content):,} bytes)")
+    content = game_html()
+    out = ROOT / "dist/index.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(content, encoding="utf-8")
+    print(f"Built {out.relative_to(ROOT)} ({len(content):,} bytes)")
     build_offline(content)

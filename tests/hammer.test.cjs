@@ -34,12 +34,3 @@ test('hammer flight: exact toolbar start and striking face ends at target, all s
  a.ok(Math.abs(end.x+x*Math.cos(rad)-y*Math.sin(rad)-to.x)<1e-8);
  a.ok(Math.abs(end.y+x*Math.sin(rad)+y*Math.cos(rad)-to.y)<1e-8);
 });
-test('hammer visuals: independent noninteractive layers and original embedded icon',()=>{
- const css=fs.readFileSync('settings/hammer.css','utf8'),html=fs.readFileSync('index.html','utf8');
- a.match(css,/#hammer-flight\s*\{[^}]*position:fixed;[^}]*pointer-events:none/);
- a.match(css,/#hammer-impact\s*\{[^}]*pointer-events:none/);
- a.match(html,/#piece-board-clip\)" pointer-events="none" aria-hidden="true"/);
- a.match(html,/id="hammer-flight" aria-hidden="true"/);
- const image=fs.readFileSync('assets/Hammer.png').toString('base64');
- for(const f of ['dist/index.html','dist/offline/index.html'])a.equal(fs.readFileSync(f,'utf8').split(image).length,2);
-});

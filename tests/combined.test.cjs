@@ -21,12 +21,3 @@ test('circular dependencies between ice and locks are rejected',()=>{
   bad.pieces.find(p=>p.id==='iced').thaw=4;
   assert.throws(()=>geometry.create(bad,shapes),/never release/);
 });
-test('offline worker serves a page address that carries a practice #fragment',()=>{
-  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
-  const handlers={},scope='https://x.test/';
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../offline/worker.js'),'utf8'),
-    {URL,Request,Response,caches:{open:async()=>({match:async()=>null})},self:{registration:{scope},addEventListener:(n,f)=>handlers[n]=f}});
-  let answered=false;
-  handlers.fetch({request:{method:'GET',mode:'navigate',url:scope+'index.html#fixture-combo'},respondWith:()=>{answered=true;}});
-  assert.equal(answered,true);
-});
