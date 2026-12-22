@@ -100,3 +100,7 @@ These requirements apply to rectangular row/column dimensions. Circular track co
 
 ## A saved handoff includes
 Last known working revision or source archive, exact checkpoint/sub-batch, what changed, checks passed or pending, preview for visible changes, and the next bounded action. A failed test stays attached to the open checkpoint. Full source snapshots at milestones; smaller commits or equivalent recoverable saves between them.
+
+## Checkpoint 28 audit amendments
+
+Use the authoritative benchmarks indexed in `DEVELOPMENT_STATUS.json`. Follow the risk-based verification and recovery procedure in `../audit/WORKFLOW.md`. Apply the visual acceptance details under “Amendments within the existing plan” in `../audit/VISUAL_AUDIT.md` at checkpoints 29–42, 48 and 55–58. Checkpoint numbering, progression, required features and approval gates continue as scheduled.

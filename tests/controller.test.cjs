@@ -605,3 +605,25 @@ test('expanded controller: power-ups stay isolated and spend exactly once on max
  a.equal(freshSignature(b),fresh);
  const s=JSON.parse(store.getItem('toy-workshop.save'));a.equal(s.inventory.freeze,1);a.equal(s.inventory.sand,1);a.equal(s.inventory.hammer,7);
 });
+
+for (const filename of process.env.WORKSHOP_SMOKE_HTML
+  ? JSON.parse(process.env.WORKSHOP_SMOKE_HTML)
+  : ['dist/index.html', 'dist/offline/index.html']) {
+  test('export startup smoke ' + filename, () => {
+    const game = boot(storage(), filename);
+    a.equal(game.read('session.snapshot().state'), 'ready');
+    a.ok(game.read('boardEngine.snapshot().length') > 0);
+    a.ok(game.get('#pieces').children.length > 0);
+    a.match(game.get('#placard').src, /^data:image\/png;base64,/);
+    a.ok(game.get('#timer-digits').children.length > 0);
+    a.ok(game.get('#timer-lenses').children.length > 0);
+    a.ok(game.get('#robot-back').children.length > 0);
+    a.ok(game.get('#robot-front').children.length > 0);
+    for (const id of ['freeze', 'hammer', 'sand', 'restart']) {
+      a.match(game.get('#' + id).children[0].src, /^data:image\/png;base64,/);
+    }
+    const initial = game.read('JSON.stringify(boardEngine.snapshot())');
+    game.get('#restart').emit('click');
+    a.equal(game.read('JSON.stringify(boardEngine.snapshot())'), initial);
+  });
+}

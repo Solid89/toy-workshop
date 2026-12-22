@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "developmentStatus": "content/DEVELOPMENT_STATUS.json",
   "rectangularBoard": {
     "maxColumns": 9,
     "maxRows": 9,
