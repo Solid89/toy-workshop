@@ -3,7 +3,7 @@ const workshopDrag = (() => {
   function create(engine, {axisThresholdCells=0.08,edgeExitOnRelease=false}={}) {
     let active=null;
     function begin(id,x,y) {
-      if(active || !engine.snapshot().some(p=>p.id===id) || ![x,y].every(Number.isFinite)) return false;
+      if(active || engine.isLocked(id) || !engine.snapshot().some(p=>p.id===id) || ![x,y].every(Number.isFinite)) return false;
       active={id,x,y,lastX:x,lastY:y,axis:null,offset:0}; return true;
     }
     function update(x,y) {

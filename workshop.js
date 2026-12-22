@@ -17,7 +17,7 @@ globalThis.addEventListener?.('hashchange',()=>{
   if(selectedFixture()!==fixtureId)globalThis.location?.reload();
 });
 const world = data.worlds[level.world];
-const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes']]).get(fixtureId);
+const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes']]).get(fixtureId);
 const levelTitle = directionalTitle ?? (fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`);
 document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
@@ -52,6 +52,7 @@ function syncGates(){gateRenderer.sync(boardEngine.snapshot(),[...departures.val
 function finishDepartures(){for(const d of [...departures.values()])d.finish();}
 let boardEngine = workshopGeometry.create(level, data.shapes);
 const pieceNodes = new Map();
+const linkNumbers=workshopPlasticRenderer.linkNumbers(level.pieces);
 function renderPieces(){
   pieces.replaceChildren();pieceNodes.clear();
   for (const piece of boardEngine.snapshot()) {
@@ -63,7 +64,10 @@ function renderPieces(){
   const color = `var(${piece.variant ? palette.variants[piece.variant] : palette.paint})`;
   const cells = workshopGeometry.occupiedCells(piece, data.shapes);
   workshopPlasticRenderer.draw(group,cells,color,workshopPlastic,addShape);
-  workshopPlasticRenderer.drawMovement(group,cells,piece.movement,addShape);
+  const link=piece.keyId??piece.lockId;
+  workshopPlasticRenderer.drawMovement(group,cells,piece.movement,addShape,Boolean(link));
+  const setLocked=workshopPlasticRenderer.drawLink(group,cells,piece,linkNumbers.get(link),addShape);
+  if(piece.lockId)Object.assign(pieceNodes.get(piece.id),{lockId:piece.lockId,setLocked});
 }
   syncGates();
 }
@@ -127,7 +131,7 @@ function savePracticeWin(round){
   }
 }
 const movesNode=document.getElementById('moves');
-let lastTimerLabel=null,lastRendered=null,freezeNotice='';
+let lastTimerLabel=null,lastRendered=null,freezeNotice='',lockNotice='';
 function renderSession(){
   const s=session.snapshot();
   if(s.state!=='playing'&&(sandBusy||sandAward))clearSandRound();
@@ -147,7 +151,7 @@ function renderSession(){
   lastRendered=s;
   const movesText='Moves '+s.moves;
   if(movesNode.textContent!==movesText)movesNode.textContent=movesText;
-  const message=rewindActive?'REWINDING':s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice||sandNotice|| (s.frozen?'TIMER FROZEN':freezeNotice);
+  const message=rewindActive?'REWINDING':s.state==='won'?(hammerAssisted?'COMPLETE · HAMMER USED':roundSaved===true?'LEVEL COMPLETE · SAVED':roundSaved===false?'LEVEL COMPLETE · NOT SAVED':'LEVEL COMPLETE'):s.state==='failed'?'TIME UP':hammerArmed?'SELECT A BLOCK':hammerNotice||sandNotice|| (s.frozen?'TIMER FROZEN':lockNotice||freezeNotice);
   if(status.textContent!==message)status.textContent=message;
   if(deck.dataset.state!==s.state)deck.dataset.state=s.state;
   if(deck.dataset.frozen!==String(s.frozen))deck.dataset.frozen=String(s.frozen);
@@ -201,6 +205,7 @@ function startRewind(plan){
     for(const [id,state] of frame.states){
       const node=pieceNodes.get(id);
       translatePiece(node,state.offset);writeClip(node,gateRenderer.clipFor(state.gateId));
+      if(node.lockId)node.setLocked(!frame.keys.has(node.lockId));
       if(node.rewindOpacity!==state.opacity){node.wrapper.setAttribute('opacity',state.opacity);node.rewindOpacity=state.opacity;}
       const focus=id===frame.focus;
       if(node.rewindFocus!==focus){node.wrapper.setAttribute('data-rewind-focus',String(focus));node.rewindFocus=focus;}
@@ -215,6 +220,7 @@ function startRewind(plan){
       node.group.removeAttribute('transform');node.lastTransform=null;
       node.wrapper.removeAttribute('opacity');node.wrapper.removeAttribute('data-rewind-focus');
       delete node.rewindOpacity;delete node.rewindFocus;writeClip(node,gateRenderer.clipFor(null));
+      if(node.lockId)node.setLocked(true);
     }
     button.style.setProperty('--rewind-turn','0deg');root.dataset.rewinding='false';renderSession();
   }
@@ -320,7 +326,7 @@ function animateDeparture(result,from,base,color){
   const depth=gateRenderer.depthFor(result.gateId)+10;
   const to=[base[0]+result.dx*100+Math.sign(result.dx)*depth,base[1]+result.dy*100+Math.sign(result.dy)*depth];
   const entry={color,finish:()=>{}};departures.set(result.id,entry);
-  recordRewind({id:result.id,kind:'exit',from:base.slice(),to:to.slice(),gateId:result.gateId});
+  recordRewind({id:result.id,kind:'exit',from:base.slice(),to:to.slice(),gateId:result.gateId,keyId:result.keyId});
   entry.finish=workshopGateRenderer.animate({from,to,duration:motionDurationMs(workshopMotion.gateExitMs),
     draw:p=>translatePiece(node,p),done:()=>{node.wrapper.remove();departures.delete(result.id);syncGates();},
     raf:globalThis.requestAnimationFrame?.bind(globalThis),caf:globalThis.cancelAnimationFrame?.bind(globalThis),now:()=>performance.now()});
@@ -330,8 +336,13 @@ deck.addEventListener('pointerdown',e=>{
   finishRewind();finishHammer();finishDepartures();
   const [x,y]=cellPoint(e), id=boardEngine.at(Math.floor(x),Math.floor(y));
   if(hammerArmed){hammerDown(e,id);return;}
+  if(id&&boardEngine.isLocked(id)){
+    const lock=pieceNodes.get(id).lockId;
+    lockNotice='NEEDS KEY '+linkNumbers.get(lock);
+    renderSession();return;
+  }
   if(!id || !session.start() || !drag.begin(id,x,y))return;
-  freezeNotice='';hammerNotice='';sandNotice='';
+  freezeNotice='';hammerNotice='';sandNotice='';lockNotice='';
   pointer=e.pointerId;selected=id;trackRobot(id);renderSession();deck.setPointerCapture(pointer);e.preventDefault();
 });
 deck.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;if(!session.canCommit()){cancelDrag();renderSession();return;}const d=drag.update(...cellPoint(e));if(d){trackRobot(null,d.dx,d.dy);queueDragPaint(d);}});
@@ -350,7 +361,13 @@ function endDrag(e,commit){
   const from=translation(selected,d?.dx||0,d?.dy||0),base=translation(selected,0,0);
   const color=boardEngine.snapshot().find(p=>p.id===selected).color;
   const result=drag.finish(true);pointer=null;selected=null;clearRobotTarget();
-  if(result.exited){animateDeparture(result,from,base,color);}
+  if(result.exited){
+    animateDeparture(result,from,base,color);
+    if(result.keyId){
+      for(const id of result.unlocked)pieceNodes.get(id)?.setLocked(false);
+      lockNotice='KEY '+linkNumbers.get(result.keyId)+' COLLECTED';
+    }
+  }
   else {
     if(result.ok&&(result.dx||result.dy))recordRewind({id:result.id,kind:'move',from:base.slice(),to:translation(result.id,0,0)});
     drawOffset(result.id,0,0);
@@ -373,7 +390,7 @@ function restartRound(){
   boardEngine=workshopGeometry.create(level,data.shapes);
   drag=workshopDrag.create(boardEngine,{axisThresholdCells:workshopGameplay.dragAxisThresholdCells,edgeExitOnRelease:workshopGameplay.edgeExitOnRelease});
   originalPositions=new Map(boardEngine.snapshot().map(p=>[p.id,p]));
-  session.restart();clearRobotTarget();robotMotionView.reset();roundSaved=null;hammerAssisted=false;freezeNotice='';refreshPracticeStatus();
+  session.restart();clearRobotTarget();robotMotionView.reset();roundSaved=null;hammerAssisted=false;freezeNotice='';lockNotice='';refreshPracticeStatus();
   if(document.hidden)session.suspend();
   renderPieces();startRewind(plan);renderSession();
 }

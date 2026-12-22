@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-locks-route",
+  "moves": [
+    {
+      "pieceId": "pin",
+      "dx": 0,
+      "dy": -2,
+      "action": "exit",
+      "gateId": "first-top"
+    },
+    {
+      "pieceId": "latch",
+      "dx": 4,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-right"
+    },
+    {
+      "pieceId": "ward",
+      "dx": 0,
+      "dy": -5,
+      "action": "exit",
+      "gateId": "second-top"
+    },
+    {
+      "pieceId": "case",
+      "dx": 7,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "red-right"
+    },
+    {
+      "pieceId": "bolt",
+      "dx": -2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-left"
+    }
+  ]
+}

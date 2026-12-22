@@ -97,7 +97,17 @@ def validate_level(level, worlds, shapes, colors, board_limits):
         for slot in range(start, start + span):
             require((side, slot) not in slots, f"{gid}: overlapping gate on {side} at {slot}")
             slots.add((side, slot))
+    key_ids, lock_ids = set(), set()
     for pid, piece in pieces.items():
+        require(not ("keyId" in piece and "lockId" in piece), f"{pid}: choose one key or lock role")
+        for field, links in (("keyId", key_ids), ("lockId", lock_ids)):
+            if field not in piece:
+                continue
+            link = piece[field]
+            require(isinstance(link, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,23}", link),
+                    f"{pid}: invalid key or lock ID")
+            require(field != "keyId" or link not in links, f"{pid}: duplicate key ID")
+            links.add(link)
         shape = reference(piece, "shape", shapes, pid)
         color = reference(piece, "color", colors, pid)
         if "variant" in piece:
@@ -130,6 +140,8 @@ def validate_level(level, worlds, shapes, colors, board_limits):
             return side in allowed_sides[movement] and gate["start"] <= lane and lane+span <= gate["start"]+gate["span"]
         require(any(compatible(gate) for gate in gates.values()),
                 f"{pid}: no matching gate wide enough in a permitted direction and lane")
+
+    require(key_ids == lock_ids, f"{key}: every key and lock ID must be paired")
 
 
 def load_content(root):

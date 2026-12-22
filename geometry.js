@@ -26,9 +26,20 @@ const workshopGeometry = (() => {
     const pieces = new Map(), masks = new Map();
     const inside = (x,y) => x>=0 && y>=0 && x<columns && y<rows;
     const occupancy = new Map();
+    const keys = new Set(), locks = new Set(), collected = new Set();
+    function link(value) {
+      if(typeof value!=='string'||! /^[a-z][a-z0-9-]{0,23}$/.test(value)) throw new Error('Invalid key or lock ID');
+      return value;
+    }
     for (const p of level.pieces) {
       if (typeof p.id !== 'string' || !p.id || pieces.has(p.id)) throw new Error('Invalid or duplicate piece ID');
       if (Object.hasOwn(p,'movement') && !movementSides.has(p.movement)) throw new Error('Invalid movement restriction');
+      if (Object.hasOwn(p,'keyId')) {
+        const id=link(p.keyId);
+        if(keys.has(id)||Object.hasOwn(p,'lockId'))throw new Error('Duplicate key or mixed key and lock');
+        keys.add(id);
+      }
+      if (Object.hasOwn(p,'lockId')) locks.add(link(p.lockId));
       const cells = occupiedCells(p,shapes);
       for (const [x,y] of cells) {
         if (!inside(x,y) || occupancy.has(key(x,y))) throw new Error('Invalid initial placement');
@@ -37,12 +48,19 @@ const workshopGeometry = (() => {
       pieces.set(p.id,{...p});
       masks.set(p.id,cells.map(([x,y])=>[x-p.column,y-p.row]));
     }
+    if([...keys].some(id=>!locks.has(id))||[...locks].some(id=>!keys.has(id)))
+      throw new Error('Every key and lock ID must be paired');
+    function isLocked(id) {
+      const lock=pieces.get(id)?.lockId;
+      return lock!==undefined&&!collected.has(lock);
+    }
     function snapshot() { return [...pieces.values()].map(p=>({...p})); }
     function at(x,y) { return occupancy.get(key(x,y)) ?? null; }
     function inspect(id,dx,dy) {
       if (!pieces.has(id)) return {ok:false,reason:'unknown-piece'};
       if (![dx,dy].every(integer) || (dx!==0 && dy!==0)) return {ok:false,reason:'invalid-displacement'};
       const p=pieces.get(id), mask=masks.get(id);
+      if((dx||dy)&&isLocked(id))return {ok:false,reason:'locked-piece',clearSteps:0};
       if (!permits(p,dx,dy)) return {ok:false,reason:'restricted-direction',clearSteps:0};
       const distance=Math.abs(dx)+Math.abs(dy), sx=Math.sign(dx), sy=Math.sign(dy);
       // Check every intermediate cell, not only the destination. A blocked move is atomic.
@@ -60,7 +78,7 @@ const workshopGeometry = (() => {
     function exitPath(id,dx,dy) {
       if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
       const p=pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
-      if (!permits(p,dx,dy)) return null;
+      if (isLocked(id)||!permits(p,dx,dy)) return null;
       const side=sideFor(dx,dy);
       const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
       const cross=cells.map(([x,y])=>sx?y:x);
@@ -77,7 +95,7 @@ const workshopGeometry = (() => {
     // destroys these ordinary pieces without traversing a gate.
     function canDestroy(id){
       const p=pieces.get(id);
-      return !!p&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement'].includes(k));
+      return !!p&&!p.keyId&&!isLocked(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId'].includes(k));
     }
     function remove(id){
       const p=pieces.get(id);
@@ -92,8 +110,15 @@ const workshopGeometry = (() => {
     function exit(id,dx,dy){
       const path=exitPath(id,dx,dy);
       if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
+      const keyId=pieces.get(id).keyId;
       remove(id);
-      return {ok:true,exited:true,gateId:path.gateId};
+      const result={ok:true,exited:true,gateId:path.gateId};
+      if(keyId){
+        collected.add(keyId);
+        result.keyId=keyId;
+        result.unlocked=[...pieces.values()].filter(piece=>piece.lockId===keyId).map(piece=>piece.id);
+      }
+      return result;
     }
     function move(id,dx,dy) {
       const result=inspect(id,dx,dy);
@@ -109,7 +134,7 @@ const workshopGeometry = (() => {
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
+    return Object.freeze({columns,rows,snapshot,at,isLocked,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

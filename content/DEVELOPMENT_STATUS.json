@@ -1,21 +1,23 @@
 {
-  "checkpoint": 29,
-  "stage": "Directional movement restrictions",
+  "checkpoint": 30,
+  "stage": "Linked keys and locks",
   "referenceGameRecovery": {
-    "file": "Toy_Workshop_Checkpoint_29.zip",
-    "testedChecks": 61,
+    "file": "Toy_Workshop_Checkpoint_30.zip",
+    "testedChecks": 71,
     "verifiedReplayMoves": [
       9,
       18,
       29,
       44,
       4,
+      5,
+      3,
       5
     ]
   },
   "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards.",
+  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards.",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9×9, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
     "Browser and iOS startup/rendering confirmation",
@@ -24,8 +26,8 @@
   ],
   "exportEvidence": "Standalone and offline controller smoke passed. Real browser startup remains blocked by missing Chromium.",
   "next": {
-    "checkpoint": 30,
-    "goal": "Linked keys and locks, visible lock state, matching IDs, blocked access and verified replay",
+    "checkpoint": 31,
+    "goal": "Exit-count frozen blocks, counters and thaw",
     "model": "Sol 6.2 Work Medium",
     "dependencies": [
       "geometry",

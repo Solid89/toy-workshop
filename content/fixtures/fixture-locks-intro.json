@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-locks-intro",
+  "world": "toy-workshop",
+  "number": 30,
+  "columns": 6,
+  "rows": 6,
+  "countdownSeconds": 45,
+  "pieces": [
+    {
+      "id": "key",
+      "shape": "single",
+      "color": "red",
+      "column": 3,
+      "row": 1,
+      "keyId": "brass"
+    },
+    {
+      "id": "locker",
+      "shape": "bar-horizontal-2",
+      "color": "orange",
+      "column": 2,
+      "row": 2,
+      "lockId": "brass"
+    },
+    {
+      "id": "filler",
+      "shape": "single",
+      "color": "yellow",
+      "column": 1,
+      "row": 4
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 2,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 4,
+      "span": 1,
+      "color": "yellow"
+    }
+  ]
+}

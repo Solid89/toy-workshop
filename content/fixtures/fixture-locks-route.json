@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-locks-route",
+  "world": "toy-workshop",
+  "number": 30,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 70,
+  "pieces": [
+    {
+      "id": "pin",
+      "shape": "single",
+      "color": "red",
+      "column": 2,
+      "row": 1,
+      "movement": "up",
+      "keyId": "brass"
+    },
+    {
+      "id": "latch",
+      "shape": "bar-vertical-2",
+      "color": "orange",
+      "column": 3,
+      "row": 2,
+      "lockId": "brass"
+    },
+    {
+      "id": "bolt",
+      "shape": "single",
+      "color": "orange",
+      "column": 1,
+      "row": 6,
+      "movement": "left",
+      "lockId": "brass"
+    },
+    {
+      "id": "ward",
+      "shape": "single",
+      "color": "yellow",
+      "column": 3,
+      "row": 4,
+      "movement": "up",
+      "keyId": "steel"
+    },
+    {
+      "id": "case",
+      "shape": "tee-down",
+      "color": "red",
+      "column": 0,
+      "row": 4,
+      "lockId": "steel"
+    }
+  ],
+  "gates": [
+    {
+      "id": "first-top",
+      "side": "top",
+      "start": 2,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "second-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 2,
+      "span": 2,
+      "color": "orange"
+    },
+    {
+      "id": "orange-left",
+      "side": "left",
+      "start": 6,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "red-right",
+      "side": "right",
+      "start": 4,
+      "span": 2,
+      "color": "red"
+    }
+  ]
+}

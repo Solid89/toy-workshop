@@ -653,3 +653,27 @@ test('directional controller: export cues, forbidden swipe, solution and rewind'
     }
   }
 });
+
+test('linked lock controller: visible feedback, independent unlocks and restart in both exports',()=>{
+  for(const file of ['dist/index.html','dist/offline/index.html']){
+    const b=boot(storage(),file,{animated:true,hash:'#fixture-locks-route'});
+    const cue=(id)=>b.get('#pieces').children.find(node=>node.dataset.piece===id)
+      .children[0].children.find(node=>node.attrs['data-piece-link']==='lock');
+    a.equal(cue('latch').attrs['data-lock-state'],'locked');
+    b.gesture('latch',4,0);
+    a.equal(b.get('#round-status').textContent,'NEEDS KEY 1');
+    a.equal(b.read('session.snapshot().moves'),0);
+    b.gesture('pin',0,-2);
+    a.equal(b.get('#round-status').textContent,'KEY 1 COLLECTED');
+    a.equal(cue('latch').attrs['data-lock-state'],'open');
+    a.equal(cue('bolt').attrs['data-lock-state'],'open');
+    a.equal(cue('case').attrs['data-lock-state'],'locked');
+    b.get('#restart').emit('click');
+    if(b.read('rewindActive'))a.equal(cue('latch').attrs['data-lock-state'],'open');
+    b.advance(2000);
+    a.equal(cue('latch').attrs['data-lock-state'],'locked');
+    a.equal(b.read('session.snapshot().state'),'ready');
+    for(const m of require('../content/fixture-solutions/fixture-locks-route.json').moves)b.gesture(m.pieceId,m.dx,m.dy);
+    a.equal(b.read('session.snapshot().state'),'won');
+  }
+});

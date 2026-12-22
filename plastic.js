@@ -87,14 +87,17 @@ const workshopPlasticRenderer = (() => {
     ['horizontal','M-22 0 H22 M-10 -11 L-22 0 L-10 11 M10 -11 L22 0 L10 11'],
     ['vertical','M0 -22 V22 M-11 -10 L0 -22 L11 -10 M-11 10 L0 22 L11 10']
   ]);
-  function drawMovement(group,cells,movement,add){
-    const arrow=arrowPaths.get(movement);
-    if(!arrow)return;
+  function cueCell(cells){
     const center=cells.reduce(([x,y],[cx,cy])=>[x+cx/cells.length,y+cy/cells.length],[0,0]);
     // The cue always sits inside a filled cell, including on concave pieces.
     const distance=([x,y])=>(x-center[0])**2+(y-center[1])**2;
-    const [column,row]=cells.reduce((closest,cell)=>distance(cell)<distance(closest)?cell:closest);
-    const cue=add(group,'g',{transform:`translate(${column*100+50} ${row*100+47})`,
+    return cells.reduce((closest,cell)=>distance(cell)<distance(closest)?cell:closest);
+  }
+  function drawMovement(group,cells,movement,add,combined=false){
+    const arrow=arrowPaths.get(movement);
+    if(!arrow)return;
+    const [column,row]=cueCell(cells);
+    const cue=add(group,'g',{transform:`translate(${column*100+(combined?29:50)} ${row*100+47})${combined?" scale(.6)":""}`,
       'data-movement-cue':movement,'pointer-events':'none'});
     add(cue,'circle',{cy:2,r:31,fill:'#101719',opacity:.85});
     add(cue,'circle',{r:30,fill:'#16363b',stroke:'#c8a76c','stroke-width':2});
@@ -103,6 +106,44 @@ const workshopPlasticRenderer = (() => {
     add(cue,'path',{d:arrow,fill:'none',stroke:'#fff1ca','stroke-width':5,
       'stroke-linecap':'round','stroke-linejoin':'round'});
   }
-  return Object.freeze({boundaryLoops,corners,path,draw,drawMovement});
+  function linkNumbers(pieces) {
+    const keys=[...new Set(pieces.map(piece=>piece.keyId).filter(Boolean))].sort();
+    return new Map(keys.map((key,index)=>[key,index+1]));
+  }
+  function drawLink(group,cells,piece,label,add){
+    if(!piece.keyId&&!piece.lockId)return null;
+    const [column,row]=cueCell(cells);
+    const combined=Boolean(piece.movement);
+    const cue=add(group,'g',{transform:`translate(${column*100+(combined?69:50)} ${row*100+47})${combined?" scale(.63)":""}`,
+      'data-piece-link':piece.keyId?'key':'lock','pointer-events':'none'});
+    add(cue,'circle',{cy:2,r:31,fill:'#101719',opacity:.85});
+    add(cue,'circle',{r:30,fill:'#16363b',stroke:'#d7ac58','stroke-width':2});
+    const icon=add(cue,'g',{});
+    const gold='#f5cd71',edge='#6d4521';
+    if(piece.keyId){
+      add(icon,'path',{d:'M-4 -7 H17 V0 H13 V4 H7 V0 H-4Z',fill:gold,stroke:edge,'stroke-width':1.5});
+      add(icon,'circle',{cx:-10,cy:-4,r:8,fill:gold,stroke:edge,'stroke-width':1.5});
+      add(icon,'circle',{cx:-10,cy:-4,r:3.5,fill:'#16363b'});
+    }
+    let shackle=null;
+    if(piece.lockId){
+      shackle=add(icon,'path',{fill:'none',stroke:gold,'stroke-width':4,'stroke-linecap':'round'});
+      add(icon,'rect',{x:-11,y:-7,width:22,height:14,rx:3,fill:gold,stroke:edge,'stroke-width':1.5});
+      add(icon,'path',{d:'M0 -3 A2 2 0 1 0 1 1 L2 4 H-2 L-1 1 A2 2 0 0 0 0 -3Z',fill:'#432a19'});
+    }
+    add(cue,'text',{x:0,y:23,'text-anchor':'middle','font-family':'sans-serif','font-size':combined?23:17,
+      'font-weight':'800',fill:'#fff1ca'}).textContent=String(label);
+    let lastState;
+    function setLocked(locked){
+      if(!shackle||lastState===locked)return;
+      lastState=locked;
+      cue.setAttribute('data-lock-state',locked?'locked':'open');
+      shackle.setAttribute('d',locked?'M-7 -7 V-12 A7 7 0 0 1 7 -12 V-7':'M-7 -7 V-12 A7 7 0 0 1 7 -12');
+      icon.setAttribute('opacity',locked?'1':'.57');
+    }
+    setLocked(true);
+    return setLocked;
+  }
+  return Object.freeze({boundaryLoops,corners,path,draw,drawMovement,drawLink,linkNumbers});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=workshopPlasticRenderer;

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-locks-intro",
+  "moves": [
+    {
+      "pieceId": "key",
+      "dx": 0,
+      "dy": -2,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "locker",
+      "dx": 4,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-right"
+    },
+    {
+      "pieceId": "filler",
+      "dx": -2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    }
+  ]
+}
