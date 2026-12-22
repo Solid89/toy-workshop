@@ -1,8 +1,7 @@
 """Split the approved screenshot's robot and clock placard into separately moving layers.
-Run after tools/art.py (it replaces app/art/head.webp). Output sprites share one stage crop: x 560-920, y 90-450."""
+Run after tools/art.py. Output sprites share one stage crop: x 560-920, y 90-450."""
 import cv2, numpy as np
-from PIL import Image
-from art_lib import load, save, smooth, rmask, weave, O
+from art_lib import load, save, smooth, rmask, weave
 A=(560,90,920,450)
 im=load('game.png'); src=im[...,:3].copy(); Hh,Ww=src.shape[:2]; yy,xx=np.mgrid[0:Hh,0:Ww]
 def poly(pts,soft=0):
@@ -43,12 +42,8 @@ smooth(P,296,226,724,418,(0,0),1.2,1,f[226:418,296:724])
 p=plac[...,None]; clean=clean*(1-p)+P[...,:3]*p
 full=np.dstack([clean,np.zeros((Hh,Ww),np.float32)])
 smooth(full,348,20,670,106,(16,10)); smooth(full,398,124,624,168,(14,8),1.5); smooth(full,762,42,852,88,(5,6),1.5,1)
-soft=np.clip((430-yy)/110,0,1)*np.clip(yy/48,0,1); full[...,3]=soft*255   # the placard is its own layer, so nothing needs a hard edge
+soft=np.clip((404-yy)/90,0,1)*np.clip(yy/48,0,1); full[...,3]=soft*255   # the placard is its own layer, so nothing needs a hard edge
 save('head',full[:430,:1024])
-# the clock's shadow is baked across the board's top rim: rebuild that rim from its clean left part
-fr=cv2.cvtColor(np.array(Image.open(O/'frame.webp').convert('RGBA')),cv2.COLOR_RGBA2BGRA).astype(np.float32); w=fr.shape[1]
-row=fr[0:13,72:112,:3].mean(1)[:,None]; fx=np.clip((np.minimum(np.arange(w),w-1-np.arange(w))-88)/24,0,1)[None,:,None]*np.clip((13-np.arange(13))/4,0,1)[:,None,None]
-fr[0:13,:,:3]=fr[0:13,:,:3]*(1-fx)+(row+weave(src[122:282,892:976],w+w%2,3)[0:13,:w]*.6)*fx; save('frame',fr)
 P[...,3]=plac*255; save('placard',P[210:430,235:785],92)
 # --- body: erase brows, eyes; grow it under the placard so small bobs never show a cut edge
 b=src.copy(); vis=((fg>0)&(plac<.5)&(np.maximum(top,side)<.3)).astype(np.uint8)

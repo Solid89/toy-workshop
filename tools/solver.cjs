@@ -79,11 +79,11 @@ function solve(level,shapes,{cap=40000,weight=3,drags=false,ms=Infinity}={}){
   const seen=new Set();
   const add=(s,moves,slides)=>{const k=s.join();if(seen.has(k))return;seen.add(k);push(moves.length+weight*remaining(s),{s,moves,slides});};
   const calm=drags?settleDrags:settle;
-  {const path=[];add(calm(start,path),path,0);}
+  let gift=0;{const path=[];add(calm(start,path),path,0);gift=path.length;} // gift: blocks that can simply leave before anything must make way
   let nodes=0;const t0=Date.now();
   while(heap.length&&nodes++<cap&&Date.now()-t0<ms){
     const {s,moves,slides}=pop();
-    if(!remaining(s))return {moves,slides,nodes};
+    if(!remaining(s))return {moves,slides,nodes,gift};
     const exits=info(s),next=[];
     for(let i=0;i<N;i++){
       if(s[i]<0||stuck(s,i,exits))continue;
@@ -102,15 +102,16 @@ function solve(level,shapes,{cap=40000,weight=3,drags=false,ms=Infinity}={}){
     }
     for(const [n,m,sl] of next){const path=[...moves,m];add(calm(n,path),path,slides+sl);}
   }
-  return null;
+  return drags&&heap.length?{moves:null,bound:weight===1?heap[0][0]:0}:null;
 }
 // Fewest drags. `proven` is true when the exhaustive search finished, so no shorter solution exists.
 function solveDrags(level,shapes,{ms=6000}={}){
-  let best=null;for(const weight of [3,1.5]){const r=solve(level,shapes,{drags:true,weight,cap:Infinity,ms:ms/6});if(r&&(!best||r.moves.length<best.moves.length))best=r;}
+  let best=null;for(const weight of [3,1.5]){const r=solve(level,shapes,{drags:true,weight,cap:Infinity,ms:ms/6});if(r?.moves&&(!best||r.moves.length<best.moves.length))best=r;}
   const least=level.pieces.length+level.pieces.filter(p=>p.inner).length;
-  if(best&&best.moves.length===least)return {drags:best.moves,proven:true};
+  if(!best)return null;
+  if(best.moves.length===least)return {drags:best.moves,proven:true,least,bound:least,gift:best.gift};
   const exact=solve(level,shapes,{drags:true,weight:1,cap:Infinity,ms});
-  if(exact)return {drags:exact.moves,proven:true};
-  return best&&{drags:best.moves,proven:false};
+  if(exact?.moves)return {drags:exact.moves,proven:true,least,bound:exact.moves.length,gift:exact.gift};
+  return {drags:best.moves,proven:false,least,bound:Math.max(least,exact?.bound??0),gift:best.gift};
 }
 module.exports={solve,solveDrags};

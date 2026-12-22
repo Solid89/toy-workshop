@@ -72,52 +72,52 @@ const workshopDraw = (() => {
       return c;
     });
   }
-  // Re-colour the gate cut from the screenshot, keeping its lighting.
-  function gateArt(color){
-    return memo('g'+color,()=>{
-      const src=images.gate,c=canvas(src.width,src.height),g=c.getContext('2d');g.drawImage(src,0,0);
-      if(color==='yellow')return c;
-      const d=g.getImageData(0,0,c.width,c.height),n=parseInt(PAINT[color].slice(1),16),t=[n>>16,(n>>8)&255,n&255];
-      for(let i=0;i<d.data.length;i+=4){const v=d.data[i]/245;for(let k=0;k<3;k++)d.data[i+k]=Math.min(255,t[k]*v+Math.max(0,d.data[i+2]-60)*.6);}
-      g.putImageData(d,0,0);return c;
-    });
-  }
-  // Local frame for every side: wall at x=0, outside is negative x, y runs 0..len along the opening.
-  const T=70,LIP=31;
+  // Exits are built into the leather: a notch cut through the rim, a coloured tray set level with the board,
+  // and a moulded bar that blocks slide beneath. Local frame: wall at x=0, outside is negative x, y runs along the opening.
+  const OUT=57,BAR=24,DEPTH=OUT-BAR;
   function gateFrame(g,gt,{x,y,w,h,s}){
-    const len=gt.span*s-4,along=gt.start*s+2;
-    if(gt.side==='left')g.translate(x+3,y+along);
-    else if(gt.side==='right'){g.translate(x+w-3,y+along+len);g.rotate(Math.PI);}
-    else if(gt.side==='top'){g.translate(x+along+len,y+3);g.rotate(Math.PI/2);}
-    else {g.translate(x+along,y+h-3);g.rotate(-Math.PI/2);}
+    const len=gt.span*s,along=gt.start*s;
+    if(gt.side==='left')g.translate(x,y+along);
+    else if(gt.side==='right'){g.translate(x+w,y+along+len);g.rotate(Math.PI);}
+    else if(gt.side==='top'){g.translate(x+along+len,y);g.rotate(Math.PI/2);}
+    else {g.translate(x+along,y+h);g.rotate(-Math.PI/2);}
     return len;
   }
-  // The coloured chute floor: open to the board, falling into shadow under the lip. `pull` 0..1 lights it up.
+  const box=len=>[-90,-30,110,len+60],turn=gt=>({left:0,right:2,top:1,bottom:3}[gt.side]);
+  // Light always comes from the screen's top left, whichever way the exit faces.
+  const lit=(q,gt,x0,y0,x1,y1,stops)=>{const flip=gt.side==='right'||gt.side==='bottom',v=q.createLinearGradient(...(flip?[x1,y1,x0,y0]:[x0,y0,x1,y1]));stops.forEach(([t,c])=>v.addColorStop(t,c));return v;};
+  const hue=(gt,dim)=>dim?mix(PAINT[gt.color],'#0a3a3a',.82):PAINT[gt.color];
   function gateFloor(g,gt,board,{dim=false,pull=0}={}){
-    const p=PAINT[gt.color];g.save();const len=gateFrame(g,gt,board),x0=-T+LIP-4,w=T-LIP+4;
-    g.globalAlpha=dim?.4:1;
-    if(dim){g.fillStyle='#012624';g.fillRect(x0,0,w,len);}
-    const fall=g.createLinearGradient(x0,0,0,0);fall.addColorStop(0,mix(p,'#000000',.72));fall.addColorStop(.45,mix(p,'#000000',.42));fall.addColorStop(1,mix(p,'#000000',.2));
-    g.fillStyle=fall;g.fillRect(x0,0,w+1,len);
-    for(const [y,h] of [[0,9],[len,-9]]){const e=g.createLinearGradient(0,y,0,y+h);e.addColorStop(0,'rgba(0,0,0,.55)');e.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=e;g.fillRect(x0,Math.min(y,y+h),w,9);}
-    if(pull>0){const l=g.createLinearGradient(x0,0,0,0);l.addColorStop(0,mix(p,'#ffffff',.55));l.addColorStop(1,p);g.globalAlpha=pull*.75;g.fillStyle=l;g.fillRect(x0,0,w+1,len);}
+    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
+    baked(g,['tray',p,len,turn(gt)].join(),box(len),q=>{
+      // the cut edge of the leather: soft shadow, dark seam, then a lit lip
+      q.save();q.shadowColor='rgba(0,0,0,.75)';q.shadowBlur=14;q.fillStyle='#01211f';round(q,-OUT-2,-1,OUT+6,len+2,11);q.fill();q.restore();
+      q.strokeStyle='rgba(120,190,180,.28)';q.lineWidth=2;q.save();q.beginPath();q.rect(-90,-30,86,len+60);q.clip();round(q,-OUT-3.5,-2.5,OUT+30,len+5,12);q.stroke();q.restore();
+      q.save();round(q,-OUT,1.5,OUT+30,len-3,board.s*.08);q.clip();
+      q.fillStyle=mix(p,'#000000',.3);q.fillRect(-OUT,0,OUT-1.5,len);
+      const deep=q.createLinearGradient(-DEPTH-6,0,0,0);deep.addColorStop(0,'rgba(0,0,0,.72)');deep.addColorStop(.45,'rgba(0,0,0,.25)');deep.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=deep;q.fillRect(-OUT,0,OUT-1.5,len);
+      for(const [y,d] of [[1.5,1],[len-1.5,-1]]){const e=q.createLinearGradient(0,y,0,y+9*d);e.addColorStop(0,'rgba(0,0,0,.5)');e.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=e;q.fillRect(-OUT,Math.min(y,y+9*d),OUT-1.5,9);}
+      q.strokeStyle=mix(p,'#ffffff',.18);q.globalAlpha=.5;q.lineWidth=1.5;round(q,-OUT,7,OUT-7,len-14,5);q.stroke();q.restore();
+    });
+    if(pull>0){const l=g.createLinearGradient(-DEPTH,0,0,0);l.addColorStop(0,mix(p,'#ffffff',.55));l.addColorStop(1,p);g.globalAlpha=pull*.7;g.fillStyle=l;round(g,-DEPTH-4,2,DEPTH+2,len-4,4);g.fill();}
     g.restore();
   }
-  // The raised outer lip, always drawn above the blocks so they slide beneath it.
   function gateLip(g,gt,board,{dim=false,pull=0}={}){
-    const art=gateArt(gt.color),end=Math.min(40,gt.span*board.s/2-3),sw=art.width*.45;
-    g.save();const len=gateFrame(g,gt,board);
-    if(dim){g.fillStyle='#06383a';round(g,-T,2,LIP,len-4,10);g.fill();}
-    g.globalAlpha=dim?.4:1;
-    if(!dim){g.save();g.shadowColor=pull>0?mix(PAINT[gt.color],'#ffffff',.35):'rgba(0,0,0,.6)';g.shadowBlur=pull>0?10+26*pull:9;g.fillStyle=mix(PAINT[gt.color],'#000000',.35);round(g,-T+2,4,LIP-3,len-8,9);g.fill();g.restore();}
-    g.drawImage(art,0,0,sw,end,-T,0,LIP,end);
-    g.drawImage(art,0,40,sw,art.height-80,-T,end,LIP,Math.max(0,len-2*end));
-    g.drawImage(art,0,art.height-end,sw,end,-T,len-end,LIP,end);
+    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
+    baked(g,['bar',p,len,turn(gt)].join(),box(len),q=>{
+      const x=-OUT,y=2.5,h=len-5,r=10;
+      q.save();q.beginPath();q.rect(-90,1.5,90,len-3);q.clip();q.shadowColor='rgba(0,0,0,.8)';q.shadowBlur=16;q.shadowOffsetX=0;q.fillStyle=mix(p,'#000000',.5);round(q,x,y,BAR,h,r);q.fill();q.restore();
+      q.fillStyle=mix(p,'#000000',.45);round(q,x,y,BAR,h,r);q.fill();
+      const flip=gt.side==='right'||gt.side==='bottom';
+      q.fillStyle=lit(q,gt,x,0,x+BAR,0,[[0,mix(p,'#ffffff',.3)],[.3,mix(p,'#ffffff',.06)],[.7,mix(p,'#000000',.1)],[1,mix(p,'#000000',.38)]]);round(q,x+1.5,y+1.5,BAR-3,h-3,r-1.5);q.fill();
+      q.lineCap='round';q.lineWidth=2.6;q.strokeStyle=dim?'rgba(255,255,255,.12)':'rgba(255,255,255,.5)';const hx=flip?x+BAR-6:x+6;q.beginPath();q.moveTo(hx,y+11);q.lineTo(hx,y+h-11);q.stroke();
+    });
+    if(pull>0){g.globalAlpha=pull*.55;g.shadowColor=mix(p,'#ffffff',.4);g.shadowBlur=26;g.fillStyle=mix(p,'#ffffff',.45);round(g,-OUT+1,3.5,BAR-2,len-7,9);g.fill();}
     g.restore();
   }
   // Clip region for blocks: the board plus every chute up to the middle of its lip.
   function openings(g,gates,b){
-    g.beginPath();g.rect(b.x,b.y,b.w,b.h);const d=T-LIP/2;
+    g.beginPath();g.rect(b.x,b.y,b.w,b.h);const d=OUT-BAR/2;
     for(const t of gates){const a=t.start*b.s,l=t.span*b.s;
       if(t.side==='left')g.rect(b.x-d,b.y+a,d+1,l);else if(t.side==='right')g.rect(b.x+b.w-1,b.y+a,d+1,l);
       else if(t.side==='top')g.rect(b.x+a,b.y-d,l,d+1);else g.rect(b.x+a,b.y+b.h-1,l,d+1);}
@@ -178,22 +178,23 @@ const workshopDraw = (() => {
     const span=total/16*.7;return Array.from({length:16},(_,i)=>{const d=straight-total/32+i*total/16-span/2;return fill=>Array.from({length:13},(_,k)=>at(d+k/12*span*fill));});
   })();
   const FACE=[300,230,420,190];
-  // Each lamp is a small bar that drains smoothly before the next one starts. The red one, last to go, pulses.
+  // Each lamp is a small bar that drains smoothly before the next one starts. The red one, last to go, flashes once only it is left.
   function clock(g,{seconds,left=seconds*1000,total,frozen,failed,now=0,calm=false}){
     g.save();g.fillStyle=frozen?'#04121c':'#100d0b';round(g,314,244,392,156,78);g.fill();
     g.strokeStyle=frozen?'#0d3a52':'#2a211a';g.lineWidth=5;g.stroke();g.lineCap='round';g.lineJoin='round';
-    const level=failed?0:Math.min(16,16*left/(total*1000)),late=!frozen&&seconds<=10;
-    const beat=calm||frozen?1:.5+.5*Math.cos(now/(late?70:190));
+    const level=failed?0:Math.min(16,16*left/(total*1000)),last=!frozen&&level<=1; // only the red lamp is left
+    const beat=calm||!last?1:.5+.5*Math.cos(now/90);
     const stroke=(q,pts,w)=>{q.lineWidth=w;q.beginPath();pts.forEach((p,k)=>k?q.lineTo(...p):q.moveTo(...p));q.stroke();};
     const lampArt=(q,i,fill,col,glow,shine,w,thin)=>{const pts=LAMPS[i](fill);q.lineCap=q.lineJoin='round';q.strokeStyle=col;q.shadowColor=col;q.shadowBlur=glow;stroke(q,pts,w*thin);
       q.shadowBlur=0;q.strokeStyle=`rgba(255,255,255,${shine})`;stroke(q,pts,5*thin);};
     baked(g,'track',FACE,q=>{q.lineCap=q.lineJoin='round';q.strokeStyle='#40372c';for(const lamp of LAMPS)stroke(q,lamp(1),15);});
     const full=Math.floor(level),ice=frozen?'#4fd8ff':'#ffbc2b';
-    if(!late&&full>1)baked(g,'lamps'+ice+full,FACE,q=>{for(let i=1;i<full;i++)lampArt(q,i,1,ice,14,.45,15,1);});
+    if(full>1)baked(g,'lamps'+ice+full,FACE,q=>{for(let i=1;i<full;i++)lampArt(q,i,1,ice,14,.45,15,1);});
     for(let i=0;i<Math.min(16,Math.ceil(level));i++){
-      if(!late&&i>0&&i<full)continue;
-      const fill=Math.min(1,level-i),red=i===0||late,thin=Math.min(1,.35+fill*6);
-      if(red&&!frozen)lampArt(g,i,fill,mix('#a3130f','#ff4a3d',beat),4+26*beat,.1+.45*beat,14+3*beat,thin);
+      if(i>0&&i<full)continue;
+      const fill=Math.min(1,level-i),red=i===0,thin=Math.min(1,.35+fill*6);
+      if(red&&last)lampArt(g,i,fill,mix('#a3130f','#ff4a3d',beat),4+26*beat,.1+.45*beat,14+3*beat,thin);
+      else if(red&&!frozen)lampArt(g,i,fill,'#f03a30',12,.4,15,thin);
       else lampArt(g,i,fill,red?'#ff4a45':ice,14,.45,15,thin);
     }
     g.shadowBlur=0;

@@ -300,7 +300,8 @@ function drawGame() {
   g.save(); g.translate(0, s.board); drawBoard(p, frozen); g.restore();
   g.save(); g.translate(0, s.tools); drawTools(p, frozen); g.restore();
   // the frozen header brings its own frost, so the border starts beside it
-  if (frozen) { g.save(); g.beginPath(); g.rect(0, s.head, 1024, H); g.clip(); g.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H); g.restore(); }
+  if (frozen) D.baked(g, 'frost'+Math.round(H), [0,0,1024,H], q => { q.drawImage(D.images.frost, 0, 0, 1024, 1536, 0, 0, 1024, H);
+    if (s.head > 8) { q.globalCompositeOperation = 'destination-in'; const v = q.createLinearGradient(0, s.head, 0, s.head+110); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); q.fillStyle = v; q.fillRect(0, 0, 1024, H); } });
   const msg = now() < p.noteUntil ? p.note : '';
   if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width + 48;
     g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, 512-w/2, s.tools+1246, w, 50, 25); g.fill(); D.text(g, msg, 512, s.tools+1272, 30); }
@@ -359,8 +360,8 @@ function drawTools(p, frozen) {
   xs.forEach((x, i) => {
     const active = (i === 0 && frozen) || (i === 1 && p.armed);
     if (active) { g.save(); g.shadowColor = i ? '#ffd65c' : '#46c8ff'; g.shadowBlur = 40; }
-    g.drawImage(D.images['tool'+i+(frozen?'_ice':'')], x-18, 1290);
-    if (active) { g.strokeStyle = i ? '#ffd65c' : '#7fdcff'; g.lineWidth = 5; D.round(g, x+2, 1320, ws[i]-4, 154, 28); g.stroke(); g.restore(); }
+    g.drawImage(D.images['tile'+(frozen?'_ice':'')], x + ws[i]/2 - 100, 1297);
+    if (active) { g.strokeStyle = i ? '#ffd65c' : '#7fdcff'; g.lineWidth = 5; D.round(g, x + ws[i]/2 - 89, 1308, 178, 176, 36); g.stroke(); g.restore(); }
     const size = [132,136,134,126][i];
     g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; g.shadowOffsetY = 6; g.drawImage(D.images[icons[i]], x + ws[i]/2 - size/2, 1397 - size/2, size, size); g.restore();
     if (i < 3) D.badge(g, [264,470,677][i], 1322, [inv.freeze, inv.hammer, inv.sand][i]);

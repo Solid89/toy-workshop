@@ -1,41 +1,11 @@
 """Cut the game's layers out of the three approved screenshots (artwork-source/screens).
 Needs: pip install opencv-python-headless numpy pillow. Output: app/art/*.webp
-Then run tools/art_robot.py, which replaces head.webp with a robot-free one."""
+Then run tools/art_frame.py (frame, tool tile, frozen header) and tools/art_robot.py (header, clock, robot, cloth)."""
 import cv2, numpy as np
 from art_lib import load, save, rmask, smooth, crop
 
 for tag,name in (('','game.png'),('_ice','frozen.png')):
-    im=load(name); raw=im.copy()
-    smooth(im,348,20,670,106,(16,10)); smooth(im,398,124,624,168,(14,8),1.5); smooth(im,762,42,852,88,(5,6),1.5,1)
-    # empty clock face, keeping the screenshot's frame: dim segments are redrawn live
-    face=rmask(im.shape,316,246,704,398,76,1)>128
-    smooth(im,296,226,724,418,(0,0),1.2,1,face[226:418,296:724])
-    head=im.copy(); yy,xx=np.mgrid[0:430,0:1024]
-    # feathered edges so the header melts into the fabric on taller or wider screens
-    soft=np.clip((430-yy)/70,0,1)*np.clip(yy/10+.35,0,1); frame_=(np.clip((yy-200)/20,0,1)*((xx>235)&(xx<785)))
-    soft=np.where(frame_>0,np.maximum(soft,frame_*np.clip((420-yy)/8,0,1)),soft)
-    al=np.zeros(im.shape[:2],np.float32); al[:430]=soft*255
-    save('head'+tag,crop(head,0,0,1024,430,al))
-    pad=(88,414,940,1276) if tag else (98,421,928,1265)
-    fr=raw.copy()
-    # take the baked gates off the frame
-    for x0,x1,y0,y1,sy in ((82,163,698,936,948),(860,942,742,936,520)):
-        h=y1-y0; al=np.clip(np.minimum(np.arange(h),np.arange(h)[::-1])/14,0,1)[:,None,None]
-        fr[y0:y1,x0:x1,:3]=fr[y0:y1,x0:x1,:3]*(1-al)+fr[sy:sy+h,x0:x1,:3]*al
-    save('frame'+tag,crop(fr,*pad,rmask(fr.shape,pad[0]+2,pad[1]+2,pad[2]-2,pad[3]-2,44)))
-    for i,x in enumerate((112,322,526,735)):
-        x1=x+(174 if i<2 else 173 if i==2 else 170)
-        t=raw.copy(); w,h=x1-x,158
-        m=np.zeros((h,w),bool); m[10:h-12,12:w-12]=True
-        if i<3: m[:44,w-52:]=False
-        smooth(t,x,1318,x1,1476,(0,0),2.0,1,m)
-        al=rmask(t.shape,x,1318,x1,1476,30,2 if not (tag and i==0) else 4)
-        if i<3:
-            cx=(264,470,677)[i]; al=np.maximum(al,rmask(t.shape,cx-27,1322-27,cx+27,1322+27,27))
-            smooth(t,cx-20,1304,cx+20,1340,(8,7),1,1)
-        if tag and i==0:
-            al=np.maximum(al,rmask(t.shape,x-12,1306,x1+12,1488,38,7)*.85)
-        save('tool%d%s'%(i,tag),crop(t,x-18,1290,x1+18,1496,al))
+    raw=load(name); im=raw.copy()
     if not tag:
         # the two corner gears
         for n,(cx,cy,r,box) in {'gearl':(22,1462,82,(0,1378,110,1536)),'gearr':(1005,1500,82,(918,1415,1024,1536))}.items():
@@ -48,16 +18,9 @@ for tag,name in (('','game.png'),('_ice','frozen.png')):
         # frost only: no gears (warm colours), buttons, board rim or tool tiles, which would double up on taller screens
         warm=cv2.dilate((raw[...,2]>raw[...,0]).astype(np.uint8),np.ones((5,5),np.uint8)); al[warm>0]=0
         solid=np.zeros(raw.shape[:2],np.float32)
-        for x0,y0,x1,y1 in ((62,14,972,124),(84,124,948,1500)): solid[y0:y1,x0:x1]=1
+        for x0,y0,x1,y1 in ((62,14,972,124),(84,124,948,1500),(58,400,966,660)): solid[y0:y1,x0:x1]=1
         al=al*(1-cv2.GaussianBlur(solid,(0,0),7))
         f=raw.copy(); f[...,3]=al*edge; save('frost',f,80)
-# one gate sprite, cut from the yellow gate, chevron removed (drawn live), other colours re-tinted in game
-g=load('game.png')[706:924,89:161].copy(); hsv=cv2.cvtColor(g[...,:3].astype(np.uint8),cv2.COLOR_BGR2HSV)
-m=((hsv[...,0]>=8)&(hsv[...,0]<=40)&(hsv[...,1]>110)&(hsv[...,2]>95)).astype(np.uint8)
-m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); cs,_=cv2.findContours(m,0,2); f=np.zeros_like(m); cv2.drawContours(f,[max(cs,key=cv2.contourArea)],-1,255,-1)
-white=((hsv[...,1]<120)&(hsv[...,2]>150)).astype(np.uint8); white[:, :24]=0; white[:,56:]=0; white[:60]=0; white[150:]=0
-g[...,:3]=cv2.inpaint(g[...,:3].astype(np.uint8),cv2.dilate(white,np.ones((7,7),np.uint8)),7,cv2.INPAINT_TELEA)
-x,y,w,h=cv2.boundingRect(f); g[...,3]=cv2.GaussianBlur(f,(0,0),.8); save('gate',g[y:y+h,x:x+w],95); print('gate',w,h)
 src=load('game.png')
 def gold(n,x0,y0,x1,y1,hole):
     a=cv2.resize(src[y0:y1,x0:x1,:3],None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); b,gg,r=cv2.split(a)
