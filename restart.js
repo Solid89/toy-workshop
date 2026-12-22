@@ -51,7 +51,7 @@ const workshopRestart=(()=>{
       const offset=s.to.map((v,i)=>v+(s.from[i]-v)*progress);
       states.set(s.id,{offset,opacity:s.kind==='destroy'?progress:1,gateId:s.kind==='exit'?s.gateId:null});
     }
-    return {states,keys,focus:s?.id??null,turn:-360*t};
+    return {states,keys,exits:steps.slice(completed).filter(x=>x.kind==='exit').length,focus:s?.id??null,turn:-360*t};
   }
   function animate({plan,duration,paint,done,raf,caf,now}){
     let frame=null,finished=false;

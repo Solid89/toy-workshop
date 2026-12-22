@@ -40,6 +40,7 @@ const workshopGeometry = (() => {
         keys.add(id);
       }
       if (Object.hasOwn(p,'lockId')) locks.add(link(p.lockId));
+      if (Object.hasOwn(p,'thaw')&&(!integer(p.thaw)||p.thaw<1||Object.hasOwn(p,'keyId')||Object.hasOwn(p,'lockId'))) throw new Error('Invalid thaw count');
       const cells = occupiedCells(p,shapes);
       for (const [x,y] of cells) {
         if (!inside(x,y) || occupancy.has(key(x,y))) throw new Error('Invalid initial placement');
@@ -50,6 +51,18 @@ const workshopGeometry = (() => {
     }
     if([...keys].some(id=>!locks.has(id))||[...locks].some(id=>!keys.has(id)))
       throw new Error('Every key and lock ID must be paired');
+    // Only committed gate exits count toward thaw; Hammer breaks never do.
+    let exits=0;
+    const thawLeft=id=>Math.max(0,(pieces.get(id)?.thaw??0)-exits);
+    const isFrozen=id=>thawLeft(id)>0;
+    // Every block must still be able to thaw using the exits that remain possible.
+    function thawable(skip){
+      let count=exits;
+      const waiting=[];
+      for(const [id,p] of pieces){if(id===skip)continue;if(p.thaw>exits)waiting.push(p.thaw);else count++;}
+      return waiting.sort((a,b)=>a-b).every(need=>need<=count++);
+    }
+    if(!thawable())throw new Error('Thaw count can never be reached');
     function isLocked(id) {
       const lock=pieces.get(id)?.lockId;
       return lock!==undefined&&!collected.has(lock);
@@ -61,6 +74,7 @@ const workshopGeometry = (() => {
       if (![dx,dy].every(integer) || (dx!==0 && dy!==0)) return {ok:false,reason:'invalid-displacement'};
       const p=pieces.get(id), mask=masks.get(id);
       if((dx||dy)&&isLocked(id))return {ok:false,reason:'locked-piece',clearSteps:0};
+      if((dx||dy)&&isFrozen(id))return {ok:false,reason:'frozen-piece',clearSteps:0};
       if (!permits(p,dx,dy)) return {ok:false,reason:'restricted-direction',clearSteps:0};
       const distance=Math.abs(dx)+Math.abs(dy), sx=Math.sign(dx), sy=Math.sign(dy);
       // Check every intermediate cell, not only the destination. A blocked move is atomic.
@@ -78,7 +92,7 @@ const workshopGeometry = (() => {
     function exitPath(id,dx,dy) {
       if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
       const p=pieces.get(id), mask=masks.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
-      if (isLocked(id)||!permits(p,dx,dy)) return null;
+      if (isLocked(id)||isFrozen(id)||!permits(p,dx,dy)) return null;
       const side=sideFor(dx,dy);
       const cells=mask.map(([x,y])=>[p.column+x,p.row+y]);
       const cross=cells.map(([x,y])=>sx?y:x);
@@ -95,7 +109,7 @@ const workshopGeometry = (() => {
     // destroys these ordinary pieces without traversing a gate.
     function canDestroy(id){
       const p=pieces.get(id);
-      return !!p&&!p.keyId&&!isLocked(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId'].includes(k));
+      return !!p&&!p.keyId&&!isLocked(id)&&!isFrozen(id)&&thawable(id)&&Object.keys(p).every(k=>['id','shape','color','variant','column','row','movement','lockId','thaw'].includes(k));
     }
     function remove(id){
       const p=pieces.get(id);
@@ -111,8 +125,11 @@ const workshopGeometry = (() => {
       const path=exitPath(id,dx,dy);
       if(!path||Math.abs(dx)+Math.abs(dy)<path.distance)return {ok:false,reason:'invalid-exit'};
       const keyId=pieces.get(id).keyId;
-      remove(id);
+      const frozen=[...pieces.keys()].filter(isFrozen);
+      remove(id);exits++;
       const result={ok:true,exited:true,gateId:path.gateId};
+      const thawed=frozen.filter(other=>!isFrozen(other));
+      if(thawed.length)result.thawed=thawed;
       if(keyId){
         collected.add(keyId);
         result.keyId=keyId;
@@ -134,7 +151,7 @@ const workshopGeometry = (() => {
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,isLocked,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
+    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,thawLeft,movementAxis,inspect,move,exitPath,exit,canDestroy,destroy});
   }
   return Object.freeze({MAX,occupiedCells,create});
 })();

@@ -108,6 +108,9 @@ def validate_level(level, worlds, shapes, colors, board_limits):
                     f"{pid}: invalid key or lock ID")
             require(field != "keyId" or link not in links, f"{pid}: duplicate key ID")
             links.add(link)
+        if "thaw" in piece:
+            number(piece, "thaw", 1, pid)
+            require("keyId" not in piece and "lockId" not in piece, f"{pid}: frozen blocks cannot carry keys or locks yet")
         shape = reference(piece, "shape", shapes, pid)
         color = reference(piece, "color", colors, pid)
         if "variant" in piece:
@@ -141,6 +144,9 @@ def validate_level(level, worlds, shapes, colors, board_limits):
         require(any(compatible(gate) for gate in gates.values()),
                 f"{pid}: no matching gate wide enough in a permitted direction and lane")
 
+    free = sum("thaw" not in p for p in pieces.values())
+    for i, need in enumerate(sorted(p["thaw"] for p in pieces.values() if "thaw" in p)):
+        require(need <= free + i, f"{key}: thaw count {need} can never be reached")
     require(key_ids == lock_ids, f"{key}: every key and lock ID must be paired")
 
 

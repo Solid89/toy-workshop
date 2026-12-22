@@ -17,7 +17,7 @@ globalThis.addEventListener?.('hashchange',()=>{
   if(selectedFixture()!==fixtureId)globalThis.location?.reload();
 });
 const world = data.worlds[level.world];
-const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes']]).get(fixtureId);
+const directionalTitle = new Map([['fixture-arrows-intro','Practice · Arrow basics'],['fixture-arrows-route','Practice · Arrow routes'],['fixture-locks-intro','Practice · Key basics'],['fixture-locks-route','Practice · Key routes'],['fixture-frost-intro','Practice · Frost basics'],['fixture-frost-route','Practice · Frost routes']]).get(fixtureId);
 const levelTitle = directionalTitle ?? (fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`);
 document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
@@ -67,6 +67,8 @@ function renderPieces(){
   const link=piece.keyId??piece.lockId;
   workshopPlasticRenderer.drawMovement(group,cells,piece.movement,addShape,Boolean(link));
   const setLocked=workshopPlasticRenderer.drawLink(group,cells,piece,linkNumbers.get(link),addShape);
+  const setThaw=workshopPlasticRenderer.drawIce(group,cells,piece,addShape);
+  if(setThaw)Object.assign(pieceNodes.get(piece.id),{thaw:piece.thaw,setThaw});
   if(piece.lockId)Object.assign(pieceNodes.get(piece.id),{lockId:piece.lockId,setLocked});
 }
   syncGates();
@@ -206,6 +208,7 @@ function startRewind(plan){
       const node=pieceNodes.get(id);
       translatePiece(node,state.offset);writeClip(node,gateRenderer.clipFor(state.gateId));
       if(node.lockId)node.setLocked(!frame.keys.has(node.lockId));
+      if(node.thaw)node.setThaw(Math.max(0,node.thaw-frame.exits));
       if(node.rewindOpacity!==state.opacity){node.wrapper.setAttribute('opacity',state.opacity);node.rewindOpacity=state.opacity;}
       const focus=id===frame.focus;
       if(node.rewindFocus!==focus){node.wrapper.setAttribute('data-rewind-focus',String(focus));node.rewindFocus=focus;}
@@ -221,6 +224,7 @@ function startRewind(plan){
       node.wrapper.removeAttribute('opacity');node.wrapper.removeAttribute('data-rewind-focus');
       delete node.rewindOpacity;delete node.rewindFocus;writeClip(node,gateRenderer.clipFor(null));
       if(node.lockId)node.setLocked(true);
+      if(node.thaw)node.setThaw(node.thaw);
     }
     button.style.setProperty('--rewind-turn','0deg');root.dataset.rewinding='false';renderSession();
   }
@@ -341,6 +345,11 @@ deck.addEventListener('pointerdown',e=>{
     lockNotice='NEEDS KEY '+linkNumbers.get(lock);
     renderSession();return;
   }
+  if(id&&boardEngine.isFrozen(id)){
+    const left=boardEngine.thawLeft(id);
+    lockNotice='FROZEN · '+left+(left===1?' EXIT':' EXITS')+' TO THAW';
+    renderSession();return;
+  }
   if(!id || !session.start() || !drag.begin(id,x,y))return;
   freezeNotice='';hammerNotice='';sandNotice='';lockNotice='';
   pointer=e.pointerId;selected=id;trackRobot(id);renderSession();deck.setPointerCapture(pointer);e.preventDefault();
@@ -363,6 +372,8 @@ function endDrag(e,commit){
   const result=drag.finish(true);pointer=null;selected=null;clearRobotTarget();
   if(result.exited){
     animateDeparture(result,from,base,color);
+    for(const [id,node] of pieceNodes)if(node.thaw)node.setThaw(boardEngine.thawLeft(id));
+    if(result.thawed)lockNotice='BLOCK THAWED';
     if(result.keyId){
       for(const id of result.unlocked)pieceNodes.get(id)?.setLocked(false);
       lockNotice='KEY '+linkNumbers.get(result.keyId)+' COLLECTED';

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-frost-route",
+  "world": "toy-workshop",
+  "number": 31,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 80,
+  "pieces": [
+    {
+      "id": "lead",
+      "shape": "single",
+      "color": "red",
+      "column": 3,
+      "row": 1
+    },
+    {
+      "id": "plug",
+      "shape": "single",
+      "color": "yellow",
+      "column": 3,
+      "row": 3
+    },
+    {
+      "id": "gatekeeper",
+      "shape": "bar-vertical-2",
+      "color": "orange",
+      "column": 4,
+      "row": 3,
+      "thaw": 1
+    },
+    {
+      "id": "sill",
+      "shape": "single",
+      "color": "red",
+      "column": 5,
+      "row": 3,
+      "thaw": 2
+    },
+    {
+      "id": "anchor",
+      "shape": "single",
+      "color": "yellow",
+      "column": 1,
+      "row": 6,
+      "thaw": 4
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "orange-top",
+      "side": "top",
+      "start": 4,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "yellow-right",
+      "side": "right",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    },
+    {
+      "id": "red-bottom",
+      "side": "bottom",
+      "start": 5,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "yellow-left",
+      "side": "left",
+      "start": 6,
+      "span": 1,
+      "color": "yellow"
+    }
+  ]
+}

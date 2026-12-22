@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-frost-intro",
+  "world": "toy-workshop",
+  "number": 31,
+  "columns": 6,
+  "rows": 6,
+  "countdownSeconds": 50,
+  "pieces": [
+    {
+      "id": "scout",
+      "shape": "single",
+      "color": "red",
+      "column": 1,
+      "row": 2
+    },
+    {
+      "id": "wall",
+      "shape": "bar-vertical-2",
+      "color": "orange",
+      "column": 3,
+      "row": 2,
+      "thaw": 1
+    },
+    {
+      "id": "rider",
+      "shape": "single",
+      "color": "yellow",
+      "column": 1,
+      "row": 3
+    }
+  ],
+  "gates": [
+    {
+      "id": "red-top",
+      "side": "top",
+      "start": 1,
+      "span": 1,
+      "color": "red"
+    },
+    {
+      "id": "orange-top",
+      "side": "top",
+      "start": 3,
+      "span": 1,
+      "color": "orange"
+    },
+    {
+      "id": "yellow-right",
+      "side": "right",
+      "start": 3,
+      "span": 1,
+      "color": "yellow"
+    }
+  ]
+}

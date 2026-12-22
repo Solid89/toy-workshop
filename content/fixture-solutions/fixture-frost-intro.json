@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-frost-intro",
+  "moves": [
+    {
+      "pieceId": "scout",
+      "dx": 0,
+      "dy": -3,
+      "action": "exit",
+      "gateId": "red-top"
+    },
+    {
+      "pieceId": "wall",
+      "dx": 0,
+      "dy": -4,
+      "action": "exit",
+      "gateId": "orange-top"
+    },
+    {
+      "pieceId": "rider",
+      "dx": 5,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-right"
+    }
+  ]
+}

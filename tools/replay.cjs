@@ -17,7 +17,7 @@ function verifyReplay(level, shapes, replay, dragOptions={}) {
   if (!ownKeys(level,['schemaVersion','id','world','number','columns','rows','pieces','gates','countdownSeconds']) ||
       level.schemaVersion!==1 || !Array.isArray(level.pieces) || !level.pieces.length ||
       !Array.isArray(level.gates) || !level.gates.length ||
-      !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId']) &&
+      !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId','thaw']) &&
         ownKeys(shapes?.[p.shape],['id','rows','cells'])) ||
       !level.gates.every(g=>ownKeys(g,['id','side','start','span','color'])))
     return fail('unsupported-level-schema');
