@@ -41,6 +41,34 @@
         ".X",
         "XX"
       ]
+    },
+    {
+      "id": "bar-horizontal-3",
+      "rows": [
+        "XXX"
+      ]
+    },
+    {
+      "id": "bar-vertical-3",
+      "rows": [
+        "X",
+        "X",
+        "X"
+      ]
+    },
+    {
+      "id": "square-2",
+      "rows": [
+        "XX",
+        "XX"
+      ]
+    },
+    {
+      "id": "tee-down",
+      "rows": [
+        "XXX",
+        ".X."
+      ]
     }
   ],
   "colors": [

@@ -1,6 +1,8 @@
 // Board-only display fixture for the real gate + plastic renderer, not a campaign level.
 const fs=require('node:fs'),vm=require('node:vm'),plastic=require('../plastic.js'),gates=require('../gates.js'),stitches=require('../stitches.js');
-const level=require('../content/levels/003.json'),catalog=require('../content/catalog.json');
+const fixtureId=process.argv.find(a=>a.startsWith('--fixture='))?.split('=')[1];
+if(fixtureId&&!/^fixture-(6x6|7x8|9x9)$/.test(fixtureId))throw Error('Unknown board fixture');
+const level=fixtureId?require('../content/fixtures/'+fixtureId+'.json'):require('../content/levels/003.json'),catalog=require('../content/catalog.json');
 const shapes=Object.fromEntries(catalog.shapes.map(s=>[s.id,s.rows.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='X'?[[x,y]]:[]))]));
 const colors=Object.fromEntries(catalog.colors.map(c=>[c.id,c]));
 const config=vm.runInNewContext(fs.readFileSync('settings/plastic.js','utf8')+'\nworkshopPlastic');
@@ -9,13 +11,13 @@ const defsSource=fs.readFileSync('index.html','utf8').match(/<defs id="deck-defs
 const make=(parent,tag,attrs={})=>{const n={tag,attrs,children:[],setAttribute(k,v){this.attrs[k]=v;}};parent?.children.push(n);return n;};
 const serialize=n=>'<'+n.tag+' '+Object.entries(n.attrs).map(([k,v])=>`${k}="${v}"`).join(' ')+'>'+n.children.map(serialize).join('')+'</'+n.tag+'>';
 const defs=make(null,'defs'),ramps=make(null,'g'),lips=make(null,'g'),pieces=make(null,'g');
-const actual=process.argv.includes('--actual'),transparent=process.argv.includes('--transparent'),hammerRemoved=process.argv.includes('--hammer-removed');
+const actual=!!fixtureId||process.argv.includes('--actual'),transparent=process.argv.includes('--transparent'),hammerRemoved=process.argv.includes('--hammer-removed');
 const fixture=actual?level:{...level,gates:[...level.gates,{id:'right-demo',side:'right',start:2,span:2,color:'yellow'},{id:'bottom-demo',side:'bottom',start:2,span:1,color:'orange'},{id:'adjacent-demo',side:'bottom',start:3,span:1,color:'red'}]};
 const renderer=gates.mount({level:fixture,colors,rimFraction:Number(vars['--rim-fraction']),defs,ramps,lips,pieces,add:make});
-const width=level.columns*100,height=level.rows*100,depth=renderer.depthFor('yellow-left-exit');
+const width=level.columns*100,height=level.rows*100,depth=gates.layout({side:'top',start:0,span:1},level.columns,level.rows,Number(vars['--rim-fraction'])).depth;
 const phaseArg=process.argv.find(a=>a.startsWith('--rewind-phase='));
 let rewindFrame=null;
-if(actual&&phaseArg){
+if(actual&&phaseArg&&!fixtureId){
  const rewind=require('../restart.js'),geo=require('../geometry.js');
  const engine=geo.create(level,Object.fromEntries(Object.entries(shapes).map(([id,cells])=>[id,{cells}])));
  const origin=new Map(engine.snapshot().map(p=>[p.id,p])),history=[];

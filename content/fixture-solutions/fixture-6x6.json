@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "levelId": "fixture-6x6",
+  "moves": [
+    {
+      "pieceId": "piece-09",
+      "dx": 0,
+      "dy": 1,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-08",
+      "dx": 0,
+      "dy": -2,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-10",
+      "dx": 0,
+      "dy": 1,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-10",
+      "dx": -2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    },
+    {
+      "pieceId": "piece-09",
+      "dx": 0,
+      "dy": -4,
+      "action": "exit",
+      "gateId": "orange-top"
+    },
+    {
+      "pieceId": "piece-08",
+      "dx": 3,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-right"
+    },
+    {
+      "pieceId": "piece-07",
+      "dx": 1,
+      "dy": 0,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-07",
+      "dx": 0,
+      "dy": -4,
+      "action": "exit",
+      "gateId": "orange-top"
+    },
+    {
+      "pieceId": "piece-06",
+      "dx": 0,
+      "dy": 3,
+      "action": "exit",
+      "gateId": "red-bottom"
+    },
+    {
+      "pieceId": "piece-05",
+      "dx": 0,
+      "dy": -1,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-05",
+      "dx": 2,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-right"
+    },
+    {
+      "pieceId": "piece-04",
+      "dx": 0,
+      "dy": -2,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-04",
+      "dx": -6,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "orange-left"
+    },
+    {
+      "pieceId": "piece-03",
+      "dx": 0,
+      "dy": 6,
+      "action": "exit",
+      "gateId": "red-bottom"
+    },
+    {
+      "pieceId": "piece-02",
+      "dx": 0,
+      "dy": -2,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-02",
+      "dx": 6,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-right"
+    },
+    {
+      "pieceId": "piece-01",
+      "dx": 0,
+      "dy": 1,
+      "action": "move"
+    },
+    {
+      "pieceId": "piece-01",
+      "dx": -6,
+      "dy": 0,
+      "action": "exit",
+      "gateId": "yellow-left"
+    }
+  ]
+}

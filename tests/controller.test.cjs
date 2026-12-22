@@ -14,7 +14,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
     addEventListener(k,f){this.events[k]=f;}
     emit(k,e={}){this.events[k]?.(e);}
     getBoundingClientRect(){return {x:100,y:650,width:60,height:60};}
-    getScreenCTM(){return {inverse(){return this;}};}
+    getScreenCTM(){return {inverse(){return this;},scale:options.scale??1,offsetX:options.offsetX??0,offsetY:options.offsetY??0};}
     setPointerCapture(p){this.captured=p;}
     hasPointerCapture(p){return this.captured===p;}
     releasePointerCapture(){this.captured=null;}
@@ -25,7 +25,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
   // restart is created by controller; register on append.
   const tools=get('.tools');tools.append=function(n){Node.prototype.append.call(this,n);if(n.id)nodes.set('#'+n.id,n);};
   let clock=0,runInterval;const windowEvents={};
-  const c=vm.createContext({localStorage,addEventListener:(name,fn)=>{windowEvents[name]=fn;},document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
+  const c=vm.createContext({location:{hash:options.hash??'',reload:()=>{doc.reloaded=true;}},localStorage,addEventListener:(name,fn)=>{windowEvents[name]=fn;},document:doc,performance:{now:()=>clock},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(m){return {x:(this.x-m.offsetX)/m.scale,y:(this.y-m.offsetY)/m.scale};}},getComputedStyle:()=>({getPropertyValue:()=>''}),setInterval:f=>{runInterval=f;}});
   const frames=new Map();let nextFrame=0;
   if(options.animated){
     c.requestAnimationFrame=fn=>{frames.set(++nextFrame,fn);return nextFrame;};
@@ -37,7 +37,7 @@ function boot(localStorage=storage(), builtFile=null, options={}){
     for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(match[1],c,{filename:builtFile});
   }else for(const name of ['settings/tuning.js','dist/content.js','saves.js','geometry.js','drag.js','session.js','settings/plastic.js','plastic.js','gates.js','settings/timer.js','timer.js','settings/robot.js','robot.js','settings/robot-motion.js','robot-motion.js','toolbar.js','settings/freeze.js','freeze.js','hammer.js','sand.js','restart.js','workshop.js'])vm.runInContext(fs.readFileSync(name,'utf8'),c,{filename:name});
   const deck=get('#deck'),read=code=>vm.runInContext(code,c);
-  const event=(x,y)=>({clientX:x*100,clientY:y*100,pointerId:1,button:0,preventDefault(){}});
+  const event=(x,y)=>({clientX:x*100*(options.scale??1)+(options.offsetX??0),clientY:y*100*(options.scale??1)+(options.offsetY??0),pointerId:1,button:0,preventDefault(){}});
   function gesture(id,dx,dy){const [x,y]=read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(id)+'),data.shapes)[0]');deck.emit('pointerdown',event(x+.5,y+.5));deck.emit('pointermove',event(x+.5+dx,y+.5+dy));deck.emit('pointerup',event(x+.5+dx,y+.5+dy));}
   return {get,doc,deck,read,gesture,event,frameCount:()=>frames.size,elapse:ms=>{clock+=ms;},emitWindow:(name,e)=>windowEvents[name]?.(e),advance:ms=>{clock+=ms;runInterval();const pending=[...frames];frames.clear();for(const [,callback] of pending)callback(clock);}};
 }
@@ -558,4 +558,50 @@ test('robot motion controller: reduced motion uses static expressions and instan
  b.advance(3750);a.equal(eye.attrs.transform,neutral);a.equal(scene.style['--robot-pose-transition'],'0ms');
  beginRound(b);b.advance(41000);a.equal(scene.dataset.robotMood,'failed');a.equal(back.attrs.opacity,'0');a.equal(b.frameCount(),0);
  b.get('#restart').emit('click');a.equal(back.attrs.opacity,'1');a.equal(scene.dataset.robotMood,'idle');a.equal(b.read('session.snapshot().seconds'),40);
+});
+
+test('expanded controller: all three fixtures win from real scaled pointer gestures in standalone and offline bundles, then restart exactly',()=>{
+ for(const file of ['dist/index.html','dist/offline/index.html']){
+  for(const [w,h] of [[6,6],[7,8],[9,9]]){
+   const id='fixture-'+w+'x'+h,store=stockedHammer(2),b=boot(store,file,{animated:true,hash:'#'+id,scale:.29,offsetX:18,offsetY:220});
+   const fresh=freshSignature(b),initialSave=JSON.parse(store.getItem('toy-workshop.save')),replay=require('../content/fixture-solutions/'+id+'.json');
+   a.equal(b.read('level.id'),id);a.equal(b.get('h1').textContent,'Practice '+w+' × '+h);a.equal(b.get('.workshop').dataset.expandedBoard,'true');
+   a.equal(b.get('#deck').attrs.viewBox,'0 0 '+w*100+' '+h*100);
+   // Every exit gesture stops just past the physical inner board edge,
+   // rather than needing an unreachable full-piece drag off the screen.
+   for(const m of replay.moves){
+    const [x,y]=b.read('workshopGeometry.occupiedCells(boardEngine.snapshot().find(p=>p.id==='+JSON.stringify(m.pieceId)+'),data.shapes)[0]');
+    let dx=m.dx,dy=m.dy;
+    if(m.action==='exit'){if(dx<0)dx=-.02-(x+.5);if(dy<0)dy=-.02-(y+.5);if(dx>0)dx=w+.02-(x+.5);if(dy>0)dy=h+.02-(y+.5);}
+    b.gesture(m.pieceId,dx,dy);
+    a.ok(b.read('session.snapshot().state')!=='failed');
+   }
+   a.equal(b.get('#moves').textContent,'Moves '+replay.moves.length);a.equal(b.read('boardEngine.snapshot().length'),0);
+   a.equal(b.read('session.snapshot().state'),'won');a.equal(b.get('.timer-scene').dataset.robotMood,'won');
+   b.advance(2000);a.ok(b.read('[...gateRenderer.records.values()].every(g=>g.state==="complete")'));
+   const saved=JSON.parse(store.getItem('toy-workshop.save'));a.equal(saved.practiceBestMoves[id],replay.moves.length);
+   a.deepEqual(saved.inventory,initialSave.inventory);a.equal(saved.completedThrough,initialSave.completedThrough);a.equal(saved.coins,initialSave.coins);
+   b.get('#restart').emit('click');b.advance(2000);
+   a.equal(freshSignature(b),fresh);a.deepEqual(JSON.parse(store.getItem('toy-workshop.save')),saved);
+  }
+ }
+});
+test('expanded controller: explicit practice navigation cannot skip campaign; invalid fragment falls back, selection reloads only on change',()=>{
+ const b=boot(storage(),null,{hash:'#fixture-9x9'});a.equal(b.read('level.id'),'fixture-9x9');
+ b.emitWindow('hashchange');a.equal(b.doc.reloaded,undefined);
+ b.read("location.hash='#fixture-6x6'");b.emitWindow('hashchange');a.equal(b.doc.reloaded,true);
+ for(const hash of ['','#fixture-10x10','#constructor','#workshop-036','#sample']){
+  const c=boot(storage(),null,{hash});a.equal(c.read('level.id'),'workshop-003');a.equal(c.get('.workshop').dataset.expandedBoard,'false');
+ }
+});
+test('expanded controller: power-ups stay isolated and spend exactly once on maximum board, rewind restores fresh engine',()=>{
+ const store=stockedSand(2),b=boot(store,null,{animated:true,hash:'#fixture-9x9',scale:.31,offsetX:17,offsetY:190}),fresh=freshSignature(b);
+ const id=b.read('boardEngine.snapshot()[0].id');
+ b.gesture(id,0,0);a.equal(b.read('session.snapshot().state'),'playing');
+ b.get('#freeze').emit('click');a.equal(b.read('session.snapshot().frozen'),true);
+ b.get('#sand').emit('click');a.equal(b.read('session.snapshot().seconds'),170);
+ b.get('#hammer').emit('click');b.gesture(id,0,0);
+ a.equal(b.read('boardEngine.snapshot().length'),22);b.get('#restart').emit('click');b.advance(2000);
+ a.equal(freshSignature(b),fresh);
+ const s=JSON.parse(store.getItem('toy-workshop.save'));a.equal(s.inventory.freeze,1);a.equal(s.inventory.sand,1);a.equal(s.inventory.hammer,7);
 });

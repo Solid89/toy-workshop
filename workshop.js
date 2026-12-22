@@ -6,9 +6,19 @@ function addShape(parent, tag, attrs) {
   return node;
 }
 const data = workshopContent;
-const level = data.levels[data.previewLevelId];
+// Fragment-based preview selection works offline without requesting a new file.
+function selectedFixture(hash=globalThis.location?.hash){
+  const match=typeof hash==='string'&&/^#(fixture-[a-z0-9-]+)$/.exec(hash);
+  return match&&Object.hasOwn(data.fixtures??{},match[1])?match[1]:null;
+}
+const fixtureId=selectedFixture();
+const level = fixtureId?data.fixtures[fixtureId]:data.levels[data.previewLevelId];
+globalThis.addEventListener?.('hashchange',()=>{
+  if(selectedFixture()!==fixtureId)globalThis.location?.reload();
+});
 const world = data.worlds[level.world];
-const levelTitle = `Level ${level.number}`;
+const levelTitle = fixtureId?`Practice ${level.columns} × ${level.rows}`:`Level ${level.number}`;
+document.querySelector('.workshop').dataset.expandedBoard=String(Math.max(level.columns,level.rows)>=6);
 document.querySelector('h1').textContent = levelTitle;
 document.querySelector('.titleplate span').textContent = world.name;
 document.querySelector('.board').setAttribute('aria-label', levelTitle + ' board layout sample');

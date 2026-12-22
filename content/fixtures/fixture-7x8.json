@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-7x8",
+  "world": "toy-workshop",
+  "number": 18,
+  "columns": 7,
+  "rows": 8,
+  "countdownSeconds": 115,
+  "pieces": [
+    {
+      "id": "piece-01",
+      "shape": "tee-down",
+      "color": "orange",
+      "column": 2,
+      "row": 0
+    },
+    {
+      "id": "piece-02",
+      "shape": "square-2",
+      "color": "orange",
+      "column": 1,
+      "row": 2
+    },
+    {
+      "id": "piece-03",
+      "shape": "bar-vertical-3",
+      "color": "yellow",
+      "column": 6,
+      "row": 0
+    },
+    {
+      "id": "piece-04",
+      "shape": "elbow-left",
+      "color": "yellow",
+      "column": 3,
+      "row": 4
+    },
+    {
+      "id": "piece-05",
+      "shape": "bar-horizontal-3",
+      "color": "orange",
+      "column": 0,
+      "row": 7
+    },
+    {
+      "id": "piece-06",
+      "shape": "elbow-right",
+      "color": "orange",
+      "column": 0,
+      "row": 4
+    },
+    {
+      "id": "piece-07",
+      "shape": "tee-down",
+      "color": "orange",
+      "column": 4,
+      "row": 4
+    },
+    {
+      "id": "piece-08",
+      "shape": "elbow-right",
+      "color": "yellow",
+      "column": 5,
+      "row": 5
+    },
+    {
+      "id": "piece-09",
+      "shape": "bar-vertical-2",
+      "color": "red",
+      "column": 0,
+      "row": 0
+    },
+    {
+      "id": "piece-10",
+      "shape": "bar-vertical-2",
+      "color": "yellow",
+      "column": 3,
+      "row": 6
+    },
+    {
+      "id": "piece-11",
+      "shape": "single",
+      "color": "orange",
+      "column": 3,
+      "row": 2
+    },
+    {
+      "id": "piece-12",
+      "shape": "single",
+      "color": "yellow",
+      "column": 2,
+      "row": 1
+    },
+    {
+      "id": "piece-13",
+      "shape": "bar-horizontal-2",
+      "color": "orange",
+      "column": 4,
+      "row": 1
+    },
+    {
+      "id": "piece-14",
+      "shape": "single",
+      "color": "red",
+      "column": 0,
+      "row": 3
+    },
+    {
+      "id": "piece-15",
+      "shape": "bar-horizontal-2",
+      "color": "yellow",
+      "column": 5,
+      "row": 7
+    },
+    {
+      "id": "piece-16",
+      "shape": "bar-horizontal-3",
+      "color": "orange",
+      "column": 4,
+      "row": 3
+    }
+  ],
+  "gates": [
+    {
+      "id": "yellow-top",
+      "side": "top",
+      "start": 1,
+      "span": 3,
+      "color": "yellow"
+    },
+    {
+      "id": "red-right",
+      "side": "right",
+      "start": 1,
+      "span": 2,
+      "color": "red"
+    },
+    {
+      "id": "orange-right",
+      "side": "right",
+      "start": 3,
+      "span": 3,
+      "color": "orange"
+    },
+    {
+      "id": "orange-bottom",
+      "side": "bottom",
+      "start": 1,
+      "span": 3,
+      "color": "orange"
+    },
+    {
+      "id": "yellow-bottom",
+      "side": "bottom",
+      "start": 4,
+      "span": 2,
+      "color": "yellow"
+    },
+    {
+      "id": "red-left",
+      "side": "left",
+      "start": 2,
+      "span": 3,
+      "color": "red"
+    }
+  ]
+}

@@ -93,7 +93,10 @@ function verifyCampaign(catalog, directory, dragOptions=loadDragOptions()){
 }
 if(require.main===module){
   try {
-    const report=verifyCampaign(loadCampaign(),path.join(root,'content','solutions'));
+    const catalog=loadCampaign(),opts=loadDragOptions();
+    const campaign=verifyCampaign(catalog,path.join(root,'content','solutions'),opts);
+    const fixtures=verifyCampaign({...catalog,levels:catalog.fixtures},path.join(root,'content','fixture-solutions'),opts);
+    const report={ok:campaign.ok&&fixtures.ok,results:campaign.results,fixtureResults:fixtures.results};
     console.log(JSON.stringify(report,null,2));
     if(!report.ok)process.exitCode=1;
   }catch(e){console.error('Replay verification failed: '+e.message);process.exitCode=1;}

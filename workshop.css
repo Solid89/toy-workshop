@@ -94,3 +94,12 @@ dialog::backdrop { background:var(--dialog-backdrop); }
 
 /* Very narrow windows scroll rather than forcing tiny touch controls. */
 @media (max-width: 240px) { .workshop {height:auto; grid-template-rows:auto;} .board-slot {container-type:normal;} .board { --board-size:100%; width:100%; height:auto; padding:calc(100% * var(--rim-fraction)); } .tools {grid-template-columns:repeat(2,minmax(44px,1fr)); max-width:180px;} }
+
+/* Expanded grids prioritize horizontal playfield and square-cell touch size.
+   Use the normal scrollable document if the full board + controls need space. */
+.workshop[data-expanded-board="true"] { height:auto; grid-template-rows:auto; }
+.workshop[data-expanded-board="true"] .board-slot { container-type:normal; }
+.workshop[data-expanded-board="true"] .board { --board-size:100%; width:100%; height:auto; padding:calc(100% * var(--rim-fraction)); }
+.practice-boards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-block:12px; }
+.practice-boards a { display:grid; place-items:center; min-height:44px; padding:6px; text-align:center; border:1px solid var(--plaque-edge); border-radius:8px; color:var(--dialog-button-ink); background:var(--dialog-button); text-decoration:none; font-weight:700; }
+.practice-boards a:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; }

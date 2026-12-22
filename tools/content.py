@@ -149,4 +149,9 @@ def load_content(root):
         require(level["number"] not in numbers, f"duplicate campaign level number {level['number']}")
         numbers.add(level["number"])
     reference(catalog, "previewLevelId", levels, "catalog")
-    return {"schemaVersion": 1, "previewLevelId": catalog["previewLevelId"], **tables, "levels": levels}
+    # Engineering fixtures are playable but not released campaign level numbers.
+    fixtures = index([read_record(p) for p in sorted((root / "content/fixtures").glob("*.json"))], "fixtures")
+    for key, fixture in fixtures.items():
+        require(key.startswith("fixture-") and key not in levels, f"{key}: fixture ID must be separate from campaign")
+        validate_level(fixture, tables["worlds"], tables["shapes"], tables["colors"], board_limits)
+    return {"schemaVersion": 1, "previewLevelId": catalog["previewLevelId"], **tables, "levels": levels, "fixtures": fixtures}
