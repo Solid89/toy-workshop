@@ -28,3 +28,13 @@ test('drag snaps to the nearest sector, clamps at collisions and cancels cleanly
   d.update(...at(250,345));assert.equal(Math.round(d.update(...at(250,345))),-30);
   assert.equal(d.finish(false),0);assert.equal(b.snapshot()[0].start,0);
 });
+test('transfers, exits and alignment: the ring puzzle certificate clears the board',()=>{
+  const b=c.create(c.puzzle);
+  assert.equal(b.locked('vault'),true);
+  assert.equal(b.free('vault',1),0);
+  assert.equal(b.transfer('vault',-1).ok,false);
+  assert.equal(b.transfer('key',-1).ok,false);
+  for(const m of require('../content/ring-solution.json'))
+    assert.ok(m.turn?b.rotate(m.id,m.turn):b.transfer(m.id,m.ring).ok,JSON.stringify(m));
+  assert.equal(b.snapshot().length,0);
+});

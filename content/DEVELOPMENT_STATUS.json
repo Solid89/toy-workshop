@@ -1,30 +1,33 @@
 {
-  "checkpoint": 33,
-  "stage": "Circular board model and rotation controls",
+  "checkpoint": 34,
+  "stage": "Radial transfers, outer exits, ring key and lock",
   "referenceGameRecovery": {
-    "file": "Toy_Workshop_Checkpoint_33.zip",
-    "testedChecks": 186,
+    "file": "Toy_Workshop_Checkpoint_34.zip",
+    "testedChecks": 187,
     "verifiedReplayMoves": "13 certificates, all pass"
   },
   "recoveryNote": "The external checksum and verified Library receipt identify the archive. SOURCE_REVISION.txt records the matching source revision.",
   "architecture": "Data-defined content and verified replays, shared geometry/drag/session, layered SVG and PNG/CSS renderers, local persistence, standalone HTML plus offline worker package.",
-  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards. Ring model, snapped drag and button rotation, Ring lab sandbox.",
+  "completed": "Level 3 and three practice boards, matching exits, timer, restart rewind, tools, robot reactions, save and offline package. Directional and axis-only sliding, dimensional arrow cues, two verified practice boards. Linked keys and locks, numbered gold cues, and two verified key practice boards. Exit-count frozen blocks, ice counters, thaw, rewind, two verified frost practice boards. Concealment crates with exit counters, reveal, rewind, two verified crate practice boards. Ring model, snapped drag and button rotation, Ring lab sandbox. Ring transfers, outer gates, inner-key/outer-lock alignment, timed ring puzzle with 14-move shortest solution.",
   "approved": "Original premium visual benchmarks, responsive touch, accurate collision, verified solvability, max 9\u00d79, advanced mechanics, offline play, saves, modularity, first 100 levels and existing approvals.",
   "pending": [
     "Real iPad/iPhone Safari touch and installed offline check",
     "Visual refinement and missing map details in audit report",
-    "Human timer and compact touch playtest"
+    "Human timer and compact touch playtest",
+    "Ring puzzle: tools, saves and restart rewind animation",
+    "Browser run of offline package"
   ],
-  "exportEvidence": "Chromium dragged and button-rotated blocks in the Ring lab of the standalone export; no page errors.",
+  "exportEvidence": "Chromium played the 14-move ring solution in the standalone export to completion, then reset; no page errors.",
   "next": {
-    "checkpoint": 34,
-    "goal": "Radial transfers, outer exits, inner-key/outer-lock alignment, one verified ring puzzle",
+    "checkpoint": 35,
+    "goal": "Mechanic combinations, then screws/screwdrivers and nested shells, as bounded substeps",
     "model": "Sol 6.2 Work High",
     "dependencies": [
+      "geometry",
       "circular",
-      "replay",
+      "hammer",
       "restart",
-      "session"
+      "replay"
     ]
   },
   "workflow": "audit/WORKFLOW.md",
