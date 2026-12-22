@@ -124,6 +124,11 @@ const workshopCampaign = (() => {
     function special(name, value) { const s = state(); if (!(name in s.days)) return false; s.days = {...s.days, [name]:value}; commit(s); return true; }
     function reset() { const s = state(); commit(kit({...saves.defaults(), revision:s.revision, settings:s.settings, days:s.days, look:s.look})); }
 
+    // All of it as text, for another phone; and back again. This phone keeps its own sound and motion settings, and the save that was here stays
+    // behind as the backup until the next change.
+    const copy = () => JSON.stringify(state()), read = raw => saves.decode(raw);
+    function paste(raw) { const s = read(raw), here = state(); commit({...s, revision:here.revision, settings:here.settings}); }
+
     // ----- daily gift -----
     const giftReady = () => peek().daily.day !== today();
     const nextGift = () => GIFTS[peek().daily.count % GIFTS.length];
@@ -156,7 +161,7 @@ const workshopCampaign = (() => {
     // ----- her portrait -----
     const owns = k => FREE.includes(k) || Boolean(peek().closet[k]), look = () => ({...PORTRAIT, ...peek().look});
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slot]:k ?? ''}; commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, mood, moodReady, spend, buy, setting, special, reset, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, coming:() => events.next(clock(), peek().days), owns, look, wear};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, mood, moodReady, spend, buy, setting, special, reset, copy, read, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, coming:() => events.next(clock(), peek().days), owns, look, wear};
   }
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;

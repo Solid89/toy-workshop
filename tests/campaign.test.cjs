@@ -38,3 +38,8 @@ test('a damaged primary save falls back to the backup',()=>{
 test('the built game asks nothing of the internet',()=>{
   for(const f of ['dist/index.html','dist/offline/index.html']){const h=fs.readFileSync(path.join(__dirname,'..',f),'utf8');a.ok(!/(src|href)=["']?https?:/.test(h),f);a.ok(!/(fetch|import|XMLHttpRequest|WebSocket)\(["'`]https?:/.test(h),f);a.ok(!/url\(["']?https?:/.test(h),f);}
 });
+test('progress can be copied out and pasted into another phone, which keeps its own settings; anything else is refused',()=>{
+  const from=C.open(mem());for(let n=1;n<=12;n++)from.win(n,20+n,n%3?0:1);from.spin();from.setting('loud',9);const raw=from.copy(),store=mem(),to=C.open(store);to.win(1,30);to.setting('loud',2);to.paste(raw);
+  const bare=s=>({...s,revision:0,settings:0});a.deepEqual(bare(to.state()),bare(from.state()));a.equal(to.state().settings.loud,2);a.deepEqual(bare(C.open(store).state()),bare(from.state()));a.equal(to.win(13,9).first,true);
+  const before=to.copy();for(const bad of ['','{}','[]','null',raw.slice(0,-5),raw.replace('"coins":','"coins":-'),raw.replace('"version":1','"version":2'),JSON.stringify({...JSON.parse(raw),hearts:9})])a.throws(()=>to.paste(bad),undefined,bad.slice(0,30));a.equal(to.copy(),before);
+});

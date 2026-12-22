@@ -18,7 +18,7 @@ async function open({save=null,date=null,w=390,h=844,dpr=1,motion='no-preference
   if(date)await p.clock.install({time:new Date(date)});if(init)await p.addInitScript(init);const url=`http://127.0.0.1:${server.port}/index.html`,ready=()=>p.waitForSelector('body[data-ready]',{timeout:30000});
   await p.addInitScript(v=>{if(v&&!localStorage.getItem('toy-workshop.save'))localStorage.setItem('toy-workshop.save',v);},save);await p.goto(url);await ready();
   const use=async raw=>{await p.evaluate(r=>{localStorage.clear();if(r)localStorage.setItem('toy-workshop.save',r);},raw);await p.reload();await ready();};
-  const press=label=>p.evaluate(l=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label').startsWith(l));if(!b)throw Error('no button '+l);b.click();},label),dialog=()=>p.evaluate(()=>document.getElementById('dialog').open);
+  const press=label=>p.evaluate(l=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label').startsWith(l));if(!b)throw Error('no button '+l);b.click();if(l==='Back to world map')document.querySelector('dialog[open] .leave')?.click();},label),dialog=()=>p.evaluate(()=>document.getElementById('dialog').open);
   const start=async()=>{await press('Play level');if(await dialog())await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());};
   return {p,errors,url,use,press,dialog,start,ready,solve:(n,o)=>solve(p,n,o),server,browser,ctx,close:async()=>{await browser.close();await server.close();}};
 }

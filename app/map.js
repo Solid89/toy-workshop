@@ -58,6 +58,7 @@ const workshopMap = (() => {
 
   function create(env) {
     const {g, D, now, calm} = env, img = D.images;
+    let hurtAt = -1e9;                                         // when a heart was last lost by walking away
     let cam = 0, speed = 0, glide = null, finger = null, movedAt = -1e9, ride = null, burst = null, settled = 0, turned = 0, last = 0, gears = null, view = null, stars = {};
     const hud = () => { const extra = env.H() - 1536; return {top:extra*.2, play:extra*.88, extra}; };
     // Where the camera's own height sits on screen: low, so the climb ahead is what you see.
@@ -288,7 +289,7 @@ const workshopMap = (() => {
       D.text(g, String(env.coins()), 848, 63, 30); env.F.fitText(district(levelAt(cam)).name, 494, 110, 27, 196); g.fillStyle = '#ffc93d'; g.beginPath(); g.moveTo(616, 104); g.lineTo(634, 104); g.lineTo(625, 116); g.fill(); g.restore();   // the arrow: tap for every world
       // hearts, on a pill of their own under the coins
       g.save(); g.translate(0, s.top); D.baked(g, 'heartpill', [730,96,196,92], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 16; q.shadowOffsetY = 8; q.fillStyle = '#9a6a26'; D.round(q, 752, 106, 150, 62, 31); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, 108, 0, 166); v.addColorStop(0, '#0b3f42'); v.addColorStop(1, '#052326'); q.fillStyle = v; D.round(q, 755, 109, 144, 56, 28); q.fill(); });
-      const left = env.hearts(), beat = left > 0 && !calm() ? .05*Math.max(0, Math.sin(now()/240))*(now()%2400 < 760 ? 1 : 0) : 0; workshopHearts.heart(g, img, 792, 137, 52*(1+beat), left < 1); D.text(g, String(left), 856, 138, 32); g.restore();
+      const left = env.hearts(), beat = left > 0 && !calm() ? .05*Math.max(0, Math.sin(now()/240))*(now()%2400 < 760 ? 1 : 0) : 0; const cut = calm() ? 9e3 : now()-hurtAt, shown = cut < 1230 ? left+1 : left; workshopHearts.heart(g, img, 792, 137, 52*(1+beat), shown < 1); D.text(g, String(shown), 856, 138, 32); if (cut < 2600) workshopHearts.broken(g, img, 792, 137, 74, cut); g.restore();
       const dir = away(); if (dir && !ride) { g.save(); g.translate(512, 1226+s.play); D.baked(g, 'recall', [-150,-44,300,88], q => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 16; q.shadowOffsetY = 8; q.fillStyle = '#a56d22'; D.round(q, -126, -30, 252, 60, 30); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#0a3a3c'; D.round(q, -122, -26, 244, 52, 26); q.fill(); });
         D.text(g, 'Back to ' + current, 14, 1, 28); g.fillStyle = '#ffc93d'; g.beginPath(); g.moveTo(-100, dir*8); g.lineTo(-78, dir*8); g.lineTo(-89, -dir*9); g.fill(); g.restore(); }
       g.save(); g.translate(0, s.play); shadowed('play', 130, 1256, 762, 230, q => q.drawImage(img.map_play, 130, 1256)); env.F.fitText('Play Level ' + env.selected(), 512, 1366, 76, 600); g.restore();
@@ -305,7 +306,7 @@ const workshopMap = (() => {
     const release = id => { if (!finger || finger.id !== id) return; if (finger.moved) movedAt = now(); if (now()-finger.t > 90) speed = 0; finger = null; };
     const nudge = d => { glide = null; speed = 0; cam = limit(cam+d); };
     return {draw, travel, warm, look, down, drag, release, nudge, away, height, across, screenY, hud, justScrolled:() => now()-movedAt < 80,
-      goTo:(n, dur = 700) => { const h = height(n); Math.abs(h-cam) > 14*GAP ? look(h, dur, h+Math.sign(cam-h)*9*GAP) : look(h, dur); }, home, react, say, cart:(x, y, gone, k = 1) => { g.save(); g.translate(x, y); g.scale(k, k); emptyCart(0, 0, gone, false); g.restore(); }, bot:(name, u, x, y, flip, k = 1) => { const n = FR[name].length, i = Math.max(0, Math.min(n-1, Math.round(u*(n-1)))); g.save(); g.translate(x, y); g.scale(k, k); footing(name, i, 0, 0, flip); sprite3(name, i, 0, 0, flip); g.restore(); }, get acting() { return act?.name ?? null; }, get word() { return word?.text ?? null; }, get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, get moving() { return Boolean(ride) && now() >= ride.t0; }, stop:() => { ride = burst = glide = finger = act = word = null; speed = 0; }, base};
+      goTo:(n, dur = 700) => { const h = height(n); Math.abs(h-cam) > 14*GAP ? look(h, dur, h+Math.sign(cam-h)*9*GAP) : look(h, dur); }, hurt:() => { hurtAt = now(); }, home, react, say, cart:(x, y, gone, k = 1) => { g.save(); g.translate(x, y); g.scale(k, k); emptyCart(0, 0, gone, false); g.restore(); }, bot:(name, u, x, y, flip, k = 1) => { const n = FR[name].length, i = Math.max(0, Math.min(n-1, Math.round(u*(n-1)))); g.save(); g.translate(x, y); g.scale(k, k); footing(name, i, 0, 0, flip); sprite3(name, i, 0, 0, flip); g.restore(); }, get acting() { return act?.name ?? null; }, get word() { return word?.text ?? null; }, get cam() { return cam; }, set cam(v) { cam = limit(v); }, get riding() { return Boolean(ride); }, get moving() { return Boolean(ride) && now() >= ride.t0; }, stop:() => { ride = burst = glide = finger = act = word = null; speed = 0; }, base};
   }
   return {create, height, across, rail, at, slope, walk, scenery, portal, district, levelAt, seam, DISTRICTS, GAP, CROSSING, WORLD, LAST, STOP};
 })();

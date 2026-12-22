@@ -28,17 +28,23 @@ const workshopGame = (() => {
     // ----- an attempt. fresh() is everything a restart clears -----
     const fresh = () => ({offsets:new Map(), ghosts:new Set(), gulps:new Set(), shards:new Set(), cracks:new Set(), splits:new Set(), papers:new Set(), splashes:new Set(), ropes:new Set(), pops:new Set(), doors:new Map(), bolts:new Map(), turning:new Map(), shakes:new Map(), sunk:null,
       uses:0, gold:0, falls:[], grief:0, lost:false, lostAt:undefined, idleAt:now(), armed:false, pointer:null, held:null, mate:null, finger:null, touchedAt:0, based:false, result:null, note:'', noteUntil:0, gain:null, second:null, ice:0, icedAt:now(), thawing:false,
-      combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null});
+      given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null});
     const setUp = p => { p.engine = GEO.create(p.level, shapes); p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
     function start(n) {
       leave(); const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), p = {n, level, world:workshopWorlds.world(n), session:workshopSession.create({seconds:level.countdownSeconds}), ...fresh(), board:D.boardFor(level.columns, level.rows), robot:workshopRobot.create()}; setUp(p); play = p; S.speed(1);
       p.blocks = p.engine.snapshot().length; say('Level ' + n + '. ' + p.world.name + '. Drag blocks to the exit of their color.'); return n === 1 ? 'move' : intro;
     }
     function leave() { play = null; anims = []; S.speed(1); }
-    function restart() {
-      const p = play; if (!p) return; const from = new Map(p.engine.snapshot().map(q => [q.id, q])); anims = []; setUp(p); p.session.restart(); Object.assign(p, fresh()); S.speed(1);
+    // A new attempt: every block, a full clock and three stars.
+    function restart() { const p = play; if (!p) return; p.session.restart(); S.speed(1); putBack(p); say('Level ' + p.n + ' restarted'); }
+    // Starting over in the middle of an attempt brings back the blocks, not the time that has run off the clock or the stars that fell.
+    function again() {
+      const p = play; if (!p || p.result) return; if (p.session.tick().state === 'ready') return restart(); p.session.rewind(); const {uses, falls, gain, given, second, ice, icedAt, thawing, leftAt} = p; putBack(p, {uses, falls, gain, given, second, ice, icedAt, thawing, leftAt}); if (gain) anims.push(gain.a); note('Fresh start! The clock keeps running.', 2600);
+    }
+    function putBack(p, keep = {}) {
+      const from = new Map(p.engine.snapshot().map(q => [q.id, q])); anims = []; setUp(p); Object.assign(p, fresh(), keep);
       for (const q of p.engine.snapshot()) { const cur = from.get(q.id), dx = cur ? cur.column-q.column : 0, dy = cur ? cur.row-q.row : -.6; if (dx || dy) glideHome(p, q.id, {dx, dy}, 420); }   // every block glides back from where it was; the departed drop in
-      sfx('swish'); say('Level ' + p.n + ' restarted');
+      sfx('swish');
     }
     const glideHome = (p, id, o, dur) => { p.offsets.set(id, o); o.anim = tween(dur, () => { if (p.offsets.get(id) === o) p.offsets.delete(id); }); };
     // The clock only runs while the bench is in view.
@@ -131,7 +137,7 @@ const workshopGame = (() => {
       for (const id of r.opened ?? []) { p.doors.set(id, tween(620)); sfx('door'); news[3] = 'Exit open'; }
       for (const id of r.unbolted ?? []) { p.bolts.set(id, tween(700)); news[2] = 'Exit unlocked'; }
       if (r.driver) { sfx('screw'); news[1] = 'Unscrewed'; } if (r.keyId) { sfx('unlock'); news[2] ??= 'Lock opened'; } if (piece.alarm) sfx('calmed');
-      if (r.bonus && p.session.addTime(r.bonus, () => true)) { p.gain = {ms:r.bonus*1000, a:tween(1000, () => { p.gain = null; })}; pop(p, '+' + r.bonus + 's', gate, '#8ff0a8'); sfx('bonus'); } if (piece.gold) { p.gold += workshopGuide.GOLD; pop(p, '+' + workshopGuide.GOLD, gate, '#ffd65c'); sfx('gold'); }
+      if (r.bonus && !p.given.has(piece.id) && p.session.addTime(r.bonus, () => true)) { p.given.add(piece.id); p.gain = {ms:r.bonus*1000, a:tween(1000, () => { p.gain = null; })}; pop(p, '+' + r.bonus + 's', gate, '#8ff0a8'); sfx('bonus'); } if (piece.gold) { p.gold += workshopGuide.GOLD; pop(p, '+' + workshopGuide.GOLD, gate, '#ffd65c'); sfx('gold'); }
       const text = news.find(Boolean); if (text) note(text);
     }
     // Why the exit a block has been brought to will not take it, if it would otherwise fit through.
@@ -285,10 +291,14 @@ const workshopGame = (() => {
     // ----- buttons -----
     function place() {
       const s = shift(); button('Back to world map', 70, 22+s.head, 96, 96, () => { sfx('close'); env.home(); }); button('Settings', 868, 20+s.head, 96, 96, () => { sfx('open'); env.go('settings', 'game'); }); button('Pause', 246, 236+s.head, 530, 176, pause); button('The robot', 652, 116+s.head, 200, 118, poke);
-      [['Freeze timer', useFreeze], ['Hammer: break one block', useHammer], ['Hourglass: add time', useSand], ['Restart level', restart]].forEach(([label, fn], i) => button(label, TX[i], 1300+s.tools, 176, 182, fn));
+      [['Freeze timer', useFreeze], ['Hammer: break one block', useHammer], ['Hourglass: add time', useSand], ['Restart level', again]].forEach(([label, fn], i) => button(label, TX[i], 1300+s.tools, 176, 182, fn));
     }
-    function pause() { const p = play; if (p && !p.result) { sfx('tap'); env.info('Paused', 'Each item you use costs a star.\nRunning out of time costs a heart.', [['Resume', () => {}, 'go'], ['Restart', restart], ['World map', env.home]]); } }
-    return {start, leave, restart, hold, draw, place, down, move, up, cancel, disarm:() => { if (play?.armed) play.armed = false; }, cogs, SAND, FLIP, get play() { return play; }, toStage:(col, row) => [play.board.x+col*play.board.s, play.board.y+shift().board+row*play.board.s]};
+    function pause() { const p = play; if (p && !p.result) { sfx('tap'); env.info('Paused', 'Each item you use costs a star.\nRunning out of time or leaving costs a heart.', [['Resume', () => {}, 'go'], ['Start over', again], ['World map', () => env.home()]]); } }
+    return {start, leave, restart, again, hold, draw, place, down, move, up, cancel, disarm:() => { if (play?.armed) play.armed = false; }, cogs, SAND, FLIP, get play() { return play; },
+      // something is moving, or time is short: worth drawing at full speed
+      get lively() { const p = play; return Boolean(p) && (p.lost || p.thawing || anims.length > 0 || Boolean(p.word) || p.second !== null); },
+      // the clock has started and nobody has won or lost yet
+      get running() { return Boolean(play) && !play.result && play.session.tick().state !== 'ready'; }, toStage:(col, row) => [play.board.x+col*play.board.s, play.board.y+shift().board+row*play.board.s]};
   }
   return {create, SAND, FREEZE, FLIP};
 })();

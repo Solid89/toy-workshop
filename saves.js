@@ -85,6 +85,6 @@ const workshopSaves = (() => {
     current.inventory.sand--;
     return api.commit(current);
   }
-  return {open,defaults,HEARTS,recordPracticeWin,consumeFreeze,consumeHammer,consumeSand};
+  return {open,decode,defaults,HEARTS,recordPracticeWin,consumeFreeze,consumeHammer,consumeSand};
 })();
 if(typeof module !== 'undefined') module.exports=workshopSaves;

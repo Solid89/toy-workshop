@@ -25,7 +25,7 @@ function strip(y0) { const clip = document.createElement('div'), inner = documen
 function refresh() { const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
 
 // ---------- what every screen shares ----------
-const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home:() => openMap(), write:writeToHim, tune:applySound, music:sound.music, status, prized, won, lost, warm:() => map.warm(),
+const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home, anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, prized, won, lost, warm:() => map.warm(),
   frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
@@ -54,6 +54,11 @@ function openMap() {
   if (due) { const n = due.from, fly = due.prizes.filter(p => !['perfect', 'heart'].includes(p.kind)), wait = fly.length && !calm() ? 1000+170*Math.min(7, fly.length) : 0; arcade.fly(fly); map.travel(n, () => { if (screen !== 'map') return; refresh(); if (n%C.WORLD && n%C.SECTION === 0) party.section(n+1); score(); }, n%C.WORLD ? null : done => party.world(n/C.WORLD+1, done), wait); }
   else if (first) map.look(at(here), 1500, at(here)-900); else if (played && Math.abs(played-here) > 3) map.look(at(played)); else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150);
   refresh(); score(); say('World map. Level ' + here + ' is next.');
+}
+// An attempt that has begun ends with a win or costs a heart, so leaving one asks first.
+function home(then = () => {}) {
+  if (!game.running) { openMap(); return then(); }
+  info('Leave this puzzle?', 'The clock has started, so leaving costs a heart.' + (stock().stamps ? '\nYour toy hunt card would start over, too.' : ''), [['Keep playing', () => {}, 'go'], ['Leave and lose a heart', () => { save.lose(); openMap(); map.hurt(); sfx('heartbreak'); then(); }, 'leave']]);
 }
 function play(n) {
   if (map.moving || party.busy) return; if (!save.unlocked(n)) { sfx('bump'); return say('Level ' + n + ' is locked'); } if (stock().hearts < 1) return noHearts(); selected = n; owed = null; map.stop(); party.stop(); sfx('open'); const kind = game.start(n); show('game'); const k = kind && workshopGuide.kind(kind);
@@ -133,8 +138,11 @@ function keepDraft() { const hot = globalThis.claude?.hot; hot?.snapshot?.(() =>
 function status() { return unsaved ? 'Progress cannot be saved in this browser.' : globalThis.workshopOffline?.text ?? 'Progress is saved on this device.'; }
 
 // ---------- loop ----------
-function frame() {
-  requestAnimationFrame(frame); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight); g.setTransform(dpr*scale, 0, 0, dpr*scale, dpr*offX, 0);
+// Sixty pictures a second at most. Where nothing has been touched for a while and nothing is going on, half of that is plenty and spares the battery.
+let touched = 0, painted = 0; for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'click']) addEventListener(e, () => { touched = now(); }, {capture:true, passive:true});
+const quiet = () => now()-touched > 8000 && !F.prize && !party.busy && (screen === 'game' ? !game.lively : screen === 'map' ? !map.moving : !['wheel', 'hunt', 'gift', 'shelf'].includes(screen));
+function frame(t = now()) {
+  requestAnimationFrame(frame); if (t-painted < (quiet() ? 30 : 10)) return; painted = t; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight); g.setTransform(dpr*scale, 0, 0, dpr*scale, dpr*offX, 0);
   if (screen === 'gift') map.draw(); current().draw(); if (F.prize) F.drawPrize(); if (screen !== 'game') F.dust(); follow();
 }
 Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); document.body.dataset.ready = 'true'; const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })

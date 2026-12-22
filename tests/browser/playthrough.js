@@ -18,7 +18,7 @@ else(async()=>{
       const s=await p.evaluate(n=>{const s=workshopDebug.save(),P=workshopDebug.play;return {won:s.completedThrough===n,stars:s.stars['level-'+String(n).padStart(3,'0')],title:document.getElementById('dialog-title').textContent,left:P.session.snapshot().remainingMs/1000,all:P.level.countdownSeconds};},n);
       if(!s.won)fail(n,'win not saved: '+s.title);if(s.stars!==3)fail(n,'no items used, but '+s.stars+' stars');if(s.left<1)fail(n,'won with no time left');tight=Math.min(tight,s.left/s.all);if(s.title!==(n===1000?'You finished Toy Workshop!':`Level ${n} complete!`))fail(n,s.title);
       await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());
-      if(n%50===0){worlds++;for(let i=0;i<60&&await p.evaluate(()=>workshopDebug.party.busy);i++){await p.evaluate(()=>[...document.querySelectorAll('#hits button')].at(-1)?.click());await p.waitForTimeout(150);}}
+      if(n%50===0){worlds++;await p.waitForFunction(()=>workshopDebug.party.busy,null,{timeout:8000});for(let i=0;i<90&&await p.evaluate(()=>workshopDebug.party.busy);i++){await p.evaluate(()=>[...document.querySelectorAll('#hits button')].at(-1)?.click());await p.waitForTimeout(150);}}
       if(n===from+9)first=await size();
     }catch(e){fail(n,String(e.message).split('\n')[0]);await use(kit.saved(n,quiet));}
     if(bad>8)break;

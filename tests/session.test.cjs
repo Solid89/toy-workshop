@@ -65,3 +65,7 @@ test('sand: no charge for invalid bonus, ready, hidden, expired, overflow or fin
  advance(5000);a.equal(s.addTime(10,consume),false);a.equal(s.snapshot().state,'failed');
  s.restart();s.start();s.record({ok:true,exited:true},0);a.equal(s.addTime(10,consume),false);a.equal(count,0);
 });
+test('starting over within a round begins the moves again and leaves the clock, a running freeze and added time alone',()=>{
+  const {s,advance}=setup();a.equal(s.rewind().state,'ready');s.start();advance(1500);s.record({ok:true,dx:1,dy:0},3);s.addTime(10,()=>true);s.activateFreeze(3,()=>true);advance(1000);const was=s.tick();a.equal(was.moves,1);const now=s.rewind();
+  a.equal(now.moves,0);a.equal(now.remainingMs,was.remainingMs);a.equal(now.freezeRemainingMs,was.freezeRemainingMs);a.equal(now.state,'playing');advance(60000);a.equal(s.tick().state,'failed');a.equal(s.rewind().state,'failed');
+});
