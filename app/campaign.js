@@ -34,39 +34,19 @@ const workshopCampaign = (() => {
   // Love goes both ways, on the honor code: she taps when it has happened and is paid at once. Three cards are open for what she did for
   // him and three for what he did for her without being asked; a done card makes way for the next until the day's share is used up.
   // `say` offers words to text. The last card stands on its own and fills every heart.
-  const DEEDS = {
-    hers:[
-      {pays:'heart', amount:1, daily:8, tasks:[
-      {id:'text-why', text:'Tell him one reason you love him', say:['I was just thinking about why I love you. I always feel safe with you.','One of the many reasons I love you: nobody makes me laugh like you do.','You have such a good heart. It is one of the reasons I love you.']},
-      {id:'text-thanks', text:'Thank him for something he does', say:['Thank you for everything you do for us. I see it, and I am so grateful.','I don’t say it enough: thank you for taking such good care of me.','Just a thank you for being you. My days are better because of you.']},
-      {id:'text-memory', text:'Remind him of a favorite memory', say:['Remember our first date? I still smile when I think about it.','I was just thinking about the day we met. Best day ever.','What is your favorite memory of us? Mine keeps changing, we have so many.']},
-      {id:'text-miss', text:'Let him know you miss him', say:['I miss you. Hurry home to me.','Thinking of you right now. I can’t wait to see you.','The house is too quiet without you.']},
-      {id:'text-proud', text:'Tell him you are proud of him', say:['I am so proud of you. I hope you know that.','I see how hard you work, and I am proud to be your wife.','You inspire me. I am proud of the man you are.']},
-      {id:'text-flirt', text:'Send him something flirty', say:['You looked really good today. Just saying.','I would marry you all over again.','I have a crush on you. Still.']},
-      {id:'text-date', text:'Ask him out on a date', say:['Are you free this weekend? I would like to take my husband on a date.','You, me, dinner. What do you say?','Date night soon? You pick the food, I pick the movie.']},
-      {id:'text-day', text:'Ask how his day is going', say:['How is your day going? I am thinking about you.','What was the best part of your day so far?','Anything I can do to make your day easier?']},
-      {id:'hug', text:'Hug him for ten whole seconds'}, {id:'kiss', text:'Kiss him for no reason at all'}, {id:'eyes', text:'Look him in the eyes and say I love you'}, {id:'proud', text:'Tell him what you admire about him'}, {id:'mine', text:'Tell him he is still the one you would choose'}]},
-      {pays:'coins', amount:100, daily:5, tasks:[{id:'compliment', text:'Give him a compliment out loud'}, {id:'listen', text:'Ask about his day and just listen'}, {id:'hand', text:'Hold his hand for a while'}, {id:'laugh', text:'Make him laugh'}, {id:'song', text:'Play him a song that makes you think of him'},
-      {id:'photo', text:'Show him a photo of you two that you love'}, {id:'dream', text:'Ask him what he is looking forward to'}, {id:'cuddle', text:'Cuddle up with him on the couch'}, {id:'show', text:'Let him pick what you watch tonight'}, {id:'greet', text:'Meet him at the door with a smile'}]},
-      {pays:'tool', amount:1, daily:3, tasks:[{id:'note', text:'Hide a love note where he will find it'}, {id:'drink', text:'Bring him his favorite drink'}, {id:'rub', text:'Give him a shoulder rub'}, {id:'snack', text:'Surprise him with a snack he loves'}, {id:'dance', text:'Dance with him for one whole song'},
-      {id:'walk', text:'Go for a walk together'}, {id:'meal', text:'Make his favorite meal'}, {id:'list', text:'Write down three things you love about him and give it to him'}, {id:'brag', text:'Tell someone how great he is while he can hear it'}]}],
-    his:[
-      {pays:'heart', amount:1, daily:6, tasks:[{id:'he-love', text:'He told me he loves me'}, {id:'he-kiss', text:'He kissed me out of nowhere'}, {id:'he-hug', text:'He pulled me in for a hug'}, {id:'he-text', text:'He sent me a sweet message'}, {id:'he-miss', text:'He told me he missed me'}, {id:'he-hand', text:'He reached for my hand'}, {id:'he-dance', text:'He danced with me in the kitchen'}, {id:'he-proud', text:'He told me he is proud of me'}, {id:'he-look', text:'He looked at me that way'}]},
-      {pays:'heart', amount:1, daily:6, tasks:[{id:'he-praise', text:'He gave me a compliment'}, {id:'he-pretty', text:'He told me I look beautiful'}, {id:'he-thanks', text:'He thanked me for something I do'}, {id:'he-laugh', text:'He made me laugh out loud'}, {id:'he-listen', text:'He asked about my day and really listened'}, {id:'he-brag', text:'He bragged about me to someone'}, {id:'he-memory', text:'He brought up a memory of us'}, {id:'he-photo', text:'He took a photo of us'}, {id:'he-notice', text:'He noticed something new about me'}]},
-      {pays:'tool', amount:1, daily:3, tasks:[{id:'he-chore', text:'He did a chore I was dreading'}, {id:'he-treat', text:'He brought me something I love'}, {id:'he-cook', text:'He made me something to eat'}, {id:'he-rest', text:'He took care of things so I could rest'}, {id:'he-rub', text:'He gave me a massage'}, {id:'he-note', text:'He left me a little note'}, {id:'he-plan', text:'He planned something for us'}, {id:'he-fix', text:'He fixed something for me'}, {id:'he-coffee', text:'He brought me a drink just how I like it'}]}],
+  const LOVE = node ? require('./deeds.js') : workshopDeeds, row = (pays, amount, daily, tasks) => ({pays, amount, daily, tasks});
+  const DEEDS = {hers:[row('heart', 1, 8, LOVE.hers[0]), row('coins', 100, 5, LOVE.hers[1]), row('tool', 1, 3, LOVE.hers[2])], his:[row('heart', 1, 6, LOVE.his[0]), row('heart', 1, 6, LOVE.his[1]), row('tool', 1, 3, LOVE.his[2])],
     mood:{id:'mood', pays:'hearts', text:'Tell him you’re in the mood tonight'}};
   const LOVE_TOY = 7, FULL_COINS = 50;                          // every seventh deed wins a toy for the love shelf; a heart that has no room pays coins instead
   const dice = seed => { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; };
   const shuffle = (list, roll) => { const a = [...list]; for (let i = a.length-1; i > 0; i--) { const j = Math.floor(roll()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  // The day decides which deeds are offered and in what order.
-  const offered = (day, side, row) => { const roll = dice([...day].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0) | 0, (side === 'his' ? 40 : 0)+row+1)), d = DEEDS[side][row], tools = shuffle(TOOLS, roll); return shuffle(d.tasks, roll).slice(0, d.daily).map((t, i) => ({...t, side, pays:d.pays === 'tool' ? tools[i%3] : d.pays, amount:d.amount})); };
   const localDay = d => d.getFullYear() + '-' + two(d.getMonth()+1) + '-' + two(d.getDate());
   function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random} = {}) {
     const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand}; return s; };
     let shown = null;                                           // the last state read or written: what the screen draws from, many times a second
     const commit = s => shown = api.commit(s), pick = list => list[Math.floor(random()*list.length)];
     // A brand-new save gets a starter kit, written once. Every new day brings all hearts back and a fresh list of deeds.
-    function state() { const s = api.load().state, day = today(), late = s.love.day !== day; if (s.revision === 0) kit(s); else if (!late) return s; if (late) { s.love = {...s.love, day, done:[]}; s.hearts = HEARTS; } return structuredClone(commit(s)); }
+    function state() { const s = api.load().state, day = today(), late = s.love.day !== day; if (s.revision === 0) kit(s); else if (!late) return s; if (late) { s.love = {...s.love, day, done:[], at:s.love.day ? s.love.at.map((n, i) => spent(s.love.done, i) ? n : turn(n)) : s.love.at}; s.hearts = HEARTS; } return structuredClone(commit(s)); }
     // For drawing only: never change what it returns. forget() after another tab may have written.
     const peek = () => shown?.love.day === today() ? shown : shown = state(), forget = () => { shown = null; };
     const current = () => Math.min(LAST, peek().completedThrough + 1);
@@ -88,7 +68,10 @@ const workshopCampaign = (() => {
     const mark = (s, k) => { if (s.marks[k]) return false; s.marks = {...s.marks, [k]:1}; return true; };
     const live = () => events.active(clock(), peek().days);
     // Stars won while an event is on count toward it; each rung is paid once, in the commit that reaches it.
-    function cheer(s, stars) { return events.active(clock(), s.days).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
+    // An event is whole once its last prize is won. `running` are the ones with something left to win; `unfeted` the whole ones still waiting for their party.
+    const top = e => e.prizes.at(-1)[0], whole = e => (peek().events[e.key] ?? 0) >= top(e), running = () => live().filter(e => !whole(e)), unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
+    const fete = key => { const s = state(); s.feted = {...s.feted, [key]:1}; commit(s); };
+    function cheer(s, stars) { return events.active(clock(), s.days).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
     const all3 = (s, from, to) => { for (let n = from; n <= to; n++) if (s.stars[id(n)] !== 3) return false; return true; };
     // Only the next unfinished level advances and pays, in one commit, so nothing is awarded twice.
     // The bonus for finishing without items is also paid once per level, on any play. `gold`: coins from golden blocks sent home.
@@ -113,11 +96,15 @@ const workshopCampaign = (() => {
     }
     // Running out of time costs a heart, and the stamp card.
     function lose() { const s = state(), stamps = s.stamps; if (s.hearts > 0 || stamps) { s.hearts = Math.max(0, s.hearts-1); s.stamps = 0; commit(s); } return {hearts:s.hearts, stamps}; }
-    // The open deeds on each side, or null where today's share is done. `day` keeps the list steady while it is on screen.
-    const deeds = side => { const s = peek(); return DEEDS[side].map((_, row) => offered(s.love.day, side, row).find(t => !s.love.done.includes(t.id)) ?? null); };
+    // The open deeds on each side, or null where today's share is done. `at` is how far each of the six lists has been walked; it moves on with
+    // every deed, every "another idea" and every new day, so a task only returns once its whole list has gone by.
+    const AT = {hers:0, his:3}, turn = n => (n+1)%1e6, spent = (done, k) => { const d = [...DEEDS.hers, ...DEEDS.his][k]; return d.tasks.filter(t => done.includes(t.id)).length >= d.daily; };
+    const deeds = side => { const {done, at} = peek().love; return DEEDS[side].map((d, i) => { const k = AT[side]+i; if (spent(done, k)) return null; let n = at[k]; while (done.includes(d.tasks[n%d.tasks.length].id)) n++; return {...d.tasks[n%d.tasks.length], side, row:i, pays:d.pays === 'tool' ? TOOLS[n%3] : d.pays, amount:d.amount}; }); };
+    const step = (s, d) => { const k = AT[d.side]+d.row; s.love.at = s.love.at.map((n, i) => i === k ? turn(n) : n); };
+    const another = k => { const d = [...deeds('hers'), ...deeds('his')].find(d => d?.id === k); if (!d) return false; const s = state(); step(s, d); commit(s); return true; };
     function deed(k) {
       const t = [...deeds('hers'), ...deeds('his')].find(d => d?.id === k), s = state(); if (!t || s.love.done.includes(k)) return null;
-      s.love.done.push(k); s.love.total++; const got = t.pays === 'heart' && s.hearts >= HEARTS ? plain(s, 'coins', FULL_COINS) : plain(s, t.pays, t.amount), gaps = kindOf('love')[0].items.filter(([i]) => !s.shelf[i]);
+      s.love.done.push(k); s.love.total++; step(s, t); const got = t.pays === 'heart' && s.hearts >= HEARTS ? plain(s, 'coins', FULL_COINS) : plain(s, t.pays, t.amount), gaps = kindOf('love')[0].items.filter(([i]) => !s.shelf[i]);
       if (s.love.total % LOVE_TOY === 0 && gaps.length) got.push(...giveToy(s, gaps[0][0])); commit(s); return got;
     }
     // Her one card that fills every heart, once a day, when there is room for them.
@@ -175,7 +162,7 @@ const workshopCampaign = (() => {
     // ----- her portrait -----
     const owns = k => FREE.includes(k) || Boolean(peek().closet[k]), look = () => ({...PORTRAIT, ...peek().look});
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slot]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, coming:() => events.next(clock(), peek().days), owns, look, wear, waiting, put, pep};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days), owns, look, wear, waiting, put, pep};
   }
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;

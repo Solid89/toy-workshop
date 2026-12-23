@@ -17,7 +17,7 @@ const kit=require('./kit.js'),MOST={over:9,draws:320,shadows:16,script:7,memory:
     console.log(`${over.length?'HIGH':'ok  '} ${name.padEnd(20)} painted over ${c.over.toFixed(1)} times, ${c.draws.toFixed(0).padStart(3)} drawings, ${c.shadows.toFixed(0).padStart(2)} live shadows, ${ms.toFixed(1)} ms script, ${canvases.toFixed(0)}+${pictures.toFixed(0)} MB ${over.join(' ')}`);};
   await measure('map, level 421',1200);await press('Love notes');await measure('love notes');await press('Back to world map');await p.waitForTimeout(250);
   for(const l of ['Prize wheel','Toy hunt','Bookcase','Your portrait','Settings']){await press(l);await measure(l.toLowerCase());if(l==='Settings'){await press('Every world');await measure('every world');await press('Back');await p.waitForTimeout(150);await press('Back');}else await press('Back to world map');await p.waitForTimeout(300);}
-  await press(await p.evaluate(()=>workshopDebug.rules().live()[0].name));await measure('events');await press('Back to world map');await p.waitForTimeout(300);
+  await press(await p.evaluate(()=>workshopDebug.rules().running()[0].name));await measure('events');await press('Back to world map');await p.waitForTimeout(300);
   await o.start();await p.evaluate(()=>workshopDebug.play.session.start());await measure('puzzle 421');await press('Freeze');await measure('puzzle, frozen',1100);await press('Back to world map');await p.waitForTimeout(400);
   for(const n of [5,51,151,301,551,801,999]){await p.evaluate(n=>{const m=workshopDebug.map;m.look(m.height(n),1);},n);await measure('map at level '+n,700);}
   if(errors.length){bad++;console.log(errors.slice(0,3));}console.log(bad?bad+' over the limit':'every screen is within the limits');await o.close();process.exit(bad?1:0);})();

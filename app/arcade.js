@@ -9,11 +9,14 @@ const workshopArcade = (() => {
     // ----- icons on the map -----
     // Left: her portrait (portrait.js), love, a wheel only while she has a spin to use, and the gift until it is opened. Right: what is on, the toy hunt, the bookcase.
     const ICONS = () => {
-      const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), event = save().live()[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', word:'Love', ready:s.hearts < 1}], right = [];
+      const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', word:'Love', ready:s.hearts < 1}], right = [];
       if (save().spins()) left.push({id:'wheel', label:'Prize wheel', word:'Spin!', n:save().spins(), hot:true}); if (save().giftReady()) left.push({id:'gift', label:'Daily gift', word:'Gift', hot:true});
-      if (event) right.push({id:'event', label:event.name, word:workshopEvents.short(event.end-Date.now()) + ' left', event}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:toys > 1 ? 'New toys!' : toys ? 'New toy!' : 'Bookcase', n:toys, hot:toys > 0});
+      if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, word:event && !retired ? workshopEvents.short(event.end-Date.now()) + ' left' : 'Complete!', events}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:toys > 1 ? 'New toys!' : toys ? 'New toy!' : 'Bookcase', n:toys, hot:toys > 0});
       left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); return [...left, ...right];
     };
+    // Everything that is on lies fanned out like a hand of cards: what ends first on top, the rest peeking out behind it. `retired` is the card
+    // of an event just finished: it is stamped, lifts off and spins away, and what lay behind it moves up.
+    let retired = null; const LEAVE = 1700; function retire(e) { if (calm()) return; retired = {e, t0:now()}; sfx('stamp', {wait:.35}); sfx('rush', {wait:.95}); refresh(); }
     let guests = [];                                             // stickers on their way from the winner screen to their icons
     const HOME = {spin:'wheel', scratch:'hunt', toy:'shelf', shelf:'shelf', event:'event', coins:'purse', item:'portrait'};
     function fly(list) { if (!calm()) guests = list.filter(p => HOME[p.kind]).slice(0, 7).map((p, i, all) => ({p, t0:now()+260+i*170, from:[512+(i-(all.length-1)/2)*118, H()*.46+(i%2)*40]})); }
@@ -23,7 +26,7 @@ const workshopArcade = (() => {
         const live = c.hot || c.ready || c.n > 0, beat = calm() || !live ? 0 : Math.max(0, Math.sin(((t+i*900)%3600)/3600*TAU*3))*((t+i*900)%3600 < 1200 ? 1 : 0); g.save(); g.translate(c.x, c.y); const up = 1+.22*(bump[c.id] ?? 0); g.scale(up, up);
         if (c.hot && !calm()) rays(0, 0, 150, .5); shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45));
-        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') eventIcon(c.event); else card(g, img, 118);
+        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') eventIcon(c.events); else card(g, img, 118);
         g.restore(); if (c.id === 'hunt') for (let k = 0; k < C.STAMPS; k++) stamp((k-1)*34, 52, 13, k < c.stamps);
         D.baked(g, 'word'+c.word, [-100,62,200,48], q => { q.font = `800 27px ${D.FONT}`; const w = Math.min(196, q.measureText(c.word).width+30); q.fillStyle = 'rgba(3,24,28,.9)'; D.round(q, -w/2, 68, w, 36, 18); q.fill(); fitText(c.word, 0, 87, 27, 176, undefined, undefined, q); });
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
@@ -31,7 +34,14 @@ const workshopArcade = (() => {
       guests = guests.filter(q => { const k = (t-q.t0)/820; if (k < 0) return true; if (k >= 1) { if (!q.home) { q.home = true; sfx('sticker'); } return k < 1.5; } const to = HOME[q.p.kind], icon = list.find(c => c.id === to), [x1, y1] = icon ? [icon.x, icon.y] : to === 'purse' ? [820, 64+extra()*.2] : [122, 150+extra()*.2], e = soft(k), x = q.from[0]+(x1-q.from[0])*e, y = q.from[1]+(y1-q.from[1])*e-190*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.4); g.scale(1-.45*e, 1-.45*e); g.drawImage(workshopStickers.make(q.p, save()), -85, -85, 170, 170); g.restore(); return true; });
     }
     function shelfIcon() { D.baked(g, 'caseicon', [-64,-62,128,124], q => { q.drawImage(img.case_top, 0, 0, img.case_top.width, img.case_top.height, -58, -60, 116, 21); q.drawImage(img.case_unit, 0, 0, img.case_unit.width, img.case_unit.height*.86, -58, -40, 116, 92); q.fillStyle = '#4c2a17'; q.fillRect(-58, 50, 116, 8); }); for (const [id, x, y, s] of [['duck',-28,-19,40],['rocket',8,-21,44],['cupcake',36,-18,36],['teddybrown',-20,25,44],['redracer',24,29,46]]) S.toy(g, id, x, y, s); }
-    function eventIcon(e) { const t = e.prizes.find(p => p[1] === 'toy')?.[2]; g.fillStyle = e.colors[0]; D.round(g, -58, -58, 116, 112, 20); g.fill(); g.lineWidth = 6; g.strokeStyle = e.colors[1]; g.stroke(); if (t) S.toy(g, t, 0, -4, 106); }
+    function eventCard(e) { const t = e.prizes.find(p => p[1] === 'toy')?.[2], [dark, light] = e.colors; shadowed('eventcard'+e.key, [-52,-60,104,118], q => { q.fillStyle = light; D.round(q, -52, -60, 104, 118, 18); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, -56, 0, 54); v.addColorStop(0, D.mix(dark, '#ffffff', .22)); v.addColorStop(1, D.mix(dark, '#000000', .15)); q.fillStyle = v; D.round(q, -46, -54, 92, 106, 13); q.fill(); }, 8, 4); if (t) S.toy(g, t, 0, -2, 94); }
+    function eventIcon(events) {
+      const u = retired ? (now()-retired.t0)/LEAVE : 1; if (u >= 1 && retired) { retired = null; refresh(); } const list = retired ? [retired.e, ...events] : events, up = retired ? soft(clamp((u-.55)/.4)) : 1, n = list.length;
+      // where card i of a fan lies: [x, y, turn, size]. While the top card leaves, the others slide from place i to place i-1.
+      const spot = (i, n) => n < 2 ? [0, -2, 0, 1.06] : [-15+i*(44/(n-1)), 5-i*(12/(n-1)), -.14+i*(.44/(n-1)), .9];
+      for (let i = n-1; i >= 0; i--) { const e = list[i]; g.save(); if (retired && !i) { const k = clamp((u-.55)/.45), [x, y, turn, z] = spot(0, n); g.translate(x-300*k, y-420*k*k-60*Math.sin(Math.PI*k)); g.rotate(turn-3.2*k); g.scale(z*(1+.35*k), z*(1+.35*k)); g.globalAlpha *= 1-clamp((k-.6)/.4); eventCard(e); if (u > .2) { const s = 1+1.2*(1-clamp((u-.2)/.12)); g.scale(s, s); F.tick(0, 6, 34); } }
+        else { const a = spot(i, n), b = retired ? spot(i-1, n-1) : a, [x, y, turn, z] = a.map((v, k) => v+(b[k]-v)*up); g.translate(x, y); g.rotate(turn); g.scale(z, z); eventCard(e); } g.restore(); }
+    }
     function stamp(x, y, r, on) { if (on) workshopStars.star(g, x, y, r*1.05); else { g.save(); g.fillStyle = 'rgba(3,24,28,.85)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,214,130,.65)'; g.setLineDash([5, 4]); g.stroke(); g.restore(); } }
     const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : ''), c.x-84, c.y-86, 168, 194, () => { sfx('open'); go(c.id); }); };
 
@@ -127,7 +137,7 @@ const workshopArcade = (() => {
     const move = (x, y) => { if (scratch?.held && !scratch.end) rub(x, y); };
     const up = () => { const s = scratch; if (!s?.held) return; s.held = false; if (s.end) return; if (s.moved < 30) auto(); else uncover(); };
     function draw() { if (name === 'gift') drawGift(); else if (name === 'wheel') drawWheel(); else drawHunt(); if (chest) drawChest(); }
-    return {enter, place, draw, drawIcons, placeIcons, fly, icons:ICONS, down, move, up, get state() { return {name, spinning:Boolean(spin), scratching:scratch?.i ?? null, flying:flying.length, chest:Boolean(chest), guests:guests.length}; }, cell:cellXY, S:Z};
+    return {enter, place, draw, drawIcons, placeIcons, fly, retire, icons:ICONS, down, move, up, get state() { return {name, spinning:Boolean(spin), scratching:scratch?.i ?? null, flying:flying.length, chest:Boolean(chest), guests:guests.length, retired:retired?.e.id ?? null}; }, cell:cellXY, S:Z};
   }
   return {create};
 })();

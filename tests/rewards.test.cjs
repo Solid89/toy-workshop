@@ -70,8 +70,21 @@ test('every seventh deed wins a toy for the love shelf, and each list ends for t
 });
 test('deeds are all different, short enough for a card, change from day to day, and messages come with several ideas',()=>{
   const all=[...C.DEEDS.hers,...C.DEEDS.his].flatMap(d=>d.tasks);a.equal(new Set(all.map(t=>t.id)).size,all.length);a.equal(new Set(all.map(t=>t.text)).size,all.length);
-  for(const t of [...all,C.DEEDS.mood]){a.match(t.id,/^[a-z][a-z0-9-]{0,30}$/);a.ok(t.text.length<=66,t.text);if(t.say)a.ok(t.say.length>=3);}for(const d of [...C.DEEDS.hers,...C.DEEDS.his])a.ok(d.tasks.length>=d.daily);
-  const days=new Set();for(let d=1;d<15;d++)days.add(game(at(2026,8,d)).deeds('his').map(t=>t.id).join());a.ok(days.size>8);
+  for(const t of [...all,C.DEEDS.mood]){a.match(t.id,/^[a-z][a-z0-9-]{0,30}$/);a.ok(t.text.length<=66,t.text);if(t.say)a.ok(t.say.length>=3);}for(const side of ['hers','his']){a.equal(C.DEEDS[side].flatMap(d=>d.tasks).length,250);for(const d of C.DEEDS[side])a.ok(d.tasks.length>=60);}
+  let d=1;const days=new Set(),g=game(()=>new Date(2026,8,d,12));for(;d<15;d++)days.add(g.deeds('his').map(t=>t.id).join());a.equal(days.size,14);
+});
+test('five hundred deeds go by from end to end: nothing returns before its whole list was offered, day after day',()=>{
+  let now=new Date(2026,0,1,12),done=0;const g=game(()=>now),seen={},see=(side,row)=>{const d=g.deeds(side)[row],list=seen[side+row]??=[],all=C.DEEDS[side][row].tasks.length;if(!d||list.at(-1)===d.id)return d;const last=list.lastIndexOf(d.id);a.ok(last<0||list.length-last>=all,`${d.id} came back after ${list.length-last} of ${all}`);list.push(d.id);return d;};
+  for(let day=0;day<140;day++){now=new Date(2026,0,1+day,12);for(const side of ['hers','his'])for(let row=0;row<3;row++){for(let k=0;k<=day%3;k++){const d=see(side,row);if(!d)break;if(k%2)g.another(d.id);else{g.deed(d.id);done++;}}see(side,row);}}
+  a.ok(done>500);for(const side of ['hers','his'])C.DEEDS[side].forEach((d,row)=>a.equal(new Set(seen[side+row]).size,d.tasks.length,'every task had its turn'));
+});
+test('another idea costs nothing and pays nothing, and a finished task is not offered again that day',()=>{
+  const g=game(at(2026,8,1)),first=g.deeds('hers')[1],was=g.state();a.ok(g.another(first.id));const s=g.state();a.equal(s.coins,was.coins);a.deepEqual(s.love.done,[]);a.notEqual(g.deeds('hers')[1].id,first.id);a.equal(g.another('nothing'),false);
+  const mine=g.deeds('hers')[1];g.deed(mine.id);for(let i=0;i<200;i++){a.notEqual(g.deeds('hers')[1].id,mine.id);g.another(g.deeds('hers')[1].id);}
+});
+test('two events at once: the first to end comes first, a finished one steps aside after one party',()=>{
+  let now=new Date(2026,11,22,12);const g=game(()=>now),names=l=>l.map(e=>e.id).join();a.equal(names(g.running()),'christmas,dec');a.equal(names(g.unfeted()),'');const r=climb(g,1,8);a.equal(r.flatMap(q=>q.prizes).filter(p=>p.kind==='event'&&p.whole).map(p=>p.id).join(),'christmas');
+  a.equal(names(g.running()),'dec');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');climb(g,9,27);a.equal(names(g.running()),'');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,2);
 });
 test('the daily gift is paid once a day through a week of gifts, with a toy on the seventh',()=>{
   let day=1;const g=game(()=>new Date(2026,7,day,12)),got=[];for(day=1;day<=14;day++){a.ok(g.giftReady());got.push(g.claimGift()[0]);a.equal(g.claimGift(),null);}
@@ -96,7 +109,7 @@ test('older saves gain the new fields, scratches count over into single squares,
   const m=mem(),old={version:1,revision:3,completedThrough:22,coins:70,inventory:{freeze:1,hammer:2,sand:0},settings:{motion:'full',sound:false,haptics:true},hunt:{seed:9,open:5,plays:3,chests:1,left:2},shelf:{duck:1},love:{day:'2026-01-02',done:['hug']}};
   m.setItem('toy-workshop.save',JSON.stringify(old));const s=saves.open(m).load().state;a.equal(s.hunt.plays,14);a.equal(s.hunt.left,0);a.equal(s.hunt.open,5);a.equal(s.settings.music,true);a.equal(s.settings.sound,false);a.equal(s.love.total,0);a.deepEqual(s.days,{birthday:'',anniversary:''});
   const again=saves.open(m);again.commit(s);a.equal(again.load().state.hunt.plays,14,'converted once');
-  for(const bad of [{stamps:3},{closet:{x:2}},{days:{birthday:'soon'}},{look:{hat:'<b>'}},{events:{'dec-2026':-1}},{settings:{...old.settings,loud:11}},{love:{day:'',done:[1]}}]){const q=mem();q.setItem('toy-workshop.save',JSON.stringify({...old,...bad}));a.throws(()=>saves.open(q).load(),JSON.stringify(bad));}
+  for(const bad of [{stamps:3},{closet:{x:2}},{days:{birthday:'soon'}},{look:{hat:'<b>'}},{events:{'dec-2026':-1}},{settings:{...old.settings,loud:11}},{love:{day:'',done:[1]}},{love:{day:'',done:[],at:[1,2]}},{love:{day:'',done:[],at:[0,0,0,0,0,-1]}},{feted:{'dec-2026':2}}]){const q=mem();q.setItem('toy-workshop.save',JSON.stringify({...old,...bad}));a.throws(()=>saves.open(q).load(),JSON.stringify(bad));}
 });
 test('what the screen draws from is read once, stays true after every change, and sees another tab after forget()',()=>{
   const m=mem();let reads=0;const st={getItem:k=>{reads++;return m.getItem(k);},setItem:m.setItem},g=C.open(st,{clock:at(2026,8,20)});g.peek();const was=reads;for(let i=0;i<500;i++){g.peek();g.current();g.unlocked(3);g.look();g.live();}a.equal(reads,was);

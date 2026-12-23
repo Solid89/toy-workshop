@@ -4,8 +4,8 @@ const workshopSaves = (() => {
   const backup = key + '.backup';
   const HEARTS = 5;
   const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true,music:true,loud:8,tune:6},practiceBestMoves:{},stars:{},perfect:{},
-    hearts:HEARTS,daily:{day:'',count:0},wheel:{day:'',spins:0,wins:0,stars:0,clears:0},hunt:{seed:0,open:0,plays:0,chests:0,left:0,single:1},shelf:{},love:{day:'',done:[],total:0},
-    stamps:0,marks:{},closet:{},fresh:{},pep:0,look:{},events:{},days:{birthday:'',anniversary:''}});
+    hearts:HEARTS,daily:{day:'',count:0},wheel:{day:'',spins:0,wins:0,stars:0,clears:0},hunt:{seed:0,open:0,plays:0,chests:0,left:0,single:1},shelf:{},love:{day:'',done:[],total:0,at:[0,0,0,0,0,0]},
+    stamps:0,marks:{},closet:{},fresh:{},feted:{},pep:0,look:{},events:{},days:{birthday:'',anniversary:''}});
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function decode(raw) {
     if (raw == null) return null;
@@ -24,17 +24,17 @@ const workshopSaves = (() => {
     // `left`, and before that they were handed out freely; both are counted over into single squares. `love` lists today's good deeds.
     // `stamps` is the card that earns a scratch, `marks` the once-only prizes, `closet` and `look` the avatar's things,
     // `fresh` the toys and clothes she has not put away yet, `pep` how many times the robot has cheered her on, `events` the points
-    // won in each timed event, `days` her birthday and the anniversary as MM-DD.
+    // won in each timed event, `feted` the finished ones that had their party, `love.at` how far the six lists of deeds have been walked, `days` her birthday and the anniversary as MM-DD.
     const bad=()=>{throw Error('Invalid workshop rewards');},day=v=>v===''||/^\d{4}-\d{2}-\d{2}$/.test(v)?v:bad();
     const counts=(value,start,limits={})=>{const o=value===undefined?start:value;if(!o||typeof o!=='object'||Array.isArray(o))bad();
       return Object.fromEntries(Object.keys(start).map(k=>[k,k==='day'?day(o.day):integer(o[k])&&o[k]<=(limits[k]??Number.MAX_SAFE_INTEGER)?o[k]:bad()]));};
-    const deeds=v=>{if(v===undefined)return none.love;if(!v||typeof v!=='object'||!Array.isArray(v.done)||v.done.length>99||new Set(v.done).size!==v.done.length||!v.done.every(d=>typeof d==='string'&&/^[a-z][a-z0-9-]{0,30}$/.test(d)))bad();return {day:day(v.day),done:[...v.done],total:v.total===undefined?0:integer(v.total)?v.total:bad()};};
+    const deeds=v=>{if(v===undefined)return none.love;if(!v||typeof v!=='object'||!Array.isArray(v.done)||v.done.length>99||new Set(v.done).size!==v.done.length||!v.done.every(d=>typeof d==='string'&&/^[a-z][a-z0-9-]{0,30}$/.test(d)))bad();return {day:day(v.day),done:[...v.done],total:v.total===undefined?0:integer(v.total)?v.total:bad(),at:v.at===undefined?[...none.love.at]:Array.isArray(v.at)&&v.at.length===6&&v.at.every(n=>integer(n)&&n<=1e6)?[...v.at]:bad()};};
     const hunted=v=>{const old=v===undefined||(v&&typeof v==='object'&&v.left===undefined),four=!old&&v.single===undefined,h=counts(old||four?{...none.hunt,...v,single:1}:v,none.hunt,{seed:0xffffffff,open:0xffff,left:3,single:1});return old?{...h,plays:4*Math.floor(s.completedThrough/5)}:four?{...h,plays:h.plays*4+h.left,left:0}:h;};
     const words=(v,ok)=>{if(v===undefined)return {};if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length>40||!Object.entries(v).every(([k,w])=>/^[a-z][a-z0-9-]{0,30}$/.test(k)&&typeof w==='string'&&ok.test(w)))bad();return {...v};};
     const special=v=>{const d={...none.days,...words(v,/^(\d{2}-\d{2})?$/)};return {birthday:d.birthday,anniversary:d.anniversary};};
     const none=defaults(),hearts=s.hearts===undefined?HEARTS:integer(s.hearts)&&s.hearts<=HEARTS?s.hearts:bad();
     const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel,none.wheel),hunt:hunted(s.hunt),shelf:tally(s.shelf,1),love:deeds(s.love),
-      stamps:s.stamps===undefined?0:integer(s.stamps)&&s.stamps<3?s.stamps:bad(),marks:tally(s.marks,1),closet:tally(s.closet,1),fresh:tally(s.fresh,1),pep:s.pep===undefined?0:integer(s.pep)?s.pep:bad(),look:words(s.look,/^[a-z0-9#-]{0,40}$/),events:tally(s.events,99999),days:special(s.days)};
+      stamps:s.stamps===undefined?0:integer(s.stamps)&&s.stamps<3?s.stamps:bad(),marks:tally(s.marks,1),closet:tally(s.closet,1),fresh:tally(s.fresh,1),feted:tally(s.feted,1),pep:s.pep===undefined?0:integer(s.pep)?s.pep:bad(),look:words(s.look,/^[a-z0-9#-]{0,40}$/),events:tally(s.events,99999),days:special(s.days)};
     const dial=(v,d)=>v===undefined?d:integer(v)&&v<=10?v:bad(),set=s.settings,on=set.music===undefined?true:typeof set.music==='boolean'?set.music:bad();
     return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics,music:on,loud:dial(set.loud,none.settings.loud),tune:dial(set.tune,none.settings.tune)},practiceBestMoves:Object.fromEntries(Object.entries(practice)),stars:tally(s.stars,3),perfect:tally(s.perfect,1),...extras};
   }

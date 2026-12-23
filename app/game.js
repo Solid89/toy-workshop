@@ -31,12 +31,12 @@ const workshopGame = (() => {
       given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null});
     const setUp = p => { p.engine = GEO.create(p.level, shapes); p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
     function start(n) {
-      leave(); const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), p = {n, level, world:workshopWorlds.world(n), session:workshopSession.create({seconds:level.countdownSeconds}), ...fresh(), board:D.boardFor(level.columns, level.rows), robot:workshopRobot.create()}; setUp(p); play = p; S.speed(1);
+      leave(); const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), p = {n, level, world:workshopWorlds.world(n), session:workshopSession.create({seconds:level.countdownSeconds}), ...fresh(), board:D.boardFor(level.columns, level.rows), robot:workshopRobot.create()}; setUp(p); play = p;
       p.blocks = p.engine.snapshot().length; say('Level ' + n + '. ' + p.world.name + '. Drag blocks to the exit of their color.'); return n === 1 ? 'move' : intro;
     }
-    function leave() { play = null; anims = []; S.speed(1); }
+    function leave() { play = null; anims = []; }
     // A new attempt: every block, a full clock and three stars.
-    function restart() { const p = play; if (!p) return; const was = p.result; p.session.restart(); S.speed(1); putBack(p); say('Level ' + p.n + ' restarted'); if (was) { p.robot.poke(was === 'won' ? 'wave' : 'cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
+    function restart() { const p = play; if (!p) return; const was = p.result; p.session.restart(); putBack(p); say('Level ' + p.n + ' restarted'); if (was) { p.robot.poke(was === 'won' ? 'wave' : 'cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
     // Starting over, he has something kind to say. After a lost attempt he has said it already, and only cheers.
     function pep(p) { const [move, text, voice] = env.pep(); p.robot.poke(move, now()); p.word = {text, t0:now(), ms:2600+text.length*28}; sfx(voice, {wait:.25}); say(text); }
     // Starting over in the middle of an attempt brings back the blocks, not the time that has run off the clock or the stars that fell.
@@ -157,13 +157,13 @@ const workshopGame = (() => {
 
     // ----- won and lost -----
     function finish(round) {
-      const p = play; p.result = 'won'; sfx('win'); S.speed(1); env.warm(); let got = {coins:0, bonus:0, first:false, stars:C.rate(p.uses), stamp:null, prizes:[]}, saved = true; try { got = save().win(p.n, round.moves, p.uses, p.gold); } catch { saved = false; }
+      const p = play; p.result = 'won'; sfx('win'); env.warm(); let got = {coins:0, bonus:0, first:false, stars:C.rate(p.uses), stamp:null, prizes:[]}, saved = true; try { got = save().win(p.n, round.moves, p.uses, p.gold); } catch { saved = false; }
       tween(1500, () => { if (play === p) env.won(p, got, round, saved); });
     }
     // The stars go one by one, the last hanging on longest while the robot watches. Then he drops out of sight, and only then the dialog.
     // `rung`: the alarm blocks that went off, when it was not the clock.
     function fail(rung) {
-      const p = play, lit = C.rate(p.uses), lag = rung ? 900 : 0; p.result = 'failed'; cancel(); p.armed = false; p.lost = true; S.speed(1); if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000}); sfx('bot_sad', {wait:lag/1000+1.1, gain:.8});
+      const p = play, lit = C.rate(p.uses), lag = rung ? 900 : 0; p.result = 'failed'; cancel(); p.armed = false; p.lost = true; if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000}); sfx('bot_sad', {wait:lag/1000+1.1, gain:.8});
       let left = {hearts:0, stamps:0}; try { left = save().lose(); } catch { left.hearts = save().peek().hearts; }
       if (!calm()) for (let k = 0; k < lit; k++) p.falls.push({i:lit-1-k, t0:now()+lag+350+k*430, hang:k === lit-1 ? 1250 : 560}); p.grief = lag+350+(lit-1)*430+1250;
       if (!calm()) tween(p.grief+workshopRobot.LET_GO, () => { if (play === p) sfx('tumble'); }); tween(p.grief+1250, () => { if (play === p) env.lost(p, left, rung ? 'The alarm went off!' : 'Time’s up!'); });
@@ -218,8 +218,8 @@ const workshopGame = (() => {
     // What the running clock drives: two-colour exits, and the last ten seconds.
     function clockwork(p, snap) {
       if (p.leftAt !== null && snap.remainingMs < p.leftAt) p.ran += p.leftAt-snap.remainingMs; p.leftAt = snap.remainingMs; if (p.result || snap.state !== 'playing') return;
-      if (p.level.gates.some(gt => gt.swap) && p.ran >= FLIP) { p.ran -= FLIP; p.engine.flip(); sfx('flip'); } if (snap.frozen) return S.speed(1); if (snap.seconds > 10) { if (p.second !== null) { p.second = null; S.speed(1); } return; }
-      if (snap.seconds !== p.second) { p.second = snap.seconds; sfx(snap.seconds%2 ? 'tock1' : 'tock2', {gain:.7+.3*(10-snap.seconds)/10}); if (snap.seconds <= 3) sfx('warn', {gain:.8}); S.speed(1.02+.10*(10-snap.seconds)/10, .8); }
+      if (p.level.gates.some(gt => gt.swap) && p.ran >= FLIP) { p.ran -= FLIP; p.engine.flip(); sfx('flip'); } if (snap.frozen) return; if (snap.seconds > 10) { if (p.second !== null) p.second = null; return; }
+      if (snap.seconds !== p.second) { p.second = snap.seconds; sfx(snap.seconds%2 ? 'tock1' : 'tock2', {gain:.7+.3*(10-snap.seconds)/10}); if (snap.seconds <= 3) sfx('warn', {gain:.8}); }
     }
     // The painted header stops at the sides of a phone. On a wider screen its edges, and the light falling across it, melt into the leather.
     const edged = key => { const im = D.images[key]; return env.side() < 4 ? im : D.memo('edged'+key, () => { const w = im.width, h = im.height, c = D.canvas(w, h), q = c.getContext('2d'), wash = (x0, x1, y0, y1) => { const m = D.canvas(w, h), z = m.getContext('2d'), v = z.createLinearGradient(x0, 0, x1, 0), u = z.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, '#000'); v.addColorStop(.35, 'rgba(0,0,0,.72)'); v.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = v; z.fillRect(0, 0, w, h); u.addColorStop(0, 'rgba(0,0,0,0)'); u.addColorStop(1, '#000'); z.globalCompositeOperation = 'destination-in'; z.fillStyle = u; z.fillRect(0, 0, w, h); q.drawImage(m, 0, 0); };

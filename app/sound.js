@@ -38,24 +38,23 @@ const workshopSound = (() => {
   }
   // A bell that belongs to the music: step 0, 1, 2… climbs the scale of whatever tune is playing.
   const ROOT = {C:0, 'C#':1, Db:1, D:2, Eb:3, E:4, F:5, 'F#':6, G:7, Ab:8, A:9, Bb:10, B:11}, MAJOR = [0,2,4,7,9], MINOR = [0,3,5,7,10];
-  function chime(step=0, o={}) { const key = TUNES[now?.name]?.key ?? 'F', minor = key.endsWith('m'), scale = minor ? MINOR : MAJOR; let r = ROOT[minor ? key.slice(0, -1) : key] ?? 5; if (r > 6) r -= 12; step = Math.min(step, 9); const semi = r+scale[step%5]+12*(step/5 | 0); play('note', {...o, rate:2**(semi/12)*(now?.rate ?? 1)}); }
+  function chime(step=0, o={}) { const key = TUNES[now?.name]?.key ?? 'F', minor = key.endsWith('m'), scale = minor ? MINOR : MAJOR; let r = ROOT[minor ? key.slice(0, -1) : key] ?? 5; if (r > 6) r -= 12; step = Math.min(step, 9); const semi = r+scale[step%5]+12*(step/5 | 0); play('note', {...o, rate:2**(semi/12)}); }
   // ----- music -----
-  let want = null, now = null, hurry = 1, busy = null;
+  let want = null, now = null, busy = null;
   function quiet(fade) { if (!now) return; const {src, gain} = now, t = ctx.currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0, t+fade); src.stop(t+fade+.05); now = null; }
   async function follow(fade=1.1) {
     if (!ctx || busy || want === (now?.name ?? null)) return; if (!want || settings.music === false) return quiet(fade);
     const name = want, t = TUNES[name]; if (!t) return quiet(fade); busy = name;
-    try { if (!tunes.has(name)) { const b = await decode(`audio/${name}.mp3`); tunes.set(name, b); while (tunes.size > 2) tunes.delete(tunes.keys().next().value); } } catch { busy = null; later(() => want === name && follow(fade), 9000); return; }
+    try { if (!tunes.has(name)) { const b = await decode(`audio/${name}.mp3`); tunes.set(name, b); while (tunes.size > 1) tunes.delete(tunes.keys().next().value); } } catch { busy = null; later(() => want === name && follow(fade), 9000); return; }
     busy = null; if (want !== name || settings.music === false) return follow(fade);
-    const b = tunes.get(name), src = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime+.03; tunes.delete(name); tunes.set(name, b); quiet(fade); src.buffer = b; src.loop = true; src.loopStart = .15; src.loopEnd = Math.min(b.duration, .15+t.loop); src.playbackRate.value = hurry; gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at+Math.min(fade, .7)); src.connect(gain).connect(room); src.start(at, .15); now = {name, src, gain, rate:hurry};
+    const b = tunes.get(name), src = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime+.03; tunes.delete(name); tunes.set(name, b); quiet(fade); src.buffer = b; src.loop = true; src.loopStart = .15; src.loopEnd = Math.min(b.duration, .15+t.loop); gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at+Math.min(fade, .7)); src.connect(gain).connect(room); src.start(at, .15); now = {name, src, gain};
   }
   function music(name, fade=1.1) { want = name; if (ctx) follow(fade); }
-  function speed(k, over=.6) { hurry = k; if (now && now.rate !== k) { now.rate = k; const p = now.src.playbackRate, t = ctx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(k, t+over); } }
   function rest(on) { away = on; if (!ctx) return; if (on) ctx.suspend?.(); else ctx.resume?.().catch?.(() => {}); }
   function configure(s) { settings = {loud:1, tune:.7, music:true, ...s}; levels(.05); if (settings.music === false) { if (now) quiet(.3); } else if (ctx) follow(.5); }
   // For tests: the samples of one effect, straight from the sheet.
   async function sample(name) { start(); await fetchSheet(); const [a, n] = SHEET.at[name], r = sheet.sampleRate, i = Math.round((a+skew)*r); return {rate:r, data:sheet.getChannelData(0).slice(i, i+Math.round(n*r))}; }
-  const state = () => ({context:ctx?.state, sheet:!!sheet, skew, want, playing:now?.name ?? null, rate:now?.rate ?? hurry});
+  const state = () => ({context:ctx?.state, sheet:!!sheet, skew, want, playing:now?.name ?? null});
   if (typeof document !== 'undefined') { for (const e of ['pointerup','touchend','click','keydown']) document.addEventListener(e, wake, {capture:true, passive:true}); document.addEventListener('visibilitychange', () => rest(document.hidden)); }
-  return {play, chime, music, speed, duck, wake, rest, configure, sample, state, names:Object.keys(SHEET.at), tunes:TUNES};
+  return {play, chime, music, duck, wake, rest, configure, sample, state, names:Object.keys(SHEET.at), tunes:TUNES};
 })();

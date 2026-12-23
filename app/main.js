@@ -38,8 +38,8 @@ let pepped = Math.floor(Math.random()*99); const pep = () => { try { pepped = sa
 
 // ---------- sound ----------
 function applySound() { const s = stock().settings; sound.configure({sound:s.sound, music:s.music, haptics:s.haptics, loud:s.loud/10, tune:s.tune/10}); }
-// The map plays the tune of the world she is in, or of a big day; a puzzle its world's quiet tune; the events screen its own.
-function score() { const day = save.live().find(e => e.kind !== 'month' && e.tune), here = day?.tune ?? W.world(save.current()).tune; if (party.busy) return; sound.music(screen === 'game' ? game.play.world.calm : screen === 'event' ? calendar.tune() ?? here : here); }
+// The map and the puzzles share one radio; on a big day the map plays that day's tune, and the events screen its own.
+function score() { const day = save.running().find(e => e.kind !== 'month' && e.tune), here = W.track(save.current()); if (party.busy) return; sound.music(screen === 'game' ? here : screen === 'event' ? calendar.tune() ?? day?.tune ?? here : day?.tune ?? here); }
 
 // ---------- getting about ----------
 function go(to, arg) {
@@ -52,10 +52,12 @@ function show(to) { screen = to; refresh(); score(); }
 let owed = null, begun = false, festive = [];
 function openMap() {
   const played = game.play?.n, here = save.current(), first = !begun, due = owed, at = workshopMap.height, treats = festive; owed = null; festive = []; begun = true; game.leave(); F.clear(); party.stop(); map.stop(); screen = 'map'; selected = here;
+  // A finished event gets a party of its own, one after another; then its card leaves the map and the next one moves up.
+  let gone = null; const fete = () => { const e = save.unfeted()[0]; if (!e) { if (gone) { arcade.retire(gone); score(); } return onward(); } save.fete(e.key); gone = e; map.look(at(due?.from ?? here), 1); party.event(e, save.running()[0] ?? null, fete); say(e.name + ' complete! Every prize is yours.'); };
   const onward = () => {
-  if (due) { const n = due.from, fly = due.prizes.filter(p => !['perfect', 'heart'].includes(p.kind)), wait = fly.length && !calm() ? 1000+170*Math.min(7, fly.length) : 0; arcade.fly(fly); map.travel(n, () => { if (screen !== 'map') return; refresh(); if (n%C.WORLD && n%C.SECTION === 0) party.section(n+1); score(); }, n%C.WORLD ? null : done => party.world(n/C.WORLD+1, done), wait); }
+  if (due) { const n = due.from, fly = due.prizes.filter(p => !['perfect', 'heart'].includes(p.kind)), wait = Math.max(gone && !calm() ? 1900 : 0, fly.length && !calm() ? 1000+170*Math.min(7, fly.length) : 0); arcade.fly(fly); map.travel(n, () => { if (screen !== 'map') return; refresh(); if (n%C.WORLD && n%C.SECTION === 0) party.section(n+1); score(); }, n%C.WORLD ? null : done => party.world(n/C.WORLD+1, done), wait); }
   else if (first) map.look(at(here), 1500, at(here)-900); else if (played && Math.abs(played-here) > 3) map.look(at(played)); else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150); };
-  if (treats.length) { const n = due?.from ?? here, toys = treats.filter(p => p.kind === 'toy').length, wear = treats.some(p => p.kind === 'item'), names = [...new Set(treats.map(p => p.from))]; map.look(at(n), 1); sfx('win'); F.award(treats, names.length > 1 ? 'You won event prizes!' : names[0] + ' prize!', onward, {note:[toys && (toys > 1 ? 'New toys are' : 'A new toy is') + ' waiting in your bookcase.', wear && 'Tap your portrait to try ' + (toys ? 'on the rest.' : 'it on.')].filter(Boolean).join(' ')}); F.sprinkle(512, H*.4, 70, 1200, workshopStage.PARTY); } else onward();
+  if (treats.length) { const n = due?.from ?? here, toys = treats.filter(p => p.kind === 'toy').length, wear = treats.some(p => p.kind === 'item'), names = [...new Set(treats.map(p => p.from))]; map.look(at(n), 1); sfx('win'); F.award(treats, names.length > 1 ? 'You won event prizes!' : names[0] + ' prize!', fete, {note:[toys && (toys > 1 ? 'New toys are' : 'A new toy is') + ' waiting in your bookcase.', wear && 'Tap your portrait to try ' + (toys ? 'on the rest.' : 'it on.')].filter(Boolean).join(' ')}); F.sprinkle(512, H*.4, 70, 1200, workshopStage.PARTY); } else fete();
   refresh(); score(); say('World map. Level ' + here + ' is next.');
 }
 // An attempt that has begun ends with a win or costs a heart, so leaving one asks first.

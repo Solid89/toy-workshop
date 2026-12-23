@@ -1,0 +1,18 @@
+// Two events at once: both cards lie on the map, the one that ends first on top. Winning the last prize of one brings a party of its own, its card
+// leaves, the other moves up; and the same again for that one, until no card is left. Give a folder to keep pictures.
+const kit=require('./kit.js'),path=require('node:path'),shots=process.argv[2];
+(async()=>{let bad=0;const check=(name,ok)=>{if(!ok)bad++;if(!ok||process.env.LOUD)console.log(ok?'ok   ':'FAIL ',name);},XMAS='christmas-2026',DEC='dec-2026';
+  const o=await kit.open({date:'2026-12-23T10:00:00',dpr:shots?2:1,save:kit.saved(3,s=>{s.events={[XMAS]:23,[DEC]:74};s.hearts=5;s.daily={day:'2026-12-23',count:1};s.love.day='2026-12-23';},'2026-12-23T10:00:00')}),{p,press}=o;
+  const shot=n=>shots&&p.screenshot({path:path.join(shots,n+'.png')}),labels=()=>p.evaluate(()=>[...document.querySelectorAll('#hits button')].map(b=>b.getAttribute('aria-label'))),party=()=>p.evaluate(()=>workshopDebug.party.state),icon=()=>p.evaluate(()=>workshopDebug.arcade.icons().find(c=>c.id==='event')?.events.map(e=>e.id)??null);
+  await p.waitForTimeout(1600);await shot('two');check('both events are on the map, the first to end on top',(await icon()).join()==='christmas,dec');check('and the button names both',(await labels()).includes('Christmas Week and Christmas Workshop'));
+  async function finish(n,id,name,left){
+    await o.start();await p.waitForTimeout(60);const why=await o.solve(n);check('level '+n+' is won '+(why??''),!why);await p.waitForSelector('dialog[open]');await p.click('dialog >> text=Next level');await p.waitForFunction(()=>workshopDebug.prize?.ready,null,{timeout:9000});await press('Collect');
+    await p.waitForFunction(()=>workshopDebug.party.state?.event,null,{timeout:4000}).catch(()=>{});check(name+' gets its party',(await party())?.event===id);await p.waitForTimeout(700);await shot(id+'-early');await p.waitForTimeout(3200);await shot(id+'-party');check('only the way on can be touched',(await labels()).join()==='Hooray!');
+    check('its party is remembered',await p.evaluate(k=>JSON.parse(localStorage.getItem('toy-workshop.save')).feted[k]===1,id+'-2026'));await press('Hooray!');await p.waitForFunction(()=>workshopDebug.arcade.state.retired,null,{timeout:3000}).catch(()=>{});check('its card is stamped and leaves',(await p.evaluate(()=>workshopDebug.arcade.state.retired))===id);
+    await p.waitForTimeout(500);await shot(id+'-stamp');await p.waitForTimeout(750);await shot(id+'-leaves');await p.waitForFunction(()=>!workshopDebug.arcade.state.retired&&!workshopDebug.map.moving,null,{timeout:15000});await p.waitForTimeout(400);await shot(id+'-after');check('what is left on the map: '+left,((await icon())??[]).join()===left);}
+  await finish(4,'christmas','Christmas Week','dec');check('one button for the one that is left',(await labels()).includes('Christmas Workshop'));
+  await p.reload();await o.ready();await p.waitForTimeout(500);check('no second party after a restart',!(await party())&&(await icon()).join()==='dec');
+  await finish(5,'dec','Christmas Workshop','');check('no event button is left',!(await labels()).some(l=>/Christmas/.test(l)));
+  // finished on an earlier version, or closed before the party: it is held as soon as the map opens
+  await o.use(kit.saved(3,s=>{s.events={[XMAS]:40};s.daily={day:'2026-12-23',count:1};s.love.day='2026-12-23';},'2026-12-23T10:00:00'));await p.waitForFunction(()=>workshopDebug.party.state?.event,null,{timeout:6000}).catch(()=>{});check('a party that was missed is held later',(await party())?.event==='christmas');
+  check('no errors '+(o.errors[0]??''),!o.errors.length);console.log(bad?bad+' problems':'Events: all right');await o.close();process.exit(bad?1:0);})();

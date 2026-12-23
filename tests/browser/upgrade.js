@@ -9,7 +9,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tw-'));fs.cpSync(kit.root+'/dist
   await server.close();p=await open();out.offlineText=(await ready(p),await text(p));
   out.level=await p.evaluate(()=>workshopCampaign.open(localStorage).current());
   await p.evaluate(()=>workshopDebug.go('shelf'));await p.waitForTimeout(700);out.sheet=await p.evaluate(async()=>(await fetch('./toys/'+workshopToys[0].id+'.webp').catch(()=>null))?.status??'no such sheet');
-  out.sound=await p.evaluate(async()=>{const r=await fetch('./audio/c20.mp3').catch(e=>({status:e.message}));return r.status;});await p.close();
+  out.sound=await p.evaluate(async()=>{const r=await fetch('./audio/w20.mp3').catch(e=>({status:e.message}));return r.status;});await p.close();
   // a new version of the program and of one toy sheet
   server=await kit.serve(dir,port);fs.appendFileSync(path.join(dir,'index.html'),'<!-- v2 -->');const toy='toys/'+fs.readdirSync(dir+'/toys')[0];fs.appendFileSync(path.join(dir,toy),'x');
   const sw=path.join(dir,'offline-sw.js'),mark=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,f))).digest('hex').slice(0,16);let code=fs.readFileSync(sw,'utf8');code=code.replace(/core:[0-9a-f]{16}/,'core:v2').replace(new RegExp(`("${toy.replace('.','\\.')}":")[0-9a-f]{16}`),`$1${mark(toy)}`);fs.writeFileSync(sw,code);

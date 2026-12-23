@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP, DIST = ROOT / "app", ROOT / "dist"
 SCRIPTS = ["geometry.js", "session.js", "saves.js", *(f"app/{n}.js" for n in (
-    "levels events campaign sound draw fittings robot stars hearts glide gears worlds sheets avatar stage land map arcade unpack bookcase love calendar portrait party guide backup settings frost game main").split())]
+    "levels events deeds campaign sound draw fittings robot stars hearts glide gears worlds sheets avatar stage land map arcade unpack bookcase love calendar portrait party guide backup settings frost game main").split())]
 FOLDERS = {"audio": "*.mp3", "toys": "*.webp", "avatar": "*.webp", "scenes": "*.webp"}
 
 

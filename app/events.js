@@ -46,7 +46,7 @@ const workshopEvents = (() => {
     return list;
   }
   const rank = {ours:0, day:1, month:2};
-  const active = (now, days) => all(now, days).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => rank[a.kind]-rank[b.kind] || a.end-b.end);
+  const active = (now, days) => all(now, days).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => a.end-b.end || rank[a.kind]-rank[b.kind]);     // the one that ends first comes first
   // The next one to look forward to, within three weeks.
   const next = (now, days) => all(now, days).filter(e => e.start > now.getTime() && e.start-now.getTime() < 21*864e5).sort((a, b) => a.start-b.start || rank[a.kind]-rank[b.kind])[0] ?? null;
   // How long is left, in the largest units that matter.

@@ -12,6 +12,7 @@ node tests/browser/features.js SHOTS_DIR   everything she can touch, in a real b
 node tests/browser/playthrough.js          all 1000 levels in one go with a scripted finger (about ten minutes, four workers)
 node tests/browser/sounds.js               every sound and tune; cost.js: drawing time and memory; upgrade.js: old saves and offline
 node tests/browser/exits.js                finished exits go grey and shut; every screen fills a wide window
+node tests/browser/events.js               two events at once, the party for a finished one, its card leaving
 node tests/browser/unpack.js               new toys and clothes dragged into place, event prizes held up, the robot's kind words
 python3 tools/export-smoke.py dist/index.html
 python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build.py; then node tests/browser/android.js
@@ -29,20 +30,21 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 | Clocks | `tools/clock.cjs`: change it, run it, build |
 | Puzzle screen, blocks, special blocks | `app/game.js`, `app/draw.js`, `app/fittings.js`, `app/frost.js` |
 | Map, scenery, worlds and their names | `app/map.js`, `app/land.js`, `app/worlds.js` |
-| New section and new world shows, winner stickers | `app/party.js` |
+| New section, new world and finished event shows, winner stickers | `app/party.js` |
 | Gift, wheel, toy hunt, chest | `app/arcade.js` |
 | Bookcase and its 683 toys | `app/bookcase.js`, `app/toys/shelves.json` |
-| Love notes; the deeds themselves are `DEEDS` in `campaign.js` | `app/love.js` |
+| Love notes; the 500 deeds themselves | `app/love.js`; `app/deeds.js`, one line each |
 | Timed events: dates, toys, star goals | `app/events.js`, screen in `app/calendar.js` |
 | Her portrait and wardrobe | `app/avatar.js`, `app/portrait.js`, `app/avatar/` |
 | Settings, guide, backup code | `app/settings.js`, `app/guide.js`, `app/backup.js` |
-| Sound: player, notes, instruments | `app/sound.js`, `tools/audio/` (recorded instruments; sources and licenses in `tools/audio/orchestra.py`) |
+| Sound: player, notes, instruments | `app/sound.js`, `tools/audio/`: `lofi.py` makes the music, `noises.py` the effects (recorded instruments; sources and licenses in `orchestra.py`) |
 | 3D art | `tools/render3d/` (needs Python with `bpy`; the game does not) |
 
 ## The rules in numbers
 
 - **Stars:** three to start; each item used drops one; the last falls when time runs out.
 - **Hearts:** five, all back every midnight. Running out of time or leaving a puzzle whose clock has started costs one. Restart is free but the clock keeps running. Love wins them back: things she did for him, things he did for her, on the honor code. One card a day fills them all.
+- **Deeds:** 250 for him and 250 for her, in six lists. Each list is walked from end to end in a fixed mixed order; the save's `love.at` holds the places. It moves on with every deed, with the round arrow ("another idea", free) and with every new day, so nothing returns before its whole list has gone by.
 - **Coins:** 50 a new level, 150 every tenth, 25 once per level for using no items. Tools cost 300 to 500, a missing toy 750 once half its shelf is won.
 - **Wheel:** one spin for each finished section of ten levels. No free spins.
 - **Toy hunt:** three new levels in a row with all three stars win one scratch, which opens one square. Six cars and two buttons open the chest: four toys and something to wear.
@@ -51,7 +53,8 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Putting away:** a toy or something to wear is hers the moment it is won, and stays in the save's `fresh` list until she drags it to its shelf or onto her portrait (`app/unpack.js`). The numbers on the bookcase and the portrait count that list. What an event pays is also held up on its own before the ride to the next level.
 - **Kind words:** twenty lines (`PEP` in `app/robot.js`) take turns whenever time runs out or she restarts; the save's `pep` remembers whose turn it is.
 - **Finished exits:** an exit turns grey and a steel door shuts once no block left can use it (hidden doll colors, unpainted and rainbow blocks count as able to).
-- **Events:** one every month, nine holidays, her birthday and the anniversary (both set in Settings). Stars won while one is on count toward its limited toys.
+- **Events:** one every month, nine holidays, her birthday and the anniversary (both set in Settings). Stars won while one is on count toward its limited toys. Events that run together lie fanned out on the map, the first to end on top. Winning the last prize of one brings its own party (the save's `feted` keeps it to one; a missed party is held when the map next opens), then its card leaves the map.
+- **Music:** calm lofi, 66 to 80 beats a minute (holidays in three-four time up to 96), one radio for map and puzzles (`track` in `app/worlds.js`): a world opens with its own track and every second level brings the next of the twenty. It no longer speeds up when time runs short; the ticking does that job. On a holiday the map plays that holiday's tune.
 - **Every prize is saved before it is shown.**
 
 ## Decisions made without asking

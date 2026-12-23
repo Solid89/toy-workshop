@@ -24,10 +24,13 @@ const workshopWorlds = (() => {
     ['Treasure Island',['Palm Landing','Parrot Perch','Skull Cave','Quicksand Cove','X Marks the Spot'],['#7d6130','#1e6656','#383030','#74562a','#662923'],'map',['#4a331c','#9c7444','#dcb67c'],['#4a3408','#c9952e','#ffe9a6'],'#cf8f2a','petals',['palmtree','pirateparrot','treasuremap','pirateship','skulltreasure','barrel','crab','spyglass','jollyroger','coconut','shipwheel','treasurechest'],'piratecap','Arr! That’s pirate for hooray!'],
     ['Cloud Castle',['Feather Steps','Rainbow Bridge','Silver Towers','Star Balcony','The Throne of Clouds'],['#386695','#574895','#485870','#1e295b','#755796'],'clouds',['#6c7ea6','#cdd9f2','#ffffff'],['#5a6a96','#b8c8ee','#ffffff'],'#6f8fe0','feathers',['unicorn','happycloud','castletoy','pegasus','rainbow','kite','moon','fairyhouse','balloon','griffin','snowflake','princess'],'unicorn','Don’t look down. I looked down.'],
     ['Toymaker’s Palace',['The Golden Gate','Hall of Mirrors','The Royal Nursery','Jewel Tower','The Toymaker’s Throne'],['#66480f','#383857','#752849','#1e4857','#471947'],'crowns',['#5a1a30','#b8405c','#ffb3bc'],['#5a3e08','#f0c04a','#fff7cc'],'#e4b02c','stars',['king','crownhat','goldengoose','queen','magicmirror','botgold','dragon','phoenix','knight','rockinghorse','crystalball','trophycup'],'crownhat','We made it. A whole palace, and you walked every step.']];
-  const WORLDS = list.map(([name, districts, cloth, motif, wood, metal, medal, air, toys, crest, shout], i) => ({n:i+1, name, districts, cloth, motif, wood, metal, medal, air, toys, crest, shout, id:'w'+String(i+1).padStart(2, '0'), tune:'w'+String(i+1).padStart(2, '0'), calm:'c'+String(i+1).padStart(2, '0')}));
+  const WORLDS = list.map(([name, districts, cloth, motif, wood, metal, medal, air, toys, crest, shout], i) => ({n:i+1, name, districts, cloth, motif, wood, metal, medal, air, toys, crest, shout, id:'w'+String(i+1).padStart(2, '0'), tune:'w'+String(i+1).padStart(2, '0')}));
+  // One radio for the map and the puzzles, so the music plays on when she moves between them. A world opens with its own track, and every
+  // second level brings the next, until all twenty have been round.
+  const track = n => WORLDS[(world(n).n-1+Math.floor((n-1)%50/2)*7)%WORLDS.length].tune;
   const world = n => WORLDS[Math.max(0, Math.min(19, Math.ceil(n/50)-1))];
   // The neighbourhood of a level: ten levels, its name and its cloth.
   const district = n => { n = Math.max(1, Math.min(1000, n)); const i = Math.floor((n-1)/10), w = world(n); return {i, name:w.districts[i%5], color:w.cloth[i%5], first:i*10+1, last:i*10+10, world:w.n}; };
-  return {WORLDS, world, district};
+  return {WORLDS, world, district, track};
 })();
 if (typeof module !== 'undefined') module.exports = workshopWorlds;
