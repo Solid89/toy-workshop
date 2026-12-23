@@ -5,8 +5,8 @@ const workshopUnpack = (() => {
   // `list`: what is still to be put away. `goal(id)`: where it belongs on the screen, {x, y, size}. `aim(id)` brings that place into view.
   function create(env, {list, goal, aim, paint, name, title, hint, used, aside, setAside, put, landed, done, reach = 1}) {
     const {g, D, now, calm, sfx, say, button, H, refresh, F} = env; let id = null, phase = '', t0 = 0, at = null, hold = null, from = null, shook = -1e9, count = 0;
-    const size = () => Math.min(430, 330+(H()-1536)*.16), low = () => H()-(aside ? 84 : 24), home = () => ({x:512, y:low()-198-size()/2, size:size()}), mix = (a, b, k) => ({x:a.x+(b.x-a.x)*k, y:a.y+(b.y-a.y)*k, size:a.size+(b.size-a.size)*k});
-    const tell = () => used() ? '' : hint;                       // said only until she has done it once
+    const size = () => Math.min(430, 330+(H()-1536)*.16), low = () => H()-(aside ? 84 : 24), home = () => ({x:512, y:low()-154-size()/2, size:size()}), mix = (a, b, k) => ({x:a.x+(b.x-a.x)*k, y:a.y+(b.y-a.y)*k, size:a.size+(b.size-a.size)*k});
+    const tell = () => used() ? '' : hint;                       // for a screen reader, until she has done it once
     const far = (p, q) => Math.hypot(p.x-q.x, p.y-q.y);
     function start(first) { const all = list(); count = 0; if (!all.length) return stop(); show(all.includes(first) ? first : all[0]); }
     function show(k) { id = k; phase = 'show'; t0 = now(); at = hold = from = null; aim(k); sfx(count++ ? 'found' : 'prize'); say(title(k) + ' ' + name(k) + '. ' + tell()); refresh(); }
@@ -29,7 +29,7 @@ const workshopUnpack = (() => {
       const p = where(), k = phase === 'show' && !calm() ? spring(age/560) : 1, wag = t-shook < 420 && !calm() ? Math.sin((t-shook)/28)*.09*(1-(t-shook)/420) : 0, still = phase === 'show' || phase === 'back' && age > 320;
       if (still) { F.rays(h.x, h.y, h.size*.95, .75*soft(age/300), undefined, .45); }
       g.save(); g.translate(p.x, p.y); g.rotate(wag+(still && !calm() ? Math.sin(t/700)*.03 : 0)); g.scale(k, k); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = phase === 'held' ? 34 : 18; g.shadowOffsetY = phase === 'held' ? 26 : 10; paint(id, 0, 0, p.size); g.restore();
-      F.fitText(title(id), 512, h.y-h.size/2-22, 46, 900, '#ffd65c'); F.fitText(name(id), 512, low()-146, 56, 900); const left = list().length-1; const words = [tell(), left > 0 ? left + ' more to go' : ''].filter(Boolean).join('  '); if (words) F.fitText(words, 512, low()-88, 34, 920, '#cfe3dc'); if (aside) F.teal(aside, 512, low(), 470);
+      F.fitText(title(id), 512, h.y-h.size/2-22, 46, 900, '#ffd65c'); F.fitText(name(id), 512, low()-102, 56, 900); if (aside) F.teal(aside, 512, low(), 470);
     }
     // The finger drags it; a keyboard or a screen reader has a button that puts it in its place.
     function place() { if (!id || phase === 'snap' || phase === 'rest') return; const h = home(); button('Put away: ' + name(id), h.x-h.size/2, h.y-h.size/2, h.size, h.size, e => { if (e.detail === 0 && phase !== 'held') settle(); }); if (aside) button(aside, 277, low()-48, 470, 96, () => { if (hold) return; sfx('tap'); const k = id; stop(); setAside(k); refresh(); }); }
