@@ -70,13 +70,18 @@ const workshopRobot = (() => {
     cheer:[1500, (p, u, k) => { const h = Math.abs(Math.sin(u*Math.PI*3))*26*k, arms = .5+.5*Math.sin(u*38); p.y -= h; p.topY += h*.4-46*k; p.sideY += h*.4-78*k; p.sideX += 22*k; p.topA -= (.12+.16*arms)*k; p.sideA += (.18+.3*arms)*k; p.angle += .05*Math.sin(u*19)*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 8*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.5, k); }],
     nod:[1400, (p, u, k) => { const n = Math.sin(u*Math.PI*5); p.y += 9*n*k; p.topY -= 9*n*k; p.sideY -= 9*n*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.35+.3*n, k); p.mouth = lerp(p.mouth, .9, k); p.browY -= 5*k; }],
     shiver:[1300, (p, u, k) => { p.x += 3.4*Math.sin(u*150)*k; p.angle += .012*Math.sin(u*120)*k; p.browA = lerp(p.browA, 24, k); p.mouth = lerp(p.mouth, -.7, k); p.open += .06*k; p.pupil -= .2*k; }]};
-  // When time has run out or she starts over: how he moves, what he says, his voice. They take turns, all twenty of them.
+  // When time has run out or she starts over: how he moves, what he says, his voice. They take turns, all forty of them.
   const PEP = [
     ['wave','That one was just practice!','bot_yay'], ['cheer','You’ve got this. I can feel it in my gears!','bot_go'], ['wink','Every try makes you smarter.','bot_think'], ['cheer','Shake it off! Fresh start!','bot_yay'],
     ['giggle','Oops happens. Even to robots.','bot_giggle'], ['wave','I believe in you. Beep boop!','bot_love'], ['jump','Ooh, this is going to be a good one!','bot_wow'], ['wink','New plan! I love new plans.','bot_think'],
     ['nod','Deep breath. We’ll get it together.','bot_hum'], ['cheer','Another round! Ding ding!','bot_go'], ['wave','Tricky one! Good thing it’s you.','bot_hey'], ['giggle','I’ve dropped bolts harder than that.','bot_giggle'],
     ['wink','Toymakers never give up.','bot_yay'], ['cheer','Go team! That’s you and me.','bot_go'], ['nod','Slow and steady. We’ll find the way out.','bot_hum'], ['wave','You’re my favorite puzzle solver.','bot_love'],
-    ['jump','Again, again! This is fun!','bot_tickle'], ['wink','Psst. You’re better at this than I am.','bot_think'], ['cheer','My bolts are tingling. This is the one!','bot_yay'], ['giggle','Nobody gets them all the first time.','bot_giggle']];
+    ['jump','Again, again! This is fun!','bot_tickle'], ['wink','Psst. You’re better at this than I am.','bot_think'], ['cheer','My bolts are tingling. This is the one!','bot_yay'], ['giggle','Nobody gets them all the first time.','bot_giggle'],
+    ['cheer','Round two! I brought confetti!','bot_yay'], ['wink','That puzzle got lucky. Just once.','bot_think'], ['nod','Rest your thumbs. Then we go again.','bot_hum'], ['wave','I saw that! You were so close!','bot_hey'],
+    ['giggle','I tripped on a button once. True story.','bot_giggle'], ['cheer','Gears oiled. Bolts tight. Let’s go!','bot_go'], ['wave','Win or lose, I like playing with you.','bot_love'], ['jump','Wait! I think you’ve almost cracked it!','bot_wow'],
+    ['wink','Pro tip: blink. I always forget to.','bot_think'], ['nod','Big puzzles are just small moves.','bot_hum'], ['cheer','Wind me up! We’re going back in!','bot_yay'], ['giggle','The blocks are giggling. Show them!','bot_giggle'],
+    ['wave','Chin up, champ. I saved your seat.','bot_love'], ['wink','Now you know all its tricks.','bot_think'], ['jump','Ooh! Ooh! Try it one more time!','bot_tickle'], ['nod','No rush to be perfect. Just have fun.','bot_hum'],
+    ['cheer','Three cheers for trying again!','bot_yay'], ['giggle','Even my toaster cousin burns toast.','bot_giggle'], ['wave','High five! Mind the metal fingers.','bot_hey'], ['wink','Comebacks are your specialty.','bot_go']];
   function create() {
     let state = null, entered = 0, shown = null, last = 0, drawn = null, touched = null;
     const poke = (kind, now) => { touched = {kind, t0:now}; };

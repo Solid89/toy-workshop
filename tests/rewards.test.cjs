@@ -142,7 +142,7 @@ test('what she wins stays new until she puts it away, and old saves have nothing
   while(!again.waiting().items.length&&k++<40)again.win(again.current(),9);const it=again.waiting().items[0];a.ok(again.wear(it.split('-')[0],it));a.ok(!again.waiting().items.includes(it),'wearing it is putting it away');
 });
 test('the robot has twenty kind lines, each with a move, and they take turns',()=>{
-  const R=require('../app/robot.js'),c=C.open(mem());a.equal(R.PEP.length,20);a.equal(new Set(R.PEP.map(p=>p[1])).size,20);for(const [move,text] of R.PEP){a.ok(R.POKES.includes(move),move);a.ok(text.length<46,text);}
+  const R=require('../app/robot.js'),c=C.open(mem());a.equal(R.PEP.length,40);a.equal(new Set(R.PEP.map(p=>p[1])).size,40);for(const [move,text] of R.PEP){a.ok(R.POKES.includes(move),move);a.ok(text.length<46,text);}
   a.deepEqual([c.pep(),c.pep(),c.pep()],[0,1,2]);
 });
 test('a man has a wardrobe of his own: what he wins fits him, events pay his version, and each portrait keeps its look',()=>{
