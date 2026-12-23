@@ -3,7 +3,7 @@ const workshopArcade = (() => {
   const T = workshopStage, S = workshopSheets, {clamp, out, soft, spring, TAU, card, foil} = T;
   function create(env) {
     const {g, D, C, now, calm, sfx, save, button, H, refresh, go, F} = env, img = D.images, {fit, extra, plate, header, backdrop, sprinkle, dim, rays, shadowed, pulse, fitText} = F;
-    let name = null, t0 = 0, spin = null, angle = 0, scratch = null, flying = [], chest = null, covers = new Map();
+    let name = null, t0 = 0, spin = null, angle = 0, scratch = null, flying = [], chest = null, covers = new Map(), faces = null, stale = false, popped = -1e9;
     const age = () => now()-t0;
 
     // ----- icons on the map -----
@@ -55,14 +55,16 @@ const workshopArcade = (() => {
 
     // ----- prize wheel: a spin is won by finishing a section of ten levels -----
     const WY = () => extra()*.5+590, SLICE = TAU/8;
-    function startSpin() { if (spin || F.prize) return; const r = save().spin(); if (!r) { sfx('bump'); return; } const from = angle, aim = r.slice*SLICE+(Math.random()-.5)*SLICE*.62, turns = 5+Math.floor(Math.random()*2); let to = aim; while (to < from+turns*TAU) to += TAU;
+    function startSpin() { if (spin || F.prize) return; const r = save().spin(); if (!r) { sfx('bump'); return; } faces = r.faces; stale = true; const from = angle, aim = r.slice*SLICE+(Math.random()-.5)*SLICE*.62, turns = 5+Math.floor(Math.random()*2); let to = aim; while (to < from+turns*TAU) to += TAU;
       spin = {got:r.got, from, to, t0:now(), dur:calm() ? 1 : 5200, peg:Math.floor(from/SLICE+.5)}; sfx('whirl'); sfx('drumroll', {gain:.5, wait:2.4}); refresh(); }
-    function slice(kind, n) { if (kind === 'toy') { if (n === 1) S.toy(g, 'jackinbox', 0, 0, 158); else { S.toy(g, 'rocket', -44, 2, 112); S.toy(g, 'duck', 44, 8, 104); S.toy(g, 'teddybrown', 0, -14, 122); } } else if (kind === 'item') workshopAvatar.item(g, 'hat-crown', 0, 0, 122); else F.picture({kind, amount:n}, 0, 0, kind === 'coins' ? 124 : 136); if (n > 1 && kind !== 'toy') D.text(g, kind === 'coins' ? String(n) : '×'+n, kind === 'coins' ? 0 : 44, kind === 'coins' ? 78 : 56, kind === 'coins' ? 48 : 42); }
+    // A slice shows exactly what it pays. The pictures change only once a prize has been collected, with a little pop.
+    function slice(list) { const n = list.length, at = n === 1 ? [[0,0,1]] : [[-52,-42,.64],[52,-42,.64],[0,44,.64]]; list.forEach((p, i) => { const [x, y, k] = at[i]; if (p.kind === 'toy') S.toy(g, p.id, x, y, 146*k); else F.picture(p, x, y, (p.kind === 'coins' ? 124 : p.kind === 'item' ? 140 : 136)*k); if (p.amount > 1) D.text(g, p.kind === 'coins' ? String(p.amount) : '×'+p.amount, x+(p.kind === 'coins' ? 0 : 44), y+(p.kind === 'coins' ? 78 : 56), p.kind === 'coins' ? 48*k : 42); }); }
+    function wheelFaces() { if (!faces || stale && !spin && !F.prize) { if (faces) popped = now(); faces = save().slices(); stale = false; } return faces; }
     function drawWheel() {
       backdrop('#5d2a86'); header('Prize Wheel'); const cy = WY(), spins = save().spins(); let kick = 0;
       if (spin) { const k = clamp((now()-spin.t0)/spin.dur), e = 1-(1-k)**3.4; angle = spin.from+(spin.to-spin.from)*e; const peg = Math.floor(angle/SLICE+.5), phase = (angle/SLICE+.5)%1, speed = (1-k)**2.4; if (peg !== spin.peg) { spin.peg = peg; sfx('peg', {rate:.94+.12*speed}); } kick = -.5*Math.max(0, 1-phase*3.2)*Math.min(1, speed*4+.25); if (k >= 1) { const got = spin.got; spin = null; angle %= TAU; sprinkle(512, cy-330, 60, 1000, T.PARTY); F.award(got, 'You won!'); } }
       D.baked1(g, 'wheelshade'+Math.round(cy), [0,cy-512,1024,1024], q => { const v = q.createRadialGradient(512, cy+26, 330, 512, cy+26, 470); v.addColorStop(0, 'rgba(0,0,0,.75)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, cy-512, 1024, 1024); });
-      g.save(); g.translate(512, cy); g.rotate(angle); fit('wheel', 0, 0, 824); C.SLICES.forEach(([kind, n], i) => { g.save(); g.rotate(-i*SLICE); g.translate(0, -236); slice(kind, n); g.restore(); }); g.restore();
+      g.save(); g.translate(512, cy); g.rotate(angle); fit('wheel', 0, 0, 824); const pop = calm() ? 1 : T.spring(Math.min(1, (now()-popped)/420)); wheelFaces().forEach((list, i) => { g.save(); g.rotate(-i*SLICE); g.translate(0, -236); g.scale(pop, pop); slice(list); g.restore(); }); g.restore();
       // gloss that stays put while the wheel turns, and lamps that chase
       D.baked(g, 'gloss', [-360,-360,720,720], q => { q.beginPath(); q.arc(0, 0, 350, 0, 7); q.clip(); const v = q.createLinearGradient(-200, -350, 120, 200); v.addColorStop(0, 'rgba(255,255,255,.22)'); v.addColorStop(.42, 'rgba(255,255,255,.05)'); v.addColorStop(.5, 'rgba(255,255,255,0)'); q.fillStyle = v; q.fillRect(-360, -360, 720, 720); }, 512, cy);
       g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const on = calm() ? .5 : spin ? (Math.floor(now()/90)+i)%4 === 0 ? 1 : .15 : .35+.35*Math.sin(now()/500+i*Math.PI); const a = (i+.5)*TAU/16+angle, x = 512+Math.cos(a)*379, y = cy+Math.sin(a)*379; g.globalAlpha = on; D.baked(g, 'lampglow', [-34,-34,68,68], q => { const v = q.createRadialGradient(0, 0, 3, 0, 0, 33); v.addColorStop(0, 'rgba(255,232,160,.95)'); v.addColorStop(1, 'rgba(255,190,90,0)'); q.fillStyle = v; q.fillRect(-34, -34, 68, 68); }, x, y); } g.restore();
@@ -124,7 +126,7 @@ const workshopArcade = (() => {
     }
 
     // ----- switching, buttons and fingers -----
-    function enter(to) { name = to; t0 = now(); chest = spin = scratch = null; flying = []; F.clear(); if (to === 'gift') { gift = {got:save().claimGift()}; if (!gift.got) return go('map'); } if (to === 'hunt') { covers.clear(); save().hunt(); } }
+    function enter(to) { name = to; t0 = now(); chest = spin = scratch = faces = null; stale = false; popped = -1e9; flying = []; F.clear(); if (to === 'gift') { gift = {got:save().claimGift()}; if (!gift.got) return go('map'); } if (to === 'hunt') { covers.clear(); save().hunt(); } }
     function place() {
       if (chest || name === 'gift') return; const y = extra()*.2; button('Back to world map', 64, 16+y, 108, 108, () => { sfx('close'); go('map'); });
       if (name === 'wheel' && !spin) { const n = save().spins(); button(n ? 'Spin the wheel, ' + n + ' left' : 'No spins left', 262, WY()+450, 500, 152, startSpin); }
@@ -137,7 +139,7 @@ const workshopArcade = (() => {
     const move = (x, y) => { if (scratch?.held && !scratch.end) rub(x, y); };
     const up = () => { const s = scratch; if (!s?.held) return; s.held = false; if (s.end) return; if (s.moved < 30) auto(); else uncover(); };
     function draw() { if (name === 'gift') drawGift(); else if (name === 'wheel') drawWheel(); else drawHunt(); if (chest) drawChest(); }
-    return {enter, place, draw, drawIcons, placeIcons, fly, retire, icons:ICONS, down, move, up, get state() { return {name, spinning:Boolean(spin), scratching:scratch?.i ?? null, flying:flying.length, chest:Boolean(chest), guests:guests.length, retired:retired?.e.id ?? null}; }, cell:cellXY, S:Z};
+    return {enter, place, draw, drawIcons, placeIcons, fly, retire, icons:ICONS, down, move, up, get state() { return {name, spinning:Boolean(spin), faces, scratching:scratch?.i ?? null, flying:flying.length, chest:Boolean(chest), guests:guests.length, retired:retired?.e.id ?? null}; }, cell:cellXY, S:Z};
   }
   return {create};
 })();

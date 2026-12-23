@@ -140,10 +140,17 @@ const workshopCampaign = (() => {
 
     // ----- prize wheel -----
     const spins = () => peek().wheel.spins;
+    // What each slice holds for the next spin, chosen beforehand so the wheel can show the very toys and clothes it pays. It stays the same until something is won.
+    function slices(s = peek()) {
+      const roll = dice(s.hunt.seed ^ (Object.keys(s.shelf).length+1)*7919 ^ (Object.keys(s.closet).length+1)*104729 ^ s.completedThrough*31), any = list => list[Math.floor(roll()*list.length)], used = {}, spare = {kind:'coins', amount:SPARE};
+      const nextToy = () => { const pool = SHOP.map(q => q.items.filter(([k]) => !s.shelf[k] && !used[k])).filter(q => q.length).slice(0, 3).flat(); if (!pool.length) return spare; const k = any(pool)[0]; used[k] = 1; return {kind:'toy', id:k}; };
+      const wearable = PRIZES.filter(k => !s.closet[k] && fits(k, isMan(s)));
+      return SLICES.map(([kind, amount]) => kind === 'toy' ? Array.from({length:amount}, nextToy) : kind === 'item' ? [wearable.length ? {kind, id:any(wearable)} : spare] : [{kind, amount}]);
+    }
     function spin() {
       const s = state(); if (s.wheel.spins < 1) return null;
       let left = random()*SLICES.reduce((sum, x) => sum + x[2], 0), slice = 0; while (slice < SLICES.length-1 && (left -= SLICES[slice][2]) >= 0) slice++;
-      const [kind, amount] = SLICES[slice]; s.wheel.spins--; const got = kind === 'toy' ? Array.from({length:amount}, () => anyToy(s)).flat() : kind === 'item' ? anyItem(s) : plain(s, kind, amount); commit(s); return {slice, got};
+      const faces = slices(s); s.wheel.spins--; const got = faces[slice].flatMap(p => p.kind === 'toy' ? giveToy(s, p.id) : p.kind === 'item' ? giveItem(s, p.id) : plain(s, p.kind, p.amount)); commit(s); return {slice, got, faces};
     }
 
     // ----- toy hunt -----
@@ -167,7 +174,7 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep};
   }
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;

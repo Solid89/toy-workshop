@@ -32,6 +32,15 @@ test('the wheel: every slice can come up, pays exactly what it shows, and is spe
   C.SLICES.forEach(([kind,amount,odds],i)=>{const g=C.open(mem(),{clock:at(2026,8,20),random:()=>r});let r=.5;climb(g,1,10);const was=g.state();r=(from+odds/2)/sum;from+=odds;const {slice,got}=g.spin(),now=g.state();a.equal(slice,i);a.equal(now.wheel.spins,0);
     if(kind==='coins')a.equal(now.coins-was.coins,amount);else if(kind==='toy')a.equal(got.filter(p=>p.kind==='toy').length,amount);else if(kind==='item')a.equal(got[0].kind,'item');else a.equal(now.inventory[kind]-was.inventory[kind],amount);a.equal(g.spin(),null);});
 });
+test('the wheel shows the very toys and clothes it pays, for a woman and for a man, also when little is left to win; its odds never change',()=>{
+  const held=s=>{const m=mem();m.setItem('toy-workshop.save',JSON.stringify(s));return m;};a.equal(C.SLICES.reduce((x,q)=>x+q[2],0),100);const flat=l=>l.map(p=>p.id??p.kind+p.amount).join();
+  for(const man of [false,true]){let r=.5;const g=C.open(mem(),{clock:at(2026,8,20),random:()=>r});if(man)g.become('man');climb(g,1,10);
+    for(let n=0;n<120;n++){const s=g.state();s.wheel.spins=1;const copy=C.open(held(s),{clock:at(2026,8,20),random:()=>r});r=((n*37)%100+.5)/100;const shown=copy.slices();a.deepEqual(copy.slices(),shown,'it holds still');
+      const {slice,got,faces}=copy.spin();a.deepEqual(faces,shown);a.equal(flat(got.filter(p=>p.kind!=='shelf')),flat(shown[slice]),`spin ${n}`);const toys=shown.flat().filter(p=>p.kind==='toy').map(p=>p.id);a.equal(new Set(toys).size,toys.length,'no toy twice');for(const p of shown[4])a.ok(p.kind==='coins'||C.fits(p.id,man));
+      let left=r*100,want=0;while((left-=C.SLICES[want][2])>=0)want++;a.equal(slice,want,'the same odds on every spin');
+      for(const p of got)if(p.kind==='toy'||p.kind==='item')climb(g,g.current(),g.current());}}
+  const all=game(at(2026,8,20)),s=all.state();for(const q of C.SHOP)for(const [k] of q.items)s.shelf[k]=1;for(const k of C.PRIZES)s.closet[k]=1;s.wheel.spins=1;const done=C.open(held(s),{clock:at(2026,8,20)});a.ok(done.slices().flat().every(p=>!p.id&&p.amount>0),'coins stand where nothing is left to win');
+});
 test('every fifth level holds a toy for all three stars, once; the tenth holds a spin and something to wear',()=>{
   const g=game();climb(g,1,4);let r=g.win(5,5,1);a.ok(!kinds(r).includes('toy'));r=g.win(5,5,0);a.equal(kinds(r).filter(k=>k==='toy').length,1);r=g.win(5,5,0);a.ok(!kinds(r).includes('toy'));
   climb(g,6,9);r=g.win(10,5);a.ok(kinds(r).includes('item'));a.ok(kinds(r).includes('perfect'),'a whole section of three stars');a.equal(Object.keys(g.state().shelf).filter(k=>!C.SHELVES[C.toy(k).shelf].kind).length,2);

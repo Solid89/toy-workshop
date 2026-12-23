@@ -46,7 +46,8 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Hearts:** five, all back every midnight. Running out of time or leaving a puzzle whose clock has started costs one. Restart is free but the clock keeps running. Love wins them back: things she did for him, things he did for her, on the honor code. One card a day fills them all.
 - **Deeds:** 250 for him and 250 for her, in six lists. Each list is walked from end to end in a fixed mixed order; the save's `love.at` holds the places. It moves on with every deed, with the round arrow ("another idea", free) and with every new day, so nothing returns before its whole list has gone by.
 - **Coins:** 50 a new level, 150 every tenth, 25 once per level for using no items. Tools cost 300 to 500, a missing toy 750 once half its shelf is won.
-- **Wheel:** one spin for each finished section of ten levels. No free spins.
+- **Wheel:** one spin for each finished section of ten levels. No free spins. The toys and clothes a spin can pay are chosen beforehand (`slices` in `app/campaign.js`), so every slice pictures the very prize it gives. Odds in percent, the same on every spin: one toy 18, 300 coins 17, a freeze pair 14, something to wear 13, a hammer pair 12, an hourglass pair 12, 500 coins 10, three toys 4.
+- **Freeze:** the header's gears are the game's own, frozen or not; `behind_gears` in `tools/art_lib.py` takes the painted ones out of the icy art.
 - **Toy hunt:** three new levels in a row with all three stars win one scratch, which opens one square. Six cars and two buttons open the chest: four toys and something to wear.
 - **Toys on the road:** levels ending in 5, for all three stars: one toy, two from world 6, three from world 13. A whole section with every star is one toy more, a whole world five.
 - **Finishing a section** also wins something to wear; a world its trophy, backdrop and frame.

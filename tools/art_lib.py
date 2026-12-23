@@ -21,6 +21,10 @@ def smooth(img,x0,y0,x1,y1,inset,noise=2.0,order=2,mask=None):
     for c in range(3): fit[...,c]=F@np.linalg.lstsq(F[ring],a[...,c][ring],rcond=None)[0]
     g=cv2.GaussianBlur(np.random.default_rng(7).normal(0,1,(h,w)).astype(np.float32),(0,0),1.0); fit+=(g/g.std()*noise)[...,None]
     al=cv2.GaussianBlur(inner.astype(np.float32),(0,0),3)[...,None]; img[y0:y1,x0:x1,:3]=a*(1-al)+fit*al
+def behind_gears(im):
+    """The frozen screenshot has gears of its own at both edges. The game draws and turns its own, so frost from the opposite edge grows over their place."""
+    src=im.copy(); yy,xx=np.mgrid[0:im.shape[0],0:im.shape[1]]; soft=lambda m:cv2.GaussianBlur(m.astype(np.float32),(0,0),4)[...,None]
+    left=soft((xx<72)&(yy<132)); right=soft((xx>972)&(yy>278)&(yy<398)); im[:]=im*(1-left-right)+src[:,::-1]*(left+right)
 def crop(img,x0,y0,x1,y1,al):
     c=img[y0:y1,x0:x1].copy(); c[...,3]=al[y0:y1,x0:x1]; return c
 def weave(patch,size,seed):

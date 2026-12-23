@@ -232,12 +232,13 @@ const workshopGame = (() => {
         D.baked(g, 'sockets', [520,110,160,74], q => { for (const x of STAR_X) { workshopStars.socket(q, x, STAR_Y, 17.5); q.save(); q.translate(x, STAR_Y); workshopStars.path(q, 17.5); q.strokeStyle = 'rgba(255,214,130,.42)'; q.lineWidth = 2.2; q.stroke(); q.restore(); } });
       };
       if (!solid) {
-        g.drawImage(edged('head'), 0, 0); g.save(); g.beginPath(); g.rect(-400, -400, 2400, 900); g.arc(119, 64, 42, 0, 7, true); g.clip();   // the frozen header has its own gears, held fast by the ice
-        D.baked(g, 'cogshade', [-120,-120,260,290], q => { for (const [x, y, r] of [[58,46,34],[8,74,50],[-8,6,76]]) { const v = q.createRadialGradient(x, y, r*.6, x, y, r+14); v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-120, -120, 260, 290); } }); cog(2, 'dim', 56, 42, .66); cog(1, 'b', 5.5, 67.5); cog(0, 'a', -12, -3); g.restore();
-        D.baked(g, 'cogshade2', [950,260,170,170], q => { const v = q.createRadialGradient(1036, 348, 30, 1036, 348, 66); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(950, 260, 170, 170); }); cog(5, 'c', 1034, 341); if (early) tally();
+        g.drawImage(edged('head'), 0, 0); if (early) tally();
         workshopRobot.back(g, D.images, robot, D.baked); D.baked(g, 'placard', [205,190,610,270], q => { q.shadowColor = 'rgba(0,0,0,.55)'; q.shadowBlur = 28; q.shadowOffsetY = 14; q.drawImage(D.images.placard, 235, 210); }); if (!bare) workshopRobot.front(g, D.images, robot);
       }
       if (solid) g.drawImage(edged('head_ice'), 0, 0); else if (!bare) frost.icy('head', [0, 0, 1024, D.images.head_ice.height], s.head, q => q.drawImage(edged('head_ice'), 0, 0), 1, .3);
+      g.save(); g.beginPath(); g.rect(-400, -400, 2400, 900); g.arc(119, 64, 42, 0, 7, true); g.clip();
+        D.baked(g, 'cogshade', [-120,-120,260,290], q => { for (const [x, y, r] of [[58,46,34],[8,74,50],[-8,6,76]]) { const v = q.createRadialGradient(x, y, r*.6, x, y, r+14); v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-120, -120, 260, 290); } }); cog(2, 'dim', 56, 42, .66); cog(1, 'b', 5.5, 67.5); cog(0, 'a', -12, -3); g.restore();
+        D.baked(g, 'cogshade2', [950,260,170,170], q => { const v = q.createRadialGradient(1036, 348, 30, 1036, 348, 66); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(950, 260, 170, 170); }); cog(5, 'c', 1034, 341);   // the same gears, frozen or not: the frost grows over them
       D.text(g, 'Level ' + p.n, 511, 47, 42); F.fitText(p.world.name.toUpperCase(), 511, 84, 24, 246, '#ffc93d'); if (!early) tally(); if (!p.lost) for (let i = 0; i < C.rate(p.uses); i++) D.baked(g, 'lit'+i, [STAR_X[i]-32, STAR_Y-32, 64, 68], q => workshopStars.star(q, STAR_X[i], STAR_Y, 19)); F.fitText(String(save().peek().coins), 806, 66, 30, 92);
       // added time pours back in along the lamps
       const pour = p.gain ? prog(p.gain.a) : 1, left = Math.max(0, snap.remainingMs-(p.gain ? p.gain.ms*(1-ease(pour)) : 0)); D.clock(g, {seconds:Math.ceil(left/1000), left, now:t, calm:calm(), total:p.level.countdownSeconds, frozen:ice > .5, failed:snap.state === 'failed', rise:p.gain ? Math.min(1, 3*(1-pour)) : 0});

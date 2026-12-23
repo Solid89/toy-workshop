@@ -1,6 +1,6 @@
 """Clean board frame, tool tile and frozen header, cut from the approved screenshots. Run after art.py and before art_robot.py."""
 import cv2, numpy as np
-from art_lib import load, save, rmask, smooth, weave, O
+from art_lib import load, save, rmask, smooth, weave, behind_gears, O
 def retile(im,x0,x1,y0,y1,end):
     """repeat a clean run of stitched border (rows y0..y1) down to `end`, in step with its stitches"""
     seg=im[y0:y1,x0:x1,:3].copy(); lum=seg.mean((1,2)); lum=lum-lum.mean(); n=len(lum)
@@ -29,7 +29,7 @@ for tag,name in (('','game.png'),('_ice','frozen.png')):
     grain=weave(raw[1318:1340,770:880],256,11)[:210,:210]*(.3 if tag else .5); a=cv2.GaussianBlur(m.astype(np.float32),(0,0),4)[...,None]
     t[1290:1500,715:925,:3]+=grain*a; t[...,3]=rmask(t.shape,729,1310,910,1488,38,1.2); save('tile'+tag,t[1300:1500,720:920],92)
     if tag:
-        im=raw.copy(); smooth(im,348,20,670,106,(16,10)); smooth(im,398,124,624,168,(14,8),1.5); smooth(im,762,42,852,88,(5,6),1.5,1)
+        im=raw.copy(); behind_gears(im); smooth(im,348,20,670,106,(16,10)); smooth(im,398,124,624,168,(14,8),1.5); smooth(im,762,42,852,88,(5,6),1.5,1)
         face=rmask(im.shape,316,246,704,398,76,1)>128; smooth(im,296,226,724,418,(0,0),1.2,1,face[226:418,296:724])
         # stop before the board's own rim (y 410+); keep the iced placard and the robot whole
         solid=np.zeros((H,W),np.uint8); cv2.fillPoly(solid,[np.array([(300,190),(560,190),(640,90),(900,90),(905,300),(815,330),(780,385),(740,408),(690,417),(330,417),(280,398),(232,330),(250,270)])],1)

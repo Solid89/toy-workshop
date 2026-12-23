@@ -3,7 +3,7 @@ Needs: pip install opencv-python-headless numpy pillow. Output: app/art/*.webp
 Then run tools/art_frame.py (frame, tool tile, frozen header), tools/art_robot.py (header, clock, robot, cloth),
 tools/art_gears.py (turning gears) and tools/art_map.py (world map)."""
 import cv2, numpy as np
-from art_lib import load, save, rmask, smooth, crop
+from art_lib import load, save, rmask, smooth, crop, behind_gears
 
 for tag,name in (('','game.png'),('_ice','frozen.png')):
     raw=load(name); im=raw.copy()
@@ -13,13 +13,15 @@ for tag,name in (('','game.png'),('_ice','frozen.png')):
         # frost fern border: brighten-only layer from the frozen screenshot
         base=load('game.png'); d=(raw[...,:3]-base[...,:3]).clip(0).mean(2); al=np.clip((raw[...,:3].mean(2)-52)*2.4,0,255)
         yy,xx=np.mgrid[0:1536,0:1024]; edge=np.clip((105-np.minimum(np.minimum(xx,1023-xx),np.minimum(yy,1535-yy)*1.1))/45,0,1)
-        al[:140,335:880]=0; 
+        # the level sign, the coins and the clock lie here; the frost thins out toward them instead of stopping at a line
+        al[:140]*=np.clip(np.maximum(335-xx,xx-880)/70.,0,1)[:140]
+
         # frost only: no gears (warm colours), buttons, board rim or tool tiles, which would double up on taller screens
         warm=cv2.dilate((raw[...,2]>raw[...,0]).astype(np.uint8),np.ones((5,5),np.uint8)); al[warm>0]=0
         solid=np.zeros(raw.shape[:2],np.float32)
         for x0,y0,x1,y1 in ((62,14,972,124),(84,124,948,1500),(58,400,966,660)): solid[y0:y1,x0:x1]=1
         al=al*(1-cv2.GaussianBlur(solid,(0,0),7))
-        f=raw.copy(); f[...,3]=al*edge; save('frost',f,80)
+        f=raw.copy(); f[...,3]=al*edge; behind_gears(f); save('frost',f,80)
 src=load('game.png')
 def gold(n,x0,y0,x1,y1,hole):
     a=cv2.resize(src[y0:y1,x0:x1,:3],None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); b,gg,r=cv2.split(a)
