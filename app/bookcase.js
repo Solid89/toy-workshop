@@ -18,7 +18,7 @@ const workshopBookcase = (() => {
     const find = k => { for (const [t, list] of units.entries()) for (const [u, unit] of list.entries()) if (unit.items.some(([id]) => id === k)) return {tab:t, u}; return null; };
     // A new toy is held up and she puts it in its place; the case travels to the right compartment by itself.
     const seat = id => { const at = find(id), u = units[at.tab][at.u], [x, floor] = spot(u, u.items.findIndex(([k]) => k === id)); return {...at, x, floor, size:u.size, q:u.q}; };
-    const unpack = workshopUnpack.create(env, {list:() => save().waiting().toys, goal:id => { const s = seat(id); return {x:s.x, y:Y0()-scroll.pos+s.floor-s.size/2, size:s.size}; }, paint:(id, x, y, s) => S.toy(g, id, x, y, s), name:id => C.toy(id).name, title:id => { const k = C.SHELVES[C.toy(id).shelf].kind; return k === 'event' ? 'Limited edition from an event!' : k === 'trophy' ? 'A trophy!' : 'A new toy!'; }, hint:'Drag it to its place on the shelf.', aside:'Later', setAside:() => settle(),
+    const unpack = workshopUnpack.create(env, {list:() => save().waiting().toys, goal:id => { const s = seat(id); return {x:s.x, y:Y0()-scroll.pos+s.floor-s.size/2, size:s.size}; }, paint:(id, x, y, s) => S.toy(g, id, x, y, s), name:id => C.toy(id).name, title:id => { const k = C.SHELVES[C.toy(id).shelf].kind; return k === 'event' ? 'Limited edition from an event!' : k === 'trophy' ? 'A trophy!' : 'A new toy!'; }, hint:'Drag it to its place on the shelf.', used:() => count() > 0,
       aim:id => { const s = seat(id), y = Y0(); S.want(s.q.id); if (tab !== s.tab) { tab = s.tab; scroll.pos = 0; placed = -1; } scroll.max = 1e6; scroll.to(s.floor-s.size/2-Math.min(430, (H()-900-y)/2+140), 650); }, put:id => save().put(id),
       landed:(id, z) => { bounce.set(id, now()); sfx('shelve'); F.sprinkle(z.x, z.y+z.size*.2, 34, 640); const q = seat(id).q; if (q.items.every(([k]) => stands(k))) { banner = {text:q.name + ' complete!', t0:now()}; sfx('cheer', {wait:.2}); F.sprinkle(512, z.y, 60, 1100); } }, done:() => settle()});
     const full = () => Math.max(0, units[tab].tall+FOOT-view()+40), settle = () => { placed = -1; if (scroll.pos > full()) scroll.to(full(), 450); else scroll.max = full(); };   // near the foot the case is raised to show the place, and sinks back afterwards
@@ -39,10 +39,9 @@ const workshopBookcase = (() => {
       const fade = g.createLinearGradient(0, y0-6, 0, y0+34); fade.addColorStop(0, 'rgba(24,12,4,.75)'); fade.addColorStop(1, 'rgba(24,12,4,0)'); if (scroll.pos > 4) { g.fillStyle = fade; g.fillRect(0, y0-6, 1024, 40); }
       F.header('Bookcase'); F.tabs(TABS, tab, F.extra()*.2+188); if (scroll.max > UNIT*2 && scroll.max < 1e6) drawKnob(y0, list, first);
       if (scroll.still && first !== placed && !F.prize) { placed = first; refresh(); }
-      if (look) drawLook(); unpack.draw(); if (!unpack.on && !look && save().waiting().toys.length) F.plate(PUT(), 512, H()-92, 470, true, F.pulse());
+      if (look) drawLook(); unpack.draw();
       if (banner) { const u = (t-banner.t0)/2400; if (u > 1) banner = null; else { g.save(); g.globalAlpha = Math.min(1, (1-u)*5); const k = calm() ? 1 : spring(u*3.4); g.translate(512, y0+60); g.scale(k, k); F.fitText(banner.text, 0, 0, 72, 920, '#ffd65c'); g.restore(); } }
     }
-    const PUT = () => { const n = save().waiting().toys.length; return 'Put away ' + n + (n > 1 ? ' toys' : ' toy'); };
     // A brass knob on a rail for long journeys; while it is held it names the category it passes.
     const rail = y0 => [y0+90, H()-150];
     function drawKnob(y0, list, first) {
@@ -66,7 +65,7 @@ const workshopBookcase = (() => {
     function place() {
       if (look) { const cy = LY(); if (!look.own && save().orderable(look.id)) button('Order ' + look.word + ' for ' + C.ORDER + ' coins', 192, cy+545, 640, 190, order); button('Close', -20, 0, 1064, H(), () => { look = null; sfx('close'); refresh(); }).style.zIndex = -1; return; }
       const y = F.extra()*.2, list = units[tab]; button('Back to world map', 64, 16+y, 108, 108, () => { sfx('close'); go('map'); }); if (unpack.on) return unpack.place(); const strip = env.strip(Y0()); F.tabButtons(TABS, y+188, show);
-      const first = placed = level(scroll.pos), last = level(scroll.pos+view()+LOW), s = have(); for (const unit of list.slice(first, last+1)) unit.items.forEach(([id, word], i) => { const [x, floor] = spot(unit, i), w = unit.size-18; strip.append(button(s[id] ? word : 'Not found yet', x-w/2, Y0()+floor-unit.size-6, w, unit.size+18, () => tap(unit.q, id, word))); }); if (save().waiting().toys.length) button(PUT(), 277, H()-163, 470, 142, () => unpack.start());
+      const first = placed = level(scroll.pos), last = level(scroll.pos+view()+LOW), s = have(); for (const unit of list.slice(first, last+1)) unit.items.forEach(([id, word], i) => { const [x, floor] = spot(unit, i), w = unit.size-18; strip.append(button(s[id] ? word : 'Not found yet', x-w/2, Y0()+floor-unit.size-6, w, unit.size+18, () => tap(unit.q, id, word))); });
     }
     function down(x, y, e) { if (unpack.on) return unpack.down(x, y, e); if (look || F.prize || y < Y0()-6) return; if (x > 962 && scroll.max > UNIT*2) { knob = true; move(x, y); return; } scroll.down(y); }
     function move(x, y, e) { if (unpack.on) return unpack.move(x, y, e); if (knob) { const [a, b] = rail(Y0()); scroll.pos = clamp((y-a)/(b-a))*scroll.max; } else scroll.move(y); }

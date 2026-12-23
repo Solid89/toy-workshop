@@ -4,7 +4,7 @@ const workshopCalendar = (() => {
   function create(env) {
     const {g, D, C, now, calm, sfx, save, button, H, refresh, F, go} = env, scroll = T.scroller(now, calm); let t0 = 0, named = null;
     const Y0 = () => F.extra()*.2+196, live = () => { const on = save().running(); return [...on, ...save().live().filter(e => !on.some(o => o.key === e.key))]; }, coming = () => save().coming(), view = () => H()-Y0();
-    function enter() { if (live().some(e => /carols|christmas/.test(e.tune ?? ''))) sfx('jingle', {wait:.12}); t0 = now(); named = null; F.clear(); scroll.pos = 0; }
+    function enter() { t0 = now(); named = null; F.clear(); scroll.pos = 0; }
     const art = (g, kind, id, x, y, s, ghost) => kind === 'toy' ? S.toy(g, id, x, y, s, ghost) : workshopAvatar.item(g, id, x, y, s*.82, ghost, save().look());
     const fresh = id => Boolean(save().peek().fresh[id]);          // won, but not put away yet: a touch leads there
     const nameOf = (kind, id) => kind === 'toy' ? C.toy(id).name : C.NAMES[id];
@@ -25,7 +25,7 @@ const workshopCalendar = (() => {
       if (!list.length && !next) F.fitText('Nothing is on right now. Come back soon!', 512, 300, 40, 900); g.restore(); F.header('Events');
     }
     function place() { button('Back to world map', 64, 16+F.extra()*.2, 108, 108, () => { sfx('close'); go('map'); }); const strip = env.strip(Y0()-30), y0 = Y0(); live().forEach((e, i) => { const y = y0+52+i*(HIGH+GAP)+520, size = Math.min(170, 790/e.prizes.length), pts = save().peek().events[e.key] ?? 0; e.prizes.forEach(([n, kind, id], j) => { const x = 118+788*(j+1)/e.prizes.length-(j === e.prizes.length-1 ? 24 : 0)-size*.32; strip.append(button(nameOf(kind, id) + (pts >= n ? ', won' : ', ' + n + ' stars'), x-size*.45, y-106-size/2, size*.9, size+20, () => { if (fresh(id)) { sfx('open'); return go(kind === 'toy' ? 'shelf' : 'portrait'); } named = named === e.key+j ? null : e.key+j; sfx('tap'); })); }); }); }
-    return {enter, place, draw, scroll, down:(x, y) => scroll.down(y), move:(x, y) => scroll.move(y), up:() => scroll.up(), wheel:d => scroll.nudge(d), tune:() => save().running().find(e => e.tune)?.tune ?? null, get state() { return {events:live().map(e => e.id), next:coming()?.id ?? null}; }};
+    return {enter, place, draw, scroll, down:(x, y) => scroll.down(y), move:(x, y) => scroll.move(y), up:() => scroll.up(), wheel:d => scroll.nudge(d), get state() { return {events:live().map(e => e.id), next:coming()?.id ?? null}; }};
   }
   return {create};
 })();

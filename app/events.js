@@ -4,44 +4,44 @@ const workshopEvents = (() => {
   const two = v => String(v).padStart(2, '0'), at = (y, m, d) => new Date(y, m-1, d), plus = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate()+n);
   const nth = (y, m, weekday, n) => { const first = at(y, m, 1).getDay(); return at(y, m, 1+(weekday-first+7)%7+7*(n-1)); };
   function easter(y) { const a = y%19, b = Math.floor(y/100), c = y%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3), h = (19*a+b-d-g+15)%30, i = Math.floor(c/4), k = c%4, l = (32+2*e+2*i-h-k)%7, m = Math.floor((a+11*h+22*l)/451), n = h+l-7*m+114; return at(y, Math.floor(n/31), n%31+1); }
-  // id, name, its four toys, what she can wear at the end, two colours, its tune (a file in app/audio; null: the world's own), a line about it
+  // id, name, its four toys, what she can wear at the end, two colours, a line about it
   const MONTHS = [
-    ['jan','Winter Wonderland',['snowglobe','hotcocoa','skipenguin','mittens'],'hat-earmuffs',['#2f7fb8','#cfeaf6'],null,'Snow is falling on the workshop.'],
-    ['feb','Sweetheart Season',['cupidbear','lovebug','lovepotion','heartballoons'],'face-hearts',['#c62e58','#ffd0dc'],'valentine','Love is in the air, and on the workbench.'],
-    ['mar','Luck of the Toymaker',['leprechaun','potofgold','luckypig','shamrock'],'hat-lucky',['#1f8a4a','#ffe08a'],'w14','There is gold at the end of this one.'],
-    ['apr','Spring Fling',['easterbunny','paintedegg','hatchling','rainduck'],'hat-bunnyears',['#7a5cc4','#d9f2c8'],'spring','Everything is hatching.'],
-    ['may','Blossom Festival',['flowerbear','nestlings','maypole','strawberrycart'],'hat-flowers',['#d0467e','#fbe3ec'],'spring','The garden has come to the workshop.'],
-    ['jun','Splash Party',['flamingofloat','coolcrab','lemonadestand','surfpup'],'face-snorkel',['#1897b5','#fff0a8'],'w18','Summer is here. Bring a towel.'],
-    ['jul','Star-Spangled Fair',['fireworkrocket','sambear','libertybell','goldeagle'],'hat-samhat',['#27489c','#f5e9dc'],'fireworks','Stars, stripes and sparklers.'],
-    ['aug','Island Luau',['tikitotem','ukulele','hulabear','volcano'],'neck-lei',['#d8622a','#fbe2a0'],'w18','Aloha from the workshop.'],
-    ['sep','Harvest Fair',['haywagon','applebasket','leaffox','pumpkincrow'],'hat-strawhat',['#b4631c','#f8dfa0'],'harvest','The barn doors are open.'],
-    ['oct','Spooky Season',['jackolantern','trickghost','mummybear','witchbrew'],'hat-witchhat',['#5c2f86','#ffb347'],'spooky','Something giggles under the workbench.'],
-    ['nov','Thankful Table',['pilgrimturkey','cornucopia','pumpkinpie','paradeballoon'],'hat-leaves',['#a1461c','#f6d9a6'],'harvest','So much to be grateful for.'],
-    ['dec','Christmas Workshop',['santa','xmastree','nutcracker','santasleigh'],'hat-santahat',['#b3222c','#e9f5df'],'carols','The busiest month in the workshop.']];
+    ['jan','Winter Wonderland',['snowglobe','hotcocoa','skipenguin','mittens'],'hat-earmuffs',['#2f7fb8','#cfeaf6'],'Snow is falling on the workshop.'],
+    ['feb','Sweetheart Season',['cupidbear','lovebug','lovepotion','heartballoons'],'face-hearts',['#c62e58','#ffd0dc'],'Love is in the air, and on the workbench.'],
+    ['mar','Luck of the Toymaker',['leprechaun','potofgold','luckypig','shamrock'],'hat-lucky',['#1f8a4a','#ffe08a'],'There is gold at the end of this one.'],
+    ['apr','Spring Fling',['easterbunny','paintedegg','hatchling','rainduck'],'hat-bunnyears',['#7a5cc4','#d9f2c8'],'Everything is hatching.'],
+    ['may','Blossom Festival',['flowerbear','nestlings','maypole','strawberrycart'],'hat-flowers',['#d0467e','#fbe3ec'],'The garden has come to the workshop.'],
+    ['jun','Splash Party',['flamingofloat','coolcrab','lemonadestand','surfpup'],'face-snorkel',['#1897b5','#fff0a8'],'Summer is here. Bring a towel.'],
+    ['jul','Star-Spangled Fair',['fireworkrocket','sambear','libertybell','goldeagle'],'hat-samhat',['#27489c','#f5e9dc'],'Stars, stripes and sparklers.'],
+    ['aug','Island Luau',['tikitotem','ukulele','hulabear','volcano'],'neck-lei',['#d8622a','#fbe2a0'],'Aloha from the workshop.'],
+    ['sep','Harvest Fair',['haywagon','applebasket','leaffox','pumpkincrow'],'hat-strawhat',['#b4631c','#f8dfa0'],'The barn doors are open.'],
+    ['oct','Spooky Season',['jackolantern','trickghost','mummybear','witchbrew'],'hat-witchhat',['#5c2f86','#ffb347'],'Something giggles under the workbench.'],
+    ['nov','Thankful Table',['pilgrimturkey','cornucopia','pumpkinpie','paradeballoon'],'hat-leaves',['#a1461c','#f6d9a6'],'So much to be grateful for.'],
+    ['dec','Christmas Workshop',['santa','xmastree','nutcracker','santasleigh'],'hat-santahat',['#b3222c','#e9f5df'],'The busiest month in the workshop.']];
   const STEPS = [8, 20, 36, 56, 80], SHORT = [12, 24], OURS = [6, 14, 24, 36];
   // The big days: from and to, the toy, something to wear.
   const DAYS = [
-    ['newyear','New Year’s Eve',y => [at(y, 12, 29), at(y+1, 1, 3)],'midnightclock','face-stars',['#1d2f6f','#ffe08a'],'newyear','Three, two, one…'],
-    ['valentine','Valentine’s Day',y => [at(y, 2, 11), at(y, 2, 16)],'heartballoonride','ears-heartdrops',['#c21f45','#ffd9e2'],'valentine','A ride for two.'],
-    ['patrick','St. Patrick’s Day',y => [at(y, 3, 14), at(y, 3, 19)],'goldclover','ears-gems',['#157a3d','#fff0a0'],'w14','Everyone is a little lucky today.'],
-    ['easter','Easter',y => { const e = easter(y); return [plus(e, -4), plus(e, 2)]; },'jewelegg','hat-candy',['#8759c9','#fff3b0'],'spring','One very special egg is hidden here.'],
-    ['mothers','Mother’s Day',y => { const d = nth(y, 5, 0, 2); return [plus(d, -4), plus(d, 2)]; },'mamabear','neck-locket',['#d05a86','#fdebd8'],'w07','For the ones who hold us.'],
-    ['july4','Fourth of July',y => [at(y, 7, 1), at(y, 7, 6)],'skyshow','face-shades',['#1f3f95','#ffd9d9'],'fireworks','Look up!'],
-    ['halloween','Halloween',y => [at(y, 10, 27), at(y, 11, 2)],'hauntedhouse','face-mask',['#3d1f5e','#ff9f3a'],'spooky','Trick or treat?'],
-    ['thanksgiving','Thanksgiving',y => { const d = nth(y, 11, 4, 4); return [plus(d, -4), plus(d, 3)]; },'feasttable','body-apron',['#94421a','#ffe2ad'],'harvest','There is always room for one more.'],
-    ['christmas','Christmas Week',y => [at(y, 12, 19), at(y, 12, 27)],'stockingkitten','body-xmas',['#14623b','#ffd9d0'],'christmas','Something is wriggling in that stocking.']];
+    ['newyear','New Year’s Eve',y => [at(y, 12, 29), at(y+1, 1, 3)],'midnightclock','face-stars',['#1d2f6f','#ffe08a'],'Three, two, one…'],
+    ['valentine','Valentine’s Day',y => [at(y, 2, 11), at(y, 2, 16)],'heartballoonride','ears-heartdrops',['#c21f45','#ffd9e2'],'A ride for two.'],
+    ['patrick','St. Patrick’s Day',y => [at(y, 3, 14), at(y, 3, 19)],'goldclover','ears-gems',['#157a3d','#fff0a0'],'Everyone is a little lucky today.'],
+    ['easter','Easter',y => { const e = easter(y); return [plus(e, -4), plus(e, 2)]; },'jewelegg','hat-candy',['#8759c9','#fff3b0'],'One very special egg is hidden here.'],
+    ['mothers','Mother’s Day',y => { const d = nth(y, 5, 0, 2); return [plus(d, -4), plus(d, 2)]; },'mamabear','neck-locket',['#d05a86','#fdebd8'],'For the ones who hold us.'],
+    ['july4','Fourth of July',y => [at(y, 7, 1), at(y, 7, 6)],'skyshow','face-shades',['#1f3f95','#ffd9d9'],'Look up!'],
+    ['halloween','Halloween',y => [at(y, 10, 27), at(y, 11, 2)],'hauntedhouse','face-mask',['#3d1f5e','#ff9f3a'],'Trick or treat?'],
+    ['thanksgiving','Thanksgiving',y => { const d = nth(y, 11, 4, 4); return [plus(d, -4), plus(d, 3)]; },'feasttable','body-apron',['#94421a','#ffe2ad'],'There is always room for one more.'],
+    ['christmas','Christmas Week',y => [at(y, 12, 19), at(y, 12, 27)],'stockingkitten','body-xmas',['#14623b','#ffd9d0'],'Something is wriggling in that stocking.']];
   const PRIVATE = [
-    ['birthday','Birthday Week',['birthdaybear','gifttower','pinata'],'hat-party',['#c93a86','#fff0b0'],'birthday','This one is all about you.'],
-    ['anniversary','Anniversary Week',['toastglasses','ringdoves','weddingbears'],'hat-veil',['#a8323f','#fff3dc'],'valentine','Here’s to the two of you.']];
-  const make = (id, year, name, start, end, prizes, colors, tune, text, kind, shelf) => ({id, key:id+'-'+year, name, start:start.getTime(), end:end.getTime(), prizes, colors, tune, text, kind, shelf});
+    ['birthday','Birthday Week',['birthdaybear','gifttower','pinata'],'hat-party',['#c93a86','#fff0b0'],'This one is all about you.'],
+    ['anniversary','Anniversary Week',['toastglasses','ringdoves','weddingbears'],'hat-veil',['#a8323f','#fff3dc'],'Here’s to the two of you.']];
+  const make = (id, year, name, start, end, prizes, colors, text, kind, shelf) => ({id, key:id+'-'+year, name, start:start.getTime(), end:end.getTime(), prizes, colors, text, kind, shelf});
   const rungs = (steps, toys, item) => [...toys.map(t => ['toy', t]), ['item', item]].map((p, i) => [steps[i], ...p]);
   // Every event that touches the days around `now`; `days` holds the two private dates as MM-DD.
   function all(now, days = {}) {
     const y = now.getFullYear(), list = [];
-    for (const m of [0, 1]) { const d = new Date(y, now.getMonth()+m, 1), [id, name, toys, item, colors, tune, text] = MONTHS[d.getMonth()]; list.push(make(id, d.getFullYear(), name, d, new Date(d.getFullYear(), d.getMonth()+1, 1), rungs(STEPS, toys, item), colors, tune, text, 'month', 'ev-'+id)); }
+    for (const m of [0, 1]) { const d = new Date(y, now.getMonth()+m, 1), [id, name, toys, item, colors, text] = MONTHS[d.getMonth()]; list.push(make(id, d.getFullYear(), name, d, new Date(d.getFullYear(), d.getMonth()+1, 1), rungs(STEPS, toys, item), colors, text, 'month', 'ev-'+id)); }
     for (const year of [y-1, y, y+1]) {
-      for (const [id, name, when, toy, item, colors, tune, text] of DAYS) { const [a, b] = when(year); list.push(make(id, year, name, a, b, rungs(SHORT, [toy], item), colors, tune, text, 'day', 'ev-days')); }
-      for (const [id, name, toys, item, colors, tune, text] of PRIVATE) { if (!/^\d{2}-\d{2}$/.test(days[id] ?? '')) continue; const [m, d] = days[id].split('-').map(Number), on = at(year, m, d); list.push(make(id, year, name, plus(on, -3), plus(on, 4), rungs(OURS, toys, item), colors, tune, text, 'ours', 'ev-'+id)); }
+      for (const [id, name, when, toy, item, colors, text] of DAYS) { const [a, b] = when(year); list.push(make(id, year, name, a, b, rungs(SHORT, [toy], item), colors, text, 'day', 'ev-days')); }
+      for (const [id, name, toys, item, colors, text] of PRIVATE) { if (!/^\d{2}-\d{2}$/.test(days[id] ?? '')) continue; const [m, d] = days[id].split('-').map(Number), on = at(year, m, d); list.push(make(id, year, name, plus(on, -3), plus(on, 4), rungs(OURS, toys, item), colors, text, 'ours', 'ev-'+id)); }
     }
     return list;
   }

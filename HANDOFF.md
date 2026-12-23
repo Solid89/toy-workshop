@@ -50,11 +50,12 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Toy hunt:** three new levels in a row with all three stars win one scratch, which opens one square. Six cars and two buttons open the chest: four toys and something to wear.
 - **Toys on the road:** levels ending in 5, for all three stars: one toy, two from world 6, three from world 13. A whole section with every star is one toy more, a whole world five.
 - **Finishing a section** also wins something to wear; a world its trophy, backdrop and frame.
-- **Putting away:** a toy or something to wear is hers the moment it is won, and stays in the save's `fresh` list until she drags it to its shelf or onto her portrait (`app/unpack.js`). The numbers on the bookcase and the portrait count that list. What an event pays is also held up on its own before the ride to the next level.
+- **Putting away:** a toy or something to wear is hers the moment it is won, and stays in the save's `fresh` list until she drags it to its shelf or onto her portrait (`app/unpack.js`). The words that say how are only there until she has done it once. The numbers on the bookcase and the portrait count that list. What an event pays is also held up on its own before the ride to the next level.
 - **Kind words:** twenty lines (`PEP` in `app/robot.js`) take turns whenever time runs out or she restarts; the save's `pep` remembers whose turn it is.
 - **Finished exits:** an exit turns grey and a steel door shuts once no block left can use it (hidden doll colors, unpainted and rainbow blocks count as able to).
 - **Events:** one every month, nine holidays, her birthday and the anniversary (both set in Settings). Stars won while one is on count toward its limited toys. Events that run together lie fanned out on the map, the first to end on top. Winning the last prize of one brings its own party (the save's `feted` keeps it to one; a missed party is held when the map next opens), then its card leaves the map.
-- **Music:** calm lofi, 66 to 80 beats a minute (holidays in three-four time up to 96), one radio for map and puzzles (`track` in `app/worlds.js`): a world opens with its own track and every second level brings the next of the twenty. It no longer speeds up when time runs short; the ticking does that job. On a holiday the map plays that holiday's tune.
+- **Music:** calm lofi, 66 to 80 beats a minute, one radio for the whole game (`track` in `app/worlds.js`): a world opens with its own track and every second level brings the next of the twenty. No bells, music boxes or old tunes, and no change on holidays: nothing in it should sound like Christmas. It does not speed up when time runs short; the ticking does that job.
+- **On the way:** her portrait and the icons fade out as he drives off and in again when he arrives (`FADE` in `app/main.js`).
 - **Every prize is saved before it is shown.**
 
 ## Decisions made without asking

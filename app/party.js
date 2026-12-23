@@ -64,8 +64,8 @@ const workshopParty = (() => {
       const w = 512*k+90*(1-k), sway = calm() ? 0 : Math.sin(now()/600)*4*(1-k); g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 40; g.drawImage(art, 0, 0, 620, h, -30+sway, 0, w+34, h); g.translate(1024, 0); g.scale(-1, 1); g.drawImage(art, 0, 0, 620, h, -30+sway, 0, w+34, h); g.restore(); if (offscreen() > 0) { g.fillStyle = '#5d0a1c'; g.fillRect(-offscreen(), 0, offscreen()-28, h); g.fillRect(1052, 0, offscreen()-28, h); }
     }
     // ----- an event with every prize won -----
-    // Its own colors and tune, the prizes on show one after another, him dancing and fireworks until she taps.
-    function event(e, still, done) { show = {n:0, e, still, done, step:'event', t0:now(), said:0}; ribbon = null; rockets = []; sparks = []; for (const [, kind, k] of e.prizes) if (kind === 'toy') S.pic('toys/' + S.where(k)[0] + '.webp'); sfx('world'); sfx('applause', {wait:1.1}); env.music?.(e.tune ?? null, 1.5); if (!calm()) for (const [x, a] of [[0, -.36], [1024, -.64]]) F.sprinkle(x, H()*.8, 50, 1700, PARTY, .7, Math.PI*a); refresh(); }
+    // Its own colors, the prizes on show one after another, him dancing and fireworks until she taps.
+    function event(e, still, done) { show = {n:0, e, still, done, step:'event', t0:now(), said:0}; ribbon = null; rockets = []; sparks = []; for (const [, kind, k] of e.prizes) if (kind === 'toy') S.pic('toys/' + S.where(k)[0] + '.webp'); sfx('world'); sfx('applause', {wait:1.1}); if (!calm()) for (const [x, a] of [[0, -.36], [1024, -.64]]) F.sprinkle(x, H()*.8, 50, 1700, PARTY, .7, Math.PI*a); refresh(); }
     const shelfOf = n => n <= 3 ? [n] : [Math.ceil(n/2), n >> 1];
     function drawEvent() {
       const s = show, e = s.e, t = now()-s.t0, h = H(), [dark, light] = e.colors, x2 = F.extra(), top = 300+x2*.2, rows = shelfOf(e.prizes.length), by = h-250-x2*.08, size = rows.length > 1 ? 250 : 290, tall = size+66, zoom = Math.min(rows[0] > 2 ? 1.04 : 1.3, (by-330-top)/(tall*rows.length+34*(rows.length-1))), mid = (top+by-330)/2; if (s.step === 'bye' && t > (calm() ? 0 : 420)) { show = null; rockets = []; sparks = []; s.done?.(); refresh(); return; }
