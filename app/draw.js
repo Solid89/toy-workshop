@@ -219,8 +219,29 @@ const workshopDraw = (() => {
     const [cx,cy]=centreOf(cells);
     carved(q,s,mix(color,'#06284a',.72),'rgba(255,255,255,.95)',lettering(q,String(left),cx*s,cy*s,s*.66));
   }
-  // One block with everything it carries. The count or arrow is part of the moulding, so it never looks added on.
+  // ----- a sign for every colour, for whoever finds colours hard to tell apart: a switch in the settings -----
+  const SIGNS={red:'heart',blue:'ring',green:'triangle',yellow:'star',purple:'diamond'};let signs=false;
+  function sign(q,color,x,y,r){
+    q.beginPath();const k=SIGNS[color];if(k==='ring'){q.arc(x,y,r*.82,0,7);q.arc(x,y,r*.40,0,7,true);}
+    else if(k==='triangle'){q.moveTo(x,y-r*.92);q.lineTo(x+r*.98,y+r*.76);q.lineTo(x-r*.98,y+r*.76);}
+    else if(k==='diamond'){q.moveTo(x,y-r);q.lineTo(x+r*.74,y);q.lineTo(x,y+r);q.lineTo(x-r*.74,y);}
+    else if(k==='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,l=i%2?r*.45:r*1.05;q.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l+r*.06);}}
+    else {q.moveTo(x,y+r*.92);q.bezierCurveTo(x-r*1.5,y-r*.1,x-r*.75,y-r*1.15,x,y-r*.42);q.bezierCurveTo(x+r*.75,y-r*1.15,x+r*1.5,y-r*.1,x,y+r*.92);}
+    q.closePath();q.fill();
+  }
+  // A small enamel button with the sign on it, for exits and for blocks that carry something else already.
+  const pin=(g,color,x,y,r)=>{if(SIGNS[color])baked(g,'pin'+color+Math.round(r),[-r-8,-r-6,2*r+16,2*r+18],q=>{q.shadowColor='rgba(0,0,0,.6)';q.shadowBlur=5;q.shadowOffsetY=3;q.fillStyle='#fffaf0';q.beginPath();q.arc(0,0,r,0,7);q.fill();q.shadowColor='transparent';q.strokeStyle='rgba(20,12,4,.55)';q.lineWidth=1.6;q.stroke();q.fillStyle=mix(PAINT[color],'#000000',.28);sign(q,color,0,0,r*.66);},x,y);};
+  const EXTRA=['inner','core','movement','order','raw','turns','alarm','bonus','gold','driver','keyId'];
   function piece(g,p,cells,s,x,y,state={}){
+    if(!signs||!SIGNS[p.color])return moulded(g,p,cells,s,x,y,state);
+    const bare=!EXTRA.some(k=>p[k])&&!(state.thaw>0)&&!(state.wrap>0)&&!state.screwed&&!state.locked;
+    if(bare&&!(state.token&&cells.length===1)){const color=PAINT[p.color];return onBlock(g,'sign'+p.color,cells,s,x,y,q=>{const b=block(cells,p.color,s,[[-1,-1,9,9]]);q.drawImage(b.c,-b.M,-b.M);for(const [a,c] of cells)raised(q,color,s,(c+.2)*s,(c+.8)*s,(dx,dy)=>sign(q,p.color,(a+.5)*s+dx,(c+.49)*s+dy,s*.27));});}
+    moulded(g,p,cells,s,x,y,state);const c=[...cells].sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];pin(g,p.color,x+(c[0]+.215)*s,y+(c[1]+.205)*s,s*.185);
+  }
+  // In the middle of an exit, or at its first end where the middle carries a dial, a padlock or the sign of two colours.
+  function gatePin(g,gt,board){if(!signs)return;g.save();const busy=gt.opens||gt.swap||gt.lockId;const len=gateFrame(g,gt,board);g.translate(-OUT*.52,busy?gt.span>1?24:15:len/2);g.rotate(-[0,Math.PI/2,Math.PI,-Math.PI/2][turn(gt)]);pin(g,gt.color,0,0,busy&&gt.span<2?15:20);g.restore();}
+  // One block with everything it carries. The count or arrow is part of the moulding, so it never looks added on.
+  function moulded(g,p,cells,s,x,y,state={}){
     if(!(state.thaw>0)&&workshopFittings.piece(g,p,cells,s,x,y,state))return;
     const color=PAINT[p.color]??p.color,[cx,cy]=centreOf(cells),X=cx*s,Y=cy*s;
     if(state.thaw>0)return onBlock(g,'ice'+p.color+state.thaw,cells,s,x,y,q=>iced(q,cells,color,s,state.thaw));
@@ -321,5 +342,5 @@ const workshopDraw = (() => {
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
   const kit={sunken,raised,carved,lettering,plate,HALF,layer,onBlock,stud,gateFrame,dial,plank,spin:turn};
-  return {kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
+  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
 })();

@@ -14,11 +14,16 @@ const workshopCampaign = (() => {
   const GIFTS = [['coins',100],['freeze',1],['coins',150],['sand',1],['coins',200],['hammer',1],['toy',1]];
   // The wheel's slices in order round the rim, with how likely each is. The kind of prize won last is only a third as likely on the next spin. A spin is only won by finishing a section, so every slice is worth it.
   const SLICES = [['coins',300,17],['toy',1,18],['freeze',2,14],['coins',500,10],['item',1,13],['hammer',2,12],['toy',3,4],['sand',2,12]];
-  // The toy hunt hides exactly one chest's worth of toys: three cars, three more, and two buttons. A play scratches one square, and it takes
-  // STAMPS new levels in a row with all three stars to win one: a lost star or a lost level empties the card.
+  // The toy hunt hides exactly one chest's worth of toys: three cars, three more, and two buttons. A play scratches one square, and STAMPS stars on
+  // the hunt card win one: a new level with all three stars adds a star, a lost star or a lost level takes one off.
   const SQUARES = 16, CARS = 6, BUTTONS = 2, STAMPS = 3, CHEST_TOYS = 4;
   // ----- toys -----
   const SHOP = SHELVES.filter(q => !q.kind), kindOf = k => SHELVES.filter(q => q.kind === k), SHELF_PRIZE = 3, SPARE = 200;   // SPARE: coins in place of a toy or a hat when she has them all
+  const LOTS = [['scratch', 1], ['coins', 200], ['tool', 1], ['toy', 1]];   // what every LOT of an event's tokens wins, in turn
+  // Four outfits a day in the shop, by what they are; the daily puzzle and what it pays.
+  const TAGS = {ears:600, face:800, neck:800, hat:1200, body:1800}, GOODS = 4, PUZZLE_FROM = 30, PUZZLE = 100, PUZZLE_TOY = 5;
+  // Losing the same level over and over quietly adds time: ten seconds for every third loss, thirty at most.
+  const HELP = 3, MORE = 10, MOST = 30;
   const ORDER = 750;                                           // once half of an ordinary shelf is hers, its other toys can be ordered from the toymaker for coins
   const toyAt = new Map(SHELVES.flatMap((q, shelf) => q.items.map(([k, name], i) => [k, {id:k, name, shelf, i}]))), toy = k => toyAt.get(k);
   const reward = shelf => TOOLS[shelf%3];
@@ -44,9 +49,11 @@ const workshopCampaign = (() => {
   const dice = seed => { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; };
   const shuffle = (list, roll) => { const a = [...list]; for (let i = a.length-1; i > 0; i--) { const j = Math.floor(roll()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const localDay = d => d.getFullYear() + '-' + two(d.getMonth()+1) + '-' + two(d.getDate());
-  function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random} = {}) {
+  function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random, puzzles = typeof workshopCampaignData === 'undefined' ? [] : workshopCampaignData.daily.needs} = {}) {
     const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand}; return s; };
     let shown = null;                                           // the last state read or written: what the screen draws from, many times a second
+    // For what is only looked at, today's puzzle and the shop: a phone without room to save can still show them.
+    const keep = s => { try { return commit(s); } catch { return s; } };
     const commit = s => shown = api.commit(s), pick = list => list[Math.floor(random()*list.length)];
     // A brand-new save gets a starter kit, written once. Every new day brings all hearts back and a fresh list of deeds.
     function state() { const s = api.load().state, day = today(), late = s.love.day !== day; if (s.revision === 0) kit(s); else if (!late) return s; if (late) { s.love = {...s.love, day, done:[], at:s.love.day ? s.love.at.map((n, i) => spent(s.love.done, i) ? n : turn(n)) : s.love.at}; s.hearts = HEARTS; } return structuredClone(commit(s)); }
@@ -54,7 +61,7 @@ const workshopCampaign = (() => {
     const peek = () => shown?.love.day === today() ? shown : shown = state(), forget = () => { shown = null; };
     const current = () => Math.min(LAST, peek().completedThrough + 1);
     const unlocked = n => Number.isInteger(n) && n >= 1 && n <= LAST && n <= peek().completedThrough + 1;
-    const pay = n => n % SECTION === 0 ? 150 : 50;
+    const pay = n => n % SECTION === 0 ? 150 : hard(n) ? 100 : 50;
     // ----- giving. Each returns what it gave as a list of prizes to show: {kind, ...} -----
     const plain = (s, kind, amount) => { if (kind === 'coins') s.coins += amount; else if (kind === 'heart') s.hearts = Math.min(HEARTS, s.hearts+amount); else s.inventory[kind] += amount; return [{kind, amount}]; };
     // A named toy. The one that fills its shelf also pays that shelf's tools.
@@ -72,17 +79,26 @@ const workshopCampaign = (() => {
     const live = () => events.active(clock(), peek().days, isMan(peek()));
     // Stars won while an event is on count toward it; each rung is paid once, in the commit that reaches it.
     // An event is whole once its last prize is won. `running` are the ones with something left to win; `unfeted` the whole ones still waiting for their party.
-    const top = e => e.prizes.at(-1)[0], whole = e => (peek().events[e.key] ?? 0) >= top(e), running = () => live().filter(e => !whole(e)), unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
+    const top = e => e.prizes.at(-1)[0], whole = e => (peek().events[e.key] ?? 0) >= top(e), running = () => { const all = live(); return [...all.filter(e => !whole(e)), ...all.filter(e => whole(e) && e.token)]; },   // a month goes on for its tokens
+      unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
     const fete = key => { const s = state(); s.feted = {...s.feted, [key]:1}; commit(s); };
     function cheer(s, stars) { return events.active(clock(), s.days, isMan(s)).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
+    // The month's tokens carried home on the blocks. While a big day falls in the month each one counts double.
+    const double = () => live().some(e => !e.token);
+    function gather(s, n) {
+      const on = events.active(clock(), s.days, isMan(s)), e = on.find(q => q.token); if (!e || n < 1) return []; const amount = n*(on.length > 1 ? 2 : 1), was = s.tokens[e.key] ?? 0, now = was+amount, got = [{kind:'token', id:e.id, key:e.key, amount, points:now}]; s.tokens = {...s.tokens, [e.key]:now};
+      for (let k = Math.floor(was/events.LOT); k < Math.floor(now/events.LOT); k++) { const [kind, many] = LOTS[k%LOTS.length]; if (kind === 'toy') got.push(...anyToy(s)); else if (kind === 'scratch') { s.hunt.plays += many; got.push({kind, amount:many}); } else got.push(...plain(s, kind === 'tool' ? TOOLS[Math.floor(k/LOTS.length)%3] : kind, many)); }
+      if (was < events.GOLDEN && now >= events.GOLDEN) got.push(...giveToy(s, e.token.toy).map(p => ({...p, event:e.id}))); return got;
+    }
     const all3 = (s, from, to) => { for (let n = from; n <= to; n++) if (s.stars[id(n)] !== 3) return false; return true; };
     // Only the next unfinished level advances and pays, in one commit, so nothing is awarded twice.
     // The bonus for finishing without items is also paid once per level, on any play. `gold`: coins from golden blocks sent home.
-    function win(n, moves, items = 0, gold = 0) {
+    // `found`: tokens on the blocks sent home; a level already won gives one at most.
+    function win(n, moves, items = 0, gold = 0, found = 0) {
       if (!unlocked(n) || !Number.isSafeInteger(moves) || moves < 1) throw Error('Level is locked');
       const s = state(), key = id(n), first = n === s.completedThrough + 1, best = s.practiceBestMoves[key], stars = rate(items), had = s.stars[key] ?? 0, perfect = !items, prizes = [];
       const bonus = perfect && !s.perfect[key] ? BONUS : 0, coins = (first ? pay(n) : 0) + (had ? 0 : gold);
-      if (first) s.completedThrough = n;
+      if (first) { s.completedThrough = n; s.stuck = {n:0, count:0}; }
       s.coins += coins + bonus;
       if (perfect) s.perfect = {...s.perfect, [key]:1};
       if (best === undefined || moves < best) s.practiceBestMoves = {...s.practiceBestMoves, [key]:moves};
@@ -93,12 +109,32 @@ const workshopCampaign = (() => {
       if (first && n % WORLD === 0) { const w = worldOf(n); prizes.push(...giveToy(s, 'tr'+two(w)), ...giveItem(s, 'scene-w'+two(w)), ...giveItem(s, 'frame-w'+two(w))); }
       // a section, or a whole world, with every star
       const sec = sectionOf(n), w = worldOf(n); if (stars > had) { if (all3(s, sec*SECTION-SECTION+1, sec*SECTION) && mark(s, 'section-'+sec)) prizes.push({kind:'perfect', name:'section'}, ...anyToy(s)); if (all3(s, w*WORLD-WORLD+1, w*WORLD) && mark(s, 'world-'+w)) prizes.push({kind:'perfect', name:'world'}, ...[1,2,3,4,5].flatMap(() => anyToy(s))); }
-      let stamp = null; if (first || s.completedThrough === LAST) { s.stamps = stars === 3 ? s.stamps+1 : 0; stamp = s.stamps; if (s.stamps === STAMPS) { s.stamps = 0; s.hunt.plays++; prizes.push({kind:'scratch', amount:1}); } }
-      prizes.push(...cheer(s, first || stars > had ? stars : 1));
+      let stamp = null; if (first || s.completedThrough === LAST) { s.stamps = stars === 3 ? s.stamps+1 : Math.max(0, s.stamps-1); stamp = s.stamps; if (s.stamps === STAMPS) { s.stamps = 0; s.hunt.plays++; prizes.push({kind:'scratch', amount:1}); } }
+      prizes.push(...cheer(s, first || stars > had ? stars : 1), ...gather(s, Math.min(first || s.completedThrough === LAST ? 5 : 1, found)));
       commit(s); return {coins, bonus, first, stars, stamp, prizes, section:first && n % SECTION === 0, world:first && n % WORLD === 0};
     }
-    // Running out of time costs a heart, and the stamp card.
-    function lose() { const s = state(), stamps = s.stamps; if (s.hearts > 0 || stamps) { s.hearts = Math.max(0, s.hearts-1); s.stamps = 0; commit(s); } return {hearts:s.hearts, stamps}; }
+    // Running out of time costs a heart, and one star off the hunt card. `n`: the level it happened on, when it was the clock.
+    function lose(n = 0) { const s = state(), stamps = s.stamps; s.hearts = Math.max(0, s.hearts-1); s.stamps = Math.max(0, stamps-1); if (n && n === s.completedThrough+1) s.stuck = {n, count:s.stuck.n === n ? s.stuck.count+1 : 1}; commit(s); return {hearts:s.hearts, stamps}; }
+    const help = n => { const q = peek().stuck; return q.n === n ? Math.min(MOST, Math.floor(q.count/HELP)*MORE) : 0; };
+
+    // ----- the daily puzzle: a board of its own every day, only with kinds of blocks she has met. Trying costs nothing; solving it pays once. -----
+    function puzzle() {
+      let s = peek(); if (!puzzles.length || s.completedThrough < PUZZLE_FROM) return null;
+      if (s.puzzle.day !== today()) { s = state(); const all = puzzles.length; let k = 0; while (k < all && puzzles[(s.puzzle.at+k)%all] > s.completedThrough) k++; const id = (s.puzzle.at+k%all)%all; s.puzzle = {...s.puzzle, day:today(), id, at:(id+1)%all, done:0}; s = keep(s); }
+      return {...s.puzzle};
+    }
+    function winPuzzle(moves, items = 0, found = 0) {
+      const q = puzzle(); if (!q || !Number.isSafeInteger(moves) || moves < 1) throw Error('No puzzle today'); const stars = rate(items); if (q.done) return {coins:0, bonus:0, first:false, stars, stamp:null, prizes:[], total:q.total};
+      const s = state(), prizes = []; s.puzzle = {...s.puzzle, done:1, total:s.puzzle.total+1}; s.coins += PUZZLE; if (s.puzzle.total%PUZZLE_TOY === 0) prizes.push(...anyToy(s)); prizes.push(...cheer(s, stars), ...gather(s, Math.min(5, found))); commit(s); return {coins:PUZZLE, bonus:0, first:true, stars, stamp:null, prizes, total:s.puzzle.total};
+    }
+
+    // ----- the shop: a few outfits a day, never the ones only an event brings -----
+    const tag = k => TAGS[k.split('-')[0]] ?? 0;
+    function goods() {
+      let s = peek(); const day = today(), his = +isMan(s); if (s.shop.day !== day || s.shop.his !== his) { s = state(); const pool = PRIZES.filter(k => tag(k) && !s.closet[k] && fits(k, isMan(s))); s.shop = {day, his, list:shuffle(pool, dice(+day.replaceAll('-', '')*2+his)).slice(0, GOODS)}; s = keep(s); }
+      return s.shop.list.map(k => ({id:k, name:NAMES[k], price:tag(k), sold:Boolean(s.closet[k])}));
+    }
+    function buyItem(k) { const q = goods().find(q => q.id === k), s = state(); if (!q || q.sold || s.coins < q.price) return null; s.coins -= q.price; const got = giveItem(s, k); commit(s); return got; }
     // The open deeds on each side, or null where today's share is done. `at` is how far each of the six lists has been walked; it moves on with
     // every deed, every "another idea" and every new day, so a task only returns once its whole list has gone by.
     const AT = {hers:0, his:3}, turn = n => (n+1)%1e6, spent = (done, k) => { const d = [...DEEDS.hers, ...DEEDS.his][k]; return d.tasks.filter(t => done.includes(t.id)).length >= d.daily; };
@@ -176,10 +212,13 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, goods, buyItem, double};
   }
+  // The seventh level of every section is a hard one, from the second world's second section on: marked on the map, and it pays double.
+  const hard = n => n > 60 && n % SECTION === 7;
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;
-  return {open, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, toyLevel, toysAt, worldOf, sectionOf};
+  const lot = k => { const [kind] = LOTS[(k-1)%LOTS.length]; return {scratch:'a scratch', coins:LOTS[(k-1)%LOTS.length][1] + ' coins', tool:'a tool', toy:'a toy'}[kind]; };   // the k-th prize of a month's tokens, in words
+  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, toyLevel, toysAt, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_TOY};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

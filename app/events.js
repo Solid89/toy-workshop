@@ -18,6 +18,8 @@ const workshopEvents = (() => {
     ['oct','Spooky Season',['jackolantern','trickghost','mummybear','witchbrew'],'hat-witchhat',['#5c2f86','#ffb347'],'Something giggles under the workbench.'],
     ['nov','Thankful Table',['pilgrimturkey','cornucopia','pumpkinpie','paradeballoon'],'hat-leaves',['#a1461c','#f6d9a6'],'So much to be grateful for.'],
     ['dec','Christmas Workshop',['santa','xmastree','nutcracker','santasleigh'],'hat-santahat',['#b3222c','#e9f5df'],'The busiest month in the workshop.']];
+  // What the blocks carry while a month's event is on: one, many. LOT of them win a prize, again and again; GOLDEN win the golden one for the bookcase, once.
+  const TOKENS = {jan:['snowflake','snowflakes'], feb:['heart','paper hearts'], mar:['clover','clovers'], apr:['egg','eggs'], may:['blossom','blossoms'], jun:['seashell','seashells'], jul:['star','sparkler stars'], aug:['pineapple','pineapples'], sep:['acorn','acorns'], oct:['pumpkin','pumpkins'], nov:['leaf','leaves'], dec:['candy cane','candy canes']}, LOT = 30, GOLDEN = 200;
   const STEPS = [8, 20, 36, 56, 80], SHORT = [12, 24], OURS = [6, 14, 24, 36];
   // The big days: from and to, the toy, something to wear.
   const DAYS = [
@@ -41,7 +43,7 @@ const workshopEvents = (() => {
   // Every event that touches the days around `now`; `days` holds the two private dates as MM-DD.
   function all(now, days = {}, man = false) {
     const y = now.getFullYear(), list = [];
-    for (const m of [0, 1]) { const d = new Date(y, now.getMonth()+m, 1), [id, name, toys, item, colors, text] = MONTHS[d.getMonth()]; list.push(make(id, d.getFullYear(), name, d, new Date(d.getFullYear(), d.getMonth()+1, 1), rungs(STEPS, toys, item), colors, text, 'month', 'ev-'+id)); }
+    for (const m of [0, 1]) { const d = new Date(y, now.getMonth()+m, 1), [id, name, toys, item, colors, text] = MONTHS[d.getMonth()]; list.push(make(id, d.getFullYear(), name, d, new Date(d.getFullYear(), d.getMonth()+1, 1), rungs(STEPS, toys, item), colors, text, 'month', 'ev-'+id)); list.at(-1).token = {i:d.getMonth(), one:TOKENS[id][0], many:TOKENS[id][1], toy:'gold-'+id}; }
     for (const year of [y-1, y, y+1]) {
       for (const [id, name, when, toy, item, colors, text] of DAYS) { const [a, b] = when(year); list.push(make(id, year, name, a, b, rungs(SHORT, [toy], item), colors, text, 'day', 'ev-days')); }
       for (const [id, name, toys, item, colors, text] of PRIVATE) { if (!/^\d{2}-\d{2}$/.test(days[id] ?? '')) continue; const [m, d] = days[id].split('-').map(Number), on = at(year, m, d); list.push(make(id, year, name, plus(on, -3), plus(on, 4), rungs(OURS, toys, item), colors, text, 'ours', 'ev-'+id)); }
@@ -56,6 +58,6 @@ const workshopEvents = (() => {
   // How long is left, in the largest units that matter.
   function left(ms) { const s = Math.max(0, Math.floor(ms/1000)), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return d > 1 ? d + ' days' : d === 1 ? '1 day ' + h + 'h' : h > 0 ? h + 'h ' + m + 'm' : m > 0 ? m + 'm ' + two(s%60) + 's' : s + 's'; }
   const short = ms => { const h = ms/36e5; return h >= 24 ? Math.floor(h/24) + 'd' : h >= 1 ? Math.floor(h) + 'h' : Math.max(1, Math.floor(h*60)) + 'm'; };
-  return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, HIS, STEPS, SHORT, OURS};
+  return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, HIS, STEPS, SHORT, OURS, TOKENS, LOT, GOLDEN};
 })();
 if (typeof module !== 'undefined') module.exports = workshopEvents;

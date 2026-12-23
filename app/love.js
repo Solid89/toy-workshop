@@ -1,8 +1,8 @@
 /* Love notes: what she did for him and what he did for her without being asked. On the honor code: she taps when it has happened. */
 const workshopLove = (() => {
-  const T = workshopStage, {clamp, soft, spring} = T, TABS = ['What I did for him', 'What he did for me'], SIDES = ['hers', 'his'];
+  const T = workshopStage, {clamp, soft, spring} = T, SIDES = ['hers', 'his'];
   function create(env) {
-    const {g, D, C, now, calm, sfx, save, button, H, refresh, F, go, write} = env, img = D.images; let side = 0, dealt = [], drawn = '', t0 = 0;
+    const {g, D, C, now, calm, sfx, save, button, H, refresh, F, go, write} = env, img = D.images, TABS = ['I did for him', 'He did for me', 'From him']; let side = 0, dealt = [], drawn = '', t0 = 0;
     const e = () => F.extra(), HY = () => e()*.22+200, TAB = () => HY()+148+e()*.03, CARD = () => 232+e()*.06, CY = i => TAB()+60+e()*.03+i*(CARD()+18+e()*.02), MOOD = () => CY(3)+4+e()*.02, MH = 178;
     const deeds = () => save().deeds(SIDES[side]), wide = d => d?.say && !side;
     const untilMidnight = () => { const d = new Date(), end = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1), m = Math.max(1, Math.ceil((end-d)/6e4)), h = Math.floor(m/60); return (h ? h + ' h ' : '') + m%60 + ' min'; };
@@ -30,7 +30,7 @@ const workshopLove = (() => {
       const key = [side, n, done, ...list.map(d => d?.id)].join(); if (key !== drawn) { drawn = key; if (!F.prize) refresh(); }
     }
     function place() {
-      button('Back to world map', 64, 16+e()*.2, 108, 108, () => { sfx('close'); go('map'); }); F.tabButtons(TABS, TAB(), i => { side = i; dealt = []; refresh(); }); const card = CARD();
+      button('Back to world map', 64, 16+e()*.2, 108, 108, () => { sfx('close'); go('map'); }); F.tabButtons(TABS, TAB(), i => { if (i > 1) return go('letters'); side = i; dealt = []; refresh(); }); const card = CARD();
       deeds().forEach((d, i) => { for (const [word, x, w, act] of choices(d)) button(word + ': ' + d.text, x-w/2, CY(i)+card-116, w, 112, () => { sfx('tap'); act(); }); if (d) button('Another idea instead of: ' + d.text, 848, CY(i)+card-112, 104, 100, () => swap(d)); }); if (save().moodReady()) button('I told him: ' + C.DEEDS.mood.text, 580, MOOD()+58, 360, 114, mood);
     }
     return {enter, place, draw, write:compose, get state() { return {side, deeds:deeds().map(d => d?.id ?? null)}; }};

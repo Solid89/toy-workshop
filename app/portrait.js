@@ -23,7 +23,7 @@ const workshopPortrait = (() => {
       aim:k => { tab = Math.max(0, TABS.findIndex(x => x[0] === k.split('-')[0])); fill(); }, put:k => { tab = Math.max(0, TABS.findIndex(x => x[0] === k.split('-')[0])); save().wear(k.split('-')[0], k); fill(); }, landed:k => { cheer = now(); name = C.NAMES[k]; sfx('dress'); const y = PY(); F.sprinkle(512-W*.4, y, 14, 520); F.sprinkle(512+W*.4, y, 14, 520); }, setAside:k => { save().put(k); fill(); if (save().waiting().items.length) unpack.start(); }});
     const cellAt = i => [34+(i%COLS)*(CELL+4)+CELL/2, Math.floor(i/COLS)*(CELL+16)+CELL/2+8];
     function wear(k) { const slot = TABS[tab][0]; if (k && slot !== 'pal' && !save().owns(k)) { hint = {k, t0:now()}; sfx('bump'); return; } if (!save().wear(slot, k)) return sfx('bump'); cheer = now(); name = k ? slot === 'pal' ? C.toy(k).name : C.NAMES[k] : ''; hint = null; sfx(k ? 'dress' : 'tap'); if (k) { const y = PY(); F.sprinkle(512-W*.4, y, 9, 420); F.sprinkle(512+W*.4, y, 9, 420); } refresh(); }
-    const how = k => { const w = +(/w(\d+)$/.exec(k)?.[1] ?? 0); if (w) return 'Finish ' + C.WORLDS[w-1]; if (C.FESTIVE.includes(k)) return 'A special event prize'; return 'Win it from chests, the wheel or every tenth level'; };
+    const how = k => { const w = +(/w(\d+)$/.exec(k)?.[1] ?? 0); if (w) return 'Finish ' + C.WORLDS[w-1]; if (C.FESTIVE.includes(k)) return 'A special event prize'; return 'Win it from chests, the wheel or every tenth level, or find it in the shop'; };
     function draw() {
       F.backdrop('#7a3580'); scroll.step(); const l = look(), t = now(), y = PY(), slot = TABS[tab][0], mood = t-cheer < 1500 ? 1 : .5, hop = calm() ? 0 : Math.sin(clamp((t-cheer)/420)*Math.PI)*16;
       D.baked(g, 'spotlight', [-430,-330,860,660], q => { const v = q.createRadialGradient(0, 0, 60, 0, 0, 420); v.addColorStop(0, 'rgba(255,226,170,.55)'); v.addColorStop(1, 'rgba(255,200,120,0)'); q.fillStyle = v; q.fillRect(-430, -330, 860, 660); }, 512, y);
@@ -38,7 +38,7 @@ const workshopPortrait = (() => {
           if (!own) lock(x+CELL*.33, yy+CELL*.31); if (on) F.tick(x+CELL*.35, yy-CELL*.35, 23); if (hint?.k === k && k && now()-hint.t0 < 2600) F.bubble(how(k), x, yy-CELL*.2, calm() ? 1 : spring((now()-hint.t0)/420), {size:31, wide:360}); }
         g.restore(); if (slot === 'pal' && list.length < 2) F.fitText('Any toy you win can come along', 512, Y+CELL+90, 36, 860); const row = Math.floor(scroll.pos/(CELL+16)); if (scroll.still && row !== placed && !F.prize) { placed = row; refresh(); }
       }
-      F.header('Dress Up', false); unpack.draw();
+      F.header('Dress Up', false); if (!unpack.on) F.teal('Shop', 906, 70+extra()*.2, 196); unpack.draw();
     }
     const lock = (x, y) => D.baked(g, 'smalllock', [-24,-30,48,60], q => { q.strokeStyle = '#e8c27c'; q.lineWidth = 6; q.beginPath(); q.arc(0, -6, 11, Math.PI, 0); q.stroke(); q.fillStyle = '#d09a42'; D.round(q, -18, -6, 36, 28, 7); q.fill(); q.fillStyle = '#5a3510'; q.beginPath(); q.arc(0, 6, 4.5, 0, 7); q.fill(); q.fillRect(-2, 6, 4, 9); }, x, y);
     const tabAt = i => { const up = i < 5, n = up ? 5 : TABS.length-5, w = up ? 186 : 186, k = up ? i : i-5, y = GRID()-156+(up ? 48 : 128); return [512+(k-(n-1)/2)*(w+8), y, w]; };
@@ -57,7 +57,7 @@ const workshopPortrait = (() => {
     }
     function pick(p) { save().wear(p.slot, p.k); cheer = now(); name = ''; sfx('tap'); refresh(); }
     function place() {
-      button('Back to world map', 64, 16+extra()*.2, 108, 108, () => { sfx('close'); go('map'); }); if (unpack.on) return unpack.place(); TABS.forEach(([, word], i) => { const [x, y, w] = tabAt(i); button(word, x-w/2, y-38, w, 76, () => { tab = i; sfx('press'); fill(); refresh(); }); });
+      button('Back to world map', 64, 16+extra()*.2, 108, 108, () => { sfx('close'); go('map'); }); if (unpack.on) return unpack.place(); button('Outfit shop', 808, 20+extra()*.2, 196, 100, () => { sfx('open'); go('shop'); }); TABS.forEach(([, word], i) => { const [x, y, w] = tabAt(i); button(word, x-w/2, y-38, w, 76, () => { tab = i; sfx('press'); fill(); refresh(); }); });
       const [slot] = TABS[tab], Y = top(), l = look(); if (slot === 'me') { for (const [sex, word, x] of WHO) { const h = WW*A.ratio; button(word + (save().man() === (sex === 'man') ? ', chosen' : ''), x-WW/2-16, whoY()-h/2-16, WW+32, h+96, () => become(sex)); } const words = {skin:'Skin', tint:'Hair color', eyes:'Eye color'}, room = H()-Y-318, k = Math.min(1, (room-20)/(3*(MECELL+10))); for (const p of rows(Y)) button(words[p.slot] + ' ' + p.k + (l[p.slot] === p.k ? ', chosen' : ''), p.x-38, p.y-46, 76, 92, () => pick(p)); for (const p of styles(Y)) button('Hair: ' + p.k + (l.hair === p.k ? ', chosen' : ''), 512+(p.x-512-MECELL/2)*k, Y+318+(p.y-Y-318-MECELL/2)*k, MECELL*k, MECELL*k, () => pick(p)); return; }
       const strip = env.strip(top()-12), row = Math.floor(scroll.pos/(CELL+16)); placed = row; for (let i = row*COLS; i < Math.min(list.length, (row+Math.ceil(view()/(CELL+16))+1)*COLS); i++) { const [x, y] = cellAt(i), k = list[i], word = !k ? 'Nothing' : slot === 'pal' ? C.toy(k).name : C.NAMES[k] + (save().owns(k) ? '' : ', not won yet'); strip.append(button(word, x-CELL/2, Y+y-CELL/2, CELL, CELL, () => wear(k))); }
     }

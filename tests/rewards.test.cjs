@@ -7,19 +7,19 @@ const set=(g,f)=>{const s=g.state();f(s);const api=g;return s;};
 const kinds=r=>r.prizes.map(p=>p.kind);
 const climb=(g,from,to,items=()=>0)=>{const out=[];for(let n=from;n<=to;n++)out.push(g.win(n,5,items(n)));return out;};
 
-test('losing costs one heart and the stamp card; every new day brings all five back',()=>{
+test('losing costs one heart and one star of the stamp card; every new day brings all five back',()=>{
   let day=20;const g=game(()=>new Date(2026,7,day,12));g.win(1,5);g.win(2,5);a.equal(g.state().stamps,2);
-  a.deepEqual(g.lose(),{hearts:4,stamps:2});a.deepEqual(g.lose(),{hearts:3,stamps:0});for(let i=0;i<9;i++)g.lose();a.equal(g.state().hearts,0);
+  a.deepEqual(g.lose(),{hearts:4,stamps:2});a.deepEqual(g.lose(),{hearts:3,stamps:1});for(let i=0;i<9;i++)g.lose();a.equal(g.state().hearts,0);
   g.win(3,5);a.equal(g.state().hearts,0,'winning does not bring one back');day=21;a.equal(g.state().hearts,5);a.deepEqual(g.state().love.done,[]);
 });
 test('wheel spins are earned only by finishing a section: one at every tenth new level, none for days, replays or stars',()=>{
   let day=1;const g=game(()=>new Date(2026,7,day,12));for(day=1;day<9;day++)a.equal(g.spins(),0);
   const all=climb(g,1,30);all.forEach((r,i)=>a.equal(kinds(r).filter(k=>k==='spin').length,(i+1)%10===0?1:0,`level ${i+1}`));a.equal(g.spins(),3);g.win(10,4);a.equal(g.spins(),3);
 });
-test('a scratch takes three new levels in a row with every star; a lost star, a loss or a replay never earns one',()=>{
+test('a scratch takes three stars on the card; a lost star or a loss takes one off, and a replay never earns one',()=>{
   const g=game();a.deepEqual(climb(g,1,3).map(r=>r.stamp),[1,2,3]);a.equal(g.hunt().plays,1);a.equal(g.state().stamps,0);
-  climb(g,4,5);g.win(6,5,1);a.equal(g.state().stamps,0);climb(g,7,8);g.lose();climb(g,9,10);a.equal(g.hunt().plays,1);climb(g,11,11);a.equal(g.hunt().plays,2);
-  for(let i=0;i<9;i++)a.equal(g.win(3,5).stamp,null);a.equal(g.hunt().plays,2);
+  climb(g,4,5);g.win(6,5,1);a.equal(g.state().stamps,1);climb(g,7,8);a.equal(g.hunt().plays,2);g.lose();climb(g,9,10);g.lose();a.equal(g.hunt().plays,2);climb(g,11,12);a.equal(g.hunt().plays,3);
+  for(let i=0;i<9;i++)a.equal(g.win(3,5).stamp,null);a.equal(g.hunt().plays,3);
 });
 test('one play is one square; six cars and two buttons open the chest, and nothing else can be scratched meanwhile',()=>{
   const g=game();a.equal(g.scratch(0),null);climb(g,1,60);const plays=g.hunt().plays;a.equal(plays,20);let n=0;
@@ -101,7 +101,7 @@ test('another idea costs nothing and pays nothing, and a finished task is not of
 });
 test('two events at once: the first to end comes first, a finished one steps aside after one party',()=>{
   let now=new Date(2026,11,22,12);const g=game(()=>now),names=l=>l.map(e=>e.id).join();a.equal(names(g.running()),'christmas,dec');a.equal(names(g.unfeted()),'');const r=climb(g,1,8);a.equal(r.flatMap(q=>q.prizes).filter(p=>p.kind==='event'&&p.whole).map(p=>p.id).join(),'christmas');
-  a.equal(names(g.running()),'dec');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');climb(g,9,27);a.equal(names(g.running()),'');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,2);
+  a.equal(names(g.running()),'dec');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');climb(g,9,27);a.equal(names(g.running()),'dec','a month stays on the map: its tokens go on');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,2);
 });
 test('the daily gift is paid once a day through a week of gifts, with a toy on the seventh',()=>{
   let day=1;const g=game(()=>new Date(2026,7,day,12)),got=[];for(day=1;day<=14;day++){a.ok(g.giftReady());got.push(g.claimGift()[0]);a.equal(g.claimGift(),null);}

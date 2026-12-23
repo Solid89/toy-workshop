@@ -13,6 +13,7 @@ node tests/browser/playthrough.js          all 1000 levels in one go with a scri
 node tests/browser/sounds.js               every sound and tune; cost.js: drawing time and memory; upgrade.js: old saves and offline
 node tests/browser/exits.js                finished exits go grey and shut; every screen fills a wide window
 node tests/browser/events.js               two events at once, the party for a finished one, its card leaving
+node tests/browser/extras.js SHOTS_DIR|-    tokens on the blocks, daily puzzle, shop, symbols, toys that move, notes and photos
 node tests/browser/unpack.js               new toys and clothes dragged into place, event prizes held up, the robot's kind words
 python3 tools/export-smoke.py dist/index.html
 python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build.py; then node tests/browser/android.js
@@ -27,12 +28,16 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 | Rules: prizes, hearts, coins, good deeds, saving them | `app/campaign.js`, `saves.js` |
 | Puzzle engine, clock, finger | `geometry.js`, `session.js`, `app/glide.js` |
 | Levels | `content/campaign/NNN.json`, packed by `tools/pack-levels.cjs`; made by `tools/forge.cpp` (`tools/generate.cjs` for the old ones) |
+| Easy and hard places within ten levels | `tools/rhythm.cjs`; run it, then the clocks, then build |
+| Daily puzzles | `content/daily/NNN.json`; `tools/daily.cjs` picks them from what `tools/forge.cpp` made |
 | Clocks | `tools/clock.cjs`: change it, run it, build |
 | Puzzle screen, blocks, special blocks | `app/game.js`, `app/draw.js`, `app/fittings.js`, `app/frost.js` |
 | Map, scenery, worlds and their names | `app/map.js`, `app/land.js`, `app/worlds.js` |
 | New section, new world and finished event shows, winner stickers | `app/party.js` |
 | Gift, wheel, toy hunt, chest | `app/arcade.js` |
-| Bookcase and its 683 toys | `app/bookcase.js`, `app/toys/shelves.json` |
+| Bookcase and its 695 toys; how each moves and sounds | `app/bookcase.js`, `app/toys/shelves.json`; `app/toyplay.js` |
+| Outfit shop | `app/shop.js`, `goods` in `app/campaign.js` |
+| Notes and photos from him | `app/letters.js` |
 | Love notes; the 500 deeds themselves | `app/love.js`; `app/deeds.js`, one line each |
 | Timed events: dates, toys, star goals | `app/events.js`, screen in `app/calendar.js` |
 | The portrait, a woman or a man, and the wardrobe | `app/avatar.js`, `app/portrait.js`, `app/avatar/` |
@@ -45,10 +50,13 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Stars:** three to start; each item used drops one; the last falls when time runs out.
 - **Hearts:** five, all back every midnight. Running out of time or leaving a puzzle whose clock has started costs one. Restart is free but the clock keeps running. Love wins them back: things she did for him, things he did for her, on the honor code. One card a day fills them all.
 - **Deeds:** 250 for him and 250 for her, in six lists. Each list is walked from end to end in a fixed mixed order; the save's `love.at` holds the places. It moves on with every deed, with the round arrow ("another idea", free) and with every new day, so nothing returns before its whole list has gone by.
-- **Coins:** 50 a new level, 150 every tenth, 25 once per level for using no items. Tools cost 300 to 500, a missing toy 750 once half its shelf is won.
+- **Hard levels:** from 61 on, every level ending in 7. It has the heaviest board of its ten and a tighter clock, wears a sign on the map and pays 100. Places 1, 5 and 8 are the lightest boards with more time.
+- **Quiet help:** every three times the clock runs out on the same level give ten seconds more there, up to thirty (`help`, the save's `stuck`). Nothing on the screen mentions it. Winning it, or losing on another level, starts the count again.
+- **After a loss** the game says how many blocks were left, when there were six or fewer and it was the last part of the board.
+- **Coins:** 50 a new level, 100 a hard one, 150 every tenth, 25 once per level for using no items. Tools cost 300 to 500, a missing toy 750 once half its shelf is won.
 - **Wheel:** one spin for each finished section of ten levels. No free spins. The toys and clothes a spin can pay are chosen beforehand (`slices` in `app/campaign.js`), so every slice pictures the very prize it gives. The kind of prize won last (`wheel.last` in the save) is a third as likely on the next spin; otherwise the odds in percent are: one toy 18, 300 coins 17, a freeze pair 14, something to wear 13, a hammer pair 12, an hourglass pair 12, 500 coins 10, three toys 4.
 - **Freeze:** the header's gears are the game's own, frozen or not; `behind_gears` in `tools/art_lib.py` takes the painted ones out of the icy art.
-- **Toy hunt:** three new levels in a row with all three stars win one scratch, which opens one square. Six cars and two buttons open the chest: four toys and something to wear.
+- **Toy hunt:** a new level with all three stars adds a star to the card; a lost star or a lost level takes one off. Three stars win one scratch, which opens one square. Six cars and two buttons open the chest: four toys and something to wear.
 - **Toys on the road:** levels ending in 5, for all three stars: one toy, two from world 6, three from world 13. A whole section with every star is one toy more, a whole world five.
 - **Finishing a section** also wins something to wear; a world its trophy, backdrop and frame.
 - **Putting away:** a toy or something to wear is hers the moment it is won, and stays in the save's `fresh` list until she drags it to its shelf or onto her portrait (`app/unpack.js`). Only its name is written there, no instructions and no count. The numbers on the bookcase and the portrait count that list. What an event pays is also held up on its own before the ride to the next level.
@@ -56,6 +64,11 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Finished exits:** an exit turns grey and a steel door shuts once no block left can use it (hidden doll colors, unpainted and rainbow blocks count as able to).
 - **A woman or a man:** a new game asks who is playing; the Me tab changes it at any time, and each keeps a look of their own (`look.sex`, his things as `m-hat` and so on in the save). `women` and `men` in `app/avatar/avatar.json` list what is only for one of them; the rest is shared, with the shared clothes rendered again for his shoulders (`-m`). Prizes and events only pay what fits (`fits` in `app/campaign.js`, `HIS` in `app/events.js`). Hair and beards are free. His pictures sit in files of their own, fetched only when needed. The models are in `tools/render3d/men.py`; render, look at and pack them with `avatar.py`. The love notes are still written for a wife about her husband.
 - **Events:** one every month, nine holidays, her birthday and the anniversary (both set in Settings). Stars won while one is on count toward its limited toys. Events that run together lie fanned out on the map, the first to end on top. Winning the last prize of one brings its own party (the save's `feted` keeps it to one; a missed party is held when the map next opens), then its card leaves the map.
+- **Tokens on the blocks:** each month has its own (`TOKENS` in `app/events.js`). Three plain blocks carry one on a new level or a daily puzzle, one on a replay. The shining one counts three while half the time is left. They count double while a holiday, her birthday or the anniversary is on. Every 30 win a scratch, 200 coins, a tool or a toy, in turn; the 200th wins the month's golden toy. The month therefore stays on the map after its last star prize.
+- **Daily puzzle:** one a day once level 30 is done, also after level 1000. No heart, 100 coins, tokens, and every fifth brings a toy and a note from him. A puzzle waits until she has met every kind of block on it.
+- **Outfit shop:** four things a day, the same all day, only what suits the portrait and never what only an event brings. 600 to 1,800 coins (`TAGS`).
+- **Symbols:** a switch in Settings, off at first. Red heart, blue ring, green triangle, yellow star, purple diamond, on blocks and exits.
+- **Notes and photos from him:** Love Notes, From him. One comes out with every chest, every fifth daily puzzle (a note first) and every finished world (a photo first), oldest first. Words are kept under `toy-workshop.notes` and photos in the browser's own database, both only on her phone: they must never go into this project or onto the public page. The backup code carries the notes, not the photos. Starting over leaves them alone.
 - **Music:** calm lofi, 66 to 80 beats a minute, one radio for the whole game (`track` in `app/worlds.js`): a world opens with its own track and every second level brings the next of the twenty. No bells, music boxes or old tunes, and no change on holidays: nothing in it should sound like Christmas. It does not speed up when time runs short; the ticking does that job.
 - **On the way:** her portrait and the icons fade out as he drives off and in again when he arrives (`FADE` in `app/main.js`).
 - **Every prize is saved before it is shown.**
@@ -87,3 +100,4 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 4. Installing the Android app, the Back key, and opening Messages from a love note.
 5. Heat and battery after half an hour.
 6. How hard the levels feel. The winner screen shows the time left.
+7. Choosing photos for the notes box inside the Home Screen version, and whether they are still there after a few weeks.

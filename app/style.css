@@ -68,6 +68,11 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 .pick select{flex:1;min-width:0;height:52px;padding:0 12px;border:2px solid #c9972f;border-radius:14px;background:#fff6e2;color:#3c1c06;font:700 18px Toy,'Trebuchet MS',sans-serif}
 #words{width:100%;margin-top:4px;padding:12px;border:2px solid #c9972f;border-radius:14px;background:#fff6e2;color:#3c1c06;font:600 18px/1.35 Toy,'Trebuchet MS',sans-serif;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}
 #words-hint{font-size:15px;color:#ffd65c}
+#inside{max-height:300px;overflow-y:auto;margin-top:6px;touch-action:pan-y}
+#inside .row{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #ffffff22;text-align:left}
+#inside .row span{flex:1;min-width:0;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+#inside .row canvas{flex:none;width:52px;height:52px;border-radius:8px}
+#inside .row button{flex:none;font:700 15px Toy,'Trebuchet MS',sans-serif;min-height:40px;padding:0 10px;border-radius:12px;border:2px solid #e8c36a;background:#0d373c;color:#fbefd2}
 #save-status{font-size:13px;margin:8px 0 0;opacity:.75}
 #save-status:empty{display:none}
 @media (max-height:720px){#stars{height:88px}#stickers{--z:.82}dialog h2{font-size:26px}}

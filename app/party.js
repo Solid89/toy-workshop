@@ -34,7 +34,14 @@ const workshopStickers = (() => {
       F.picture({kind, id}, 74, 56, 98, q); q.fillStyle = 'rgba(0,0,0,.45)'; D.round(q, 138, 62, 330, 24, 12); q.fill(); q.fillStyle = '#ffc93d'; D.round(q, 140, 64, Math.max(20, 326*at), 20, 10); q.fill(); F.fitText(e.name, 140, 40, 31, 330, light, 'left', q); workshopStars.star(q, 512, 56, 25); D.text(q, Math.min(need, Math.round(was+amount*k)) + '/' + need, 548, 59, 31, '#fffdf2', 800, 'left');
       if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
   }
-  return {use:(f, l) => { F = f; look = l; }, make, fill, stampCard, eventBar, stop:() => { run++; }, SIZE};
+  // What came off the blocks: this month's tokens, on their way to the next prize.
+  function tokenBar(canvas, e, points, amount, {calm = false, wait = 0} = {}) {
+    const mine = run, q = canvas.getContext('2d'), t0 = performance.now(), was = points-amount, lot = workshopEvents.LOT, need = (Math.floor(was/lot)+1)*lot, from = need-lot, [dark, light] = e.colors; canvas.width = 660; canvas.height = 112;
+    const step = () => { if (mine !== run || !canvas.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now()-t0-wait)/700)), k = calm ? 1 : 1-(1-u)**3, n = was+amount*k; q.clearRect(0, 0, 660, 112); q.fillStyle = D.mix(dark, '#000000', .35); D.round(q, 12, 10, 636, 92, 46); q.fill(); q.lineWidth = 3; q.strokeStyle = D.mix(dark, '#ffffff', .35); q.stroke();
+      F.token(e.token.i, 74, 56, 78, q); q.fillStyle = 'rgba(0,0,0,.45)'; D.round(q, 138, 62, 330, 24, 12); q.fill(); q.fillStyle = light; D.round(q, 140, 64, Math.max(20, 326*Math.min(1, (n-from)/lot)), 20, 10); q.fill(); F.fitText('+' + Math.round(amount*k) + ' ' + (amount === 1 ? e.token.one : e.token.many), 140, 40, 31, 330, light, 'left', q); D.text(q, Math.round(n) + '/' + need, 494, 59, 31, '#fffdf2', 800, 'left');
+      if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
+  }
+  return {tokenBar, use:(f, l) => { F = f; look = l; }, make, fill, stampCard, eventBar, stop:() => { run++; }, SIZE};
 })();
 
 const workshopParty = (() => {

@@ -23,8 +23,8 @@ async function open({save=null,date=null,w=390,h=844,dpr=1,motion='no-preference
   return {p,errors,url,use,press,dialog,start,ready,solve:(n,o)=>solve(p,n,o),server,browser,ctx,close:async()=>{await browser.close();await server.close();}};
 }
 // Plays the stored solution of level n; the finger stays on the screen. Returns what went wrong, or null. `each(i)` runs after every drag.
-async function solve(p,n,{each=()=>{},upTo=Infinity,steps=1}={}){
-  const {replay,drags}=JSON.parse(fs.readFileSync(`${root}/content/campaign/${String(n).padStart(3,'0')}.json`));let k=0;
+async function solve(p,n,{each=()=>{},upTo=Infinity,steps=1,from='campaign'}={}){
+  const {replay,drags}=JSON.parse(fs.readFileSync(`${root}/content/${from}/${String(n).padStart(3,'0')}.json`));let k=0;
   for(const [i,count] of drags.entries()){if(i>=upTo)return null;const legs=replay.moves.slice(k,k+=count),say=()=>`drag ${i+1} (${legs.map(l=>`${l.action} ${l.pieceId} ${l.dx},${l.dy}`).join(' | ')})`;
     const pts=await p.evaluate(legs=>{const last=legs.at(-1),P=workshopDebug.play,q=P.engine.snapshot().find(q=>q.id===last.pieceId);if(!q)return null;const cells=workshopGeometry.occupiedCells(q,workshopCampaignData.shapes),clamp=([a,b])=>[Math.max(1,Math.min(innerWidth-1,a)),Math.max(1,Math.min(innerHeight-1,b))];
       const gate=last.gateId&&P.level.gates.find(g=>g.id===last.gateId);if(gate?.swap&&q.color!=='rainbow'&&P.engine.gateColor(gate.id)!==q.color){P.engine.flip();P.ran=0;}      // a two-colour exit comes round by itself; the check does not wait for it

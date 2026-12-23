@@ -23,7 +23,7 @@ test('levels unlock in order and each reward is paid once',()=>{
   const again=C.open(s);a.equal(again.state().coins,C.GIFT.coins+50);a.equal(again.current(),2);a.equal(again.state().practiceBestMoves['level-001'],7);
 });
 test('all thousand levels can be won one after another; every tenth ends a section, every fiftieth a world, and the last one ends the journey',()=>{
-  const s=mem(),c=C.open(s);for(let n=1;n<=C.LAST;n++){if(n<C.LAST)a.equal(c.unlocked(n+1),false);const r=c.win(n,10,1);a.equal(r.section,n%10===0);a.equal(r.world,n%50===0);a.equal(r.coins,n%10===0?150:50);if(n<C.LAST)a.equal(c.current(),n+1);}
+  const s=mem(),c=C.open(s);for(let n=1;n<=C.LAST;n++){if(n<C.LAST)a.equal(c.unlocked(n+1),false);const r=c.win(n,10,1);a.equal(r.section,n%10===0);a.equal(r.world,n%50===0);a.equal(r.coins,n%10===0?150:C.hard(n)?100:50);if(n<C.LAST)a.equal(c.current(),n+1);}
   a.equal(C.LAST,1000);a.equal(c.current(),1000);a.equal(c.state().completedThrough,1000);a.equal(c.unlocked(1001),false);a.equal(C.open(s).state().completedThrough,1000);a.ok([...s.m.values()].join('').length<200000,'the save stays small');
 });
 test('tools: no spending below zero, buying needs coins, starting over keeps the settings, her days and her portrait',()=>{
@@ -49,5 +49,5 @@ test('the pass for looking around opens every level before the one asked for, an
     if(n>15)for(const k of [5,10,15]){const r=c.win(k,20);a.deepEqual([r.coins,r.bonus,r.prizes.filter(p=>p.kind!=='event')],[0,0,[]],`level ${k} on the way to ${n}`);}
     const r=c.win(n,20),kinds=r.prizes.map(p=>p.kind);a.equal(r.first,true);if(n%50===0)a.ok(kinds.includes('spin')&&kinds.filter(k=>k==='perfect').length===2&&c.state().shelf['tr'+String(n/50).padStart(2,'0')]);
   }
-  const c=C.open(mem());c.paste(c.visit(1000));const s=c.state();a.ok(Object.keys(s.shelf).length>480&&Object.keys(s.shelf).length<560);for(let k=0;k<16&&!c.hunt().ready;k++)c.scratch(k);a.ok(c.hunt().ready);a.equal(c.openChest().filter(p=>p.kind!=='shelf').length,5);   // a toy that fills its shelf adds the shelf's own reward
+  const c=C.open(mem());c.paste(c.visit(1000));const s=c.state();a.ok(Object.keys(s.shelf).length>480&&Object.keys(s.shelf).length<720);for(let k=0;k<16&&!c.hunt().ready;k++)c.scratch(k);a.ok(c.hunt().ready);a.equal(c.openChest().filter(p=>p.kind!=='shelf').length,5);   // a toy that fills its shelf adds the shelf's own reward
 });

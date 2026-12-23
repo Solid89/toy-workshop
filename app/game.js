@@ -28,15 +28,30 @@ const workshopGame = (() => {
     // ----- an attempt. fresh() is everything a restart clears -----
     const fresh = () => ({offsets:new Map(), ghosts:new Set(), gulps:new Set(), shards:new Set(), cracks:new Set(), splits:new Set(), papers:new Set(), splashes:new Set(), ropes:new Set(), pops:new Set(), doors:new Map(), bolts:new Map(), turning:new Map(), shakes:new Map(), sunk:null,
       uses:0, gold:0, falls:[], grief:0, lost:false, lostAt:undefined, idleAt:now(), armed:false, pointer:null, held:null, mate:null, finger:null, touchedAt:0, based:false, result:null, note:'', noteUntil:0, gain:null, second:null, ice:0, icedAt:now(), thawing:false,
-      given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null});
+      given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null, found:0, loot:[]});
     const setUp = p => { p.engine = GEO.create(p.level, shapes); p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
     function start(n) {
-      leave(); const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), p = {n, level, world:workshopWorlds.world(n), session:workshopSession.create({seconds:level.countdownSeconds}), ...fresh(), board:D.boardFor(level.columns, level.rows), robot:workshopRobot.create()}; setUp(p); play = p;
-      p.blocks = p.engine.snapshot().length; say('Level ' + n + '. ' + p.world.name + '. Drag blocks to the exit of their color.'); return n === 1 ? 'move' : intro;
+      const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), s = save().peek(), first = n === s.completedThrough+1, hard = C.hard(n); begin_({n, level, title:'Level ' + n, sub:hard ? 'HARD · DOUBLE COINS' : workshopWorlds.world(n).name.toUpperCase(), hard}, first || s.completedThrough === C.LAST ? 3 : 1);
+      say((hard ? 'Hard level ' : 'Level ') + n + '. ' + play.world.name + '. Drag blocks to the exit of their color.'); if (hard && first) { play.robot.poke('jump', now()); play.word = {text:'A hard one! It pays double.', t0:now(), ms:3200}; sfx('bot_wow', {wait:.35}); } return n === 1 ? 'move' : intro;
     }
+    // Today's puzzle: a board that is in no world, costs no hearts and pays once.
+    function startDaily() {
+      const q = save().puzzle(), {level} = workshopLevels.decode(workshopCampaignData.daily.lines[q.id], q.id+1), d = new Date(); begin_({n:0, daily:true, level, title:'Daily Puzzle', sub:d.toLocaleDateString('en-US', {month:'long', day:'numeric'}).toUpperCase()}, q.done ? 0 : 3); say('Daily puzzle. Drag blocks to the exit of their color.');
+    }
+    function begin_(more, tokens) {
+      leave(); const p = {...more, base:more.level.countdownSeconds, world:workshopWorlds.world(more.n || save().current()), ...fresh(), board:D.boardFor(more.level.columns, more.level.rows), robot:workshopRobot.create()}; wind(p); setUp(p); play = p; p.blocks = p.engine.snapshot().length; hide(p, tokens);
+    }
+    // The clock of an attempt: the level's own time and, when she has been stuck on it, a little more.
+    function wind(p) { p.level.countdownSeconds = p.base+(p.daily ? 0 : save().help(p.n)); p.session = workshopSession.create({seconds:p.level.countdownSeconds}); }
+    // While a month's event is on, some plain blocks carry its token. The first of three shines, and is worth more while half the time is left.
+    function hide(p, many) {
+      const e = many && save().live().find(e => e.token); p.tokens = new Map(); if (!e) return; const plain = p.engine.snapshot().filter(q => !['inner', 'core', 'movement', 'order', 'raw', 'turns', 'alarm', 'bonus', 'gold', 'driver', 'keyId', 'lockId', 'screwed', 'thaw', 'wrap', 'crate', 'tied'].some(k => q[k]) && D.SIGNS[q.color]); let r = (p.level.number*2654435761 ^ (e.token.i+1)*40503) >>> 0; const roll = () => { r = (Math.imul(r, 1664525)+1013904223) >>> 0; return r/4294967296; };
+      p.token = e.token.i; for (let i = 0; i < many && plain.length; i++) p.tokens.set(plain.splice(Math.floor(roll()*plain.length), 1)[0].id, many > 1 && !i);
+    }
+    const early = p => p.session.snapshot().remainingMs > p.level.countdownSeconds*500, carries = (p, id) => p.tokens.has(id) ? {i:p.token, shine:p.tokens.get(id) && early(p)} : null;
     function leave() { play = null; anims = []; }
     // A new attempt: every block, a full clock and three stars.
-    function restart() { const p = play; if (!p) return; const was = p.result; p.session.restart(); putBack(p); say('Level ' + p.n + ' restarted'); if (was) { p.robot.poke(was === 'won' ? 'wave' : 'cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
+    function restart() { const p = play; if (!p) return; const was = p.result; if (p.daily && was === 'won') p.tokens.clear(); wind(p); putBack(p); say(p.title + ' restarted'); if (was) { p.robot.poke(was === 'won' ? 'wave' : 'cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
     // Starting over, he has something kind to say. After a lost attempt he has said it already, and only cheers.
     function pep(p) { const [move, text, voice] = env.pep(); p.robot.poke(move, now()); p.word = {text, t0:now(), ms:2600+text.length*28}; sfx(voice, {wait:.25}); say(text); }
     // Starting over in the middle of an attempt brings back the blocks, not the time that has run off the clock or the stars that fell.
@@ -139,7 +154,8 @@ const workshopGame = (() => {
       for (const id of r.opened ?? []) { p.doors.set(id, tween(620)); sfx('door'); news[3] = 'Exit open'; }
       for (const id of r.unbolted ?? []) { p.bolts.set(id, tween(700)); news[2] = 'Exit unlocked'; }
       if (r.driver) { sfx('screw'); news[1] = 'Unscrewed'; } if (r.keyId) { sfx('unlock'); news[2] ??= 'Lock opened'; } if (piece.alarm) sfx('calmed');
-      if (r.bonus && !p.given.has(piece.id) && p.session.addTime(r.bonus, () => true)) { p.given.add(piece.id); p.gain = {ms:r.bonus*1000, a:tween(1000, () => { p.gain = null; })}; pop(p, '+' + r.bonus + 's', gate, '#8ff0a8'); sfx('bonus'); } if (piece.gold) { p.gold += workshopGuide.GOLD; pop(p, '+' + workshopGuide.GOLD, gate, '#ffd65c'); sfx('gold'); }
+      if (r.bonus && !p.given.has(piece.id) && p.session.addTime(r.bonus, () => true)) { p.given.add(piece.id); p.gain = {ms:r.bonus*1000, a:tween(1000, () => { p.gain = null; })}; pop(p, '+' + r.bonus + 's', gate, '#8ff0a8'); sfx('bonus'); } if (p.tokens.has(piece.id)) { const many = p.tokens.get(piece.id) && early(p) ? 3 : 1, [x, y] = X.mouth(gate, p.board); p.found += many; p.loot.push({i:p.token, many, x:Math.max(150, Math.min(874, x)), y, t0:now()}); sfx(many > 1 ? 'gold' : 'coin'); }
+      if (piece.gold) { p.gold += workshopGuide.GOLD; pop(p, '+' + workshopGuide.GOLD, gate, '#ffd65c'); sfx('gold'); }
       const text = news.find(Boolean); if (text) note(text);
     }
     // Why the exit a block has been brought to will not take it, if it would otherwise fit through.
@@ -157,14 +173,14 @@ const workshopGame = (() => {
 
     // ----- won and lost -----
     function finish(round) {
-      const p = play; p.result = 'won'; sfx('win'); env.warm(); let got = {coins:0, bonus:0, first:false, stars:C.rate(p.uses), stamp:null, prizes:[]}, saved = true; try { got = save().win(p.n, round.moves, p.uses, p.gold); } catch { saved = false; }
+      const p = play; p.result = 'won'; sfx('win'); env.warm(); let got = {coins:0, bonus:0, first:false, stars:C.rate(p.uses), stamp:null, prizes:[]}, saved = true; try { got = p.daily ? save().winPuzzle(round.moves, p.uses, p.found) : save().win(p.n, round.moves, p.uses, p.gold, p.found); } catch { saved = false; }
       tween(1500, () => { if (play === p) env.won(p, got, round, saved); });
     }
     // The stars go one by one, the last hanging on longest while the robot watches. Then he drops out of sight, and only then the dialog.
     // `rung`: the alarm blocks that went off, when it was not the clock.
     function fail(rung) {
       const p = play, lit = C.rate(p.uses), lag = rung ? 900 : 0; p.result = 'failed'; cancel(); p.armed = false; p.lost = true; if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000}); sfx('bot_sad', {wait:lag/1000+1.1, gain:.8});
-      let left = {hearts:0, stamps:0}; try { left = save().lose(); } catch { left.hearts = save().peek().hearts; }
+      p.blocksLeft = p.engine.snapshot().length; let left = {hearts:0, stamps:0}; if (p.daily) left.hearts = save().peek().hearts; else try { left = save().lose(p.n); } catch { left.hearts = save().peek().hearts; }
       if (!calm()) for (let k = 0; k < lit; k++) p.falls.push({i:lit-1-k, t0:now()+lag+350+k*430, hang:k === lit-1 ? 1250 : 560}); p.grief = lag+350+(lit-1)*430+1250;
       if (!calm()) tween(p.grief+workshopRobot.LET_GO, () => { if (play === p) sfx('tumble'); }); tween(p.grief+1250, () => { if (play === p) env.lost(p, left, rung ? 'The alarm went off!' : 'Time’s up!'); });
     }
@@ -239,14 +255,14 @@ const workshopGame = (() => {
       g.save(); g.beginPath(); g.rect(-400, -400, 2400, 900); g.arc(119, 64, 42, 0, 7, true); g.clip();
         D.baked(g, 'cogshade', [-120,-120,260,290], q => { for (const [x, y, r] of [[58,46,34],[8,74,50],[-8,6,76]]) { const v = q.createRadialGradient(x, y, r*.6, x, y, r+14); v.addColorStop(0, 'rgba(0,0,0,.55)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-120, -120, 260, 290); } }); cog(2, 'dim', 56, 42, .66); cog(1, 'b', 5.5, 67.5); cog(0, 'a', -12, -3); g.restore();
         D.baked(g, 'cogshade2', [950,260,170,170], q => { const v = q.createRadialGradient(1036, 348, 30, 1036, 348, 66); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(950, 260, 170, 170); }); cog(5, 'c', 1034, 341);   // the same gears, frozen or not: the frost grows over them
-      D.text(g, 'Level ' + p.n, 511, 47, 42); F.fitText(p.world.name.toUpperCase(), 511, 84, 24, 246, '#ffc93d'); if (!early) tally(); if (!p.lost) for (let i = 0; i < C.rate(p.uses); i++) D.baked(g, 'lit'+i, [STAR_X[i]-32, STAR_Y-32, 64, 68], q => workshopStars.star(q, STAR_X[i], STAR_Y, 19)); F.fitText(String(save().peek().coins), 806, 66, 30, 92);
+      F.fitText(p.title, 511, 47, 42, 260, p.hard ? '#ffb08a' : undefined); F.fitText(p.sub, 511, 84, 24, 246, p.hard ? '#ff8a5c' : '#ffc93d'); if (!early) tally(); if (!p.lost) for (let i = 0; i < C.rate(p.uses); i++) D.baked(g, 'lit'+i, [STAR_X[i]-32, STAR_Y-32, 64, 68], q => workshopStars.star(q, STAR_X[i], STAR_Y, 19)); F.fitText(String(save().peek().coins), 806, 66, 30, 92);
       // added time pours back in along the lamps
       const pour = p.gain ? prog(p.gain.a) : 1, left = Math.max(0, snap.remainingMs-(p.gain ? p.gain.ms*(1-ease(pour)) : 0)); D.clock(g, {seconds:Math.ceil(left/1000), left, now:t, calm:calm(), total:p.level.countdownSeconds, frozen:ice > .5, failed:snap.state === 'failed', rise:p.gain ? Math.min(1, 3*(1-pour)) : 0});
       if (bare) workshopRobot.front(g, D.images, robot); if (p.gain?.text) { g.globalAlpha = 1-pour**3; D.text(g, p.gain.text, 512, 420-pour*60, 56, '#ffd65c'); g.globalAlpha = 1; }
     }
     // The point a share of the way along a run of points.
     function along(way, share) { let go = far(way[0], way)*share; for (let i = 1; i < way.length; i++) { const [a, b] = [way[i-1], way[i]], d = Math.hypot(b[0]-a[0], b[1]-a[1]); if (d >= go) return d ? [a[0]+(b[0]-a[0])*go/d, a[1]+(b[1]-a[1])*go/d] : b; go -= d; } return way.at(-1); }
-    const state = (p, q) => { const e = p.engine; return {locked:e.isLocked(q.id), screwed:e.isScrewed(q.id), thaw:e.thawLeft(q.id), wrap:e.wrapLeft(q.id), alarm:q.alarm ? e.alarmLeft(q.id) : null, next:q.order ? !e.isWaiting(q.id) : false}; };
+    const state = (p, q) => { const e = p.engine; return {locked:e.isLocked(q.id), screwed:e.isScrewed(q.id), thaw:e.thawLeft(q.id), wrap:e.wrapLeft(q.id), alarm:q.alarm ? e.alarmLeft(q.id) : null, next:q.order ? !e.isWaiting(q.id) : false, token:carries(p, q.id)}; };
     function drawBoard(p, ice, top, dt) {
       const b = p.board, L = p.level, engine = p.engine, pieces = engine.snapshot(), t = now(), sq = (c, r) => [b.x+c*b.s, b.y+r*b.s];
       const bed = (to, cold) => { D.frame(to, b, cold); const tile = D.tile(b.s, cold); for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) to.drawImage(tile, ...sq(x, y)); }; if (ice < 1) bed(g, false); if (ice >= 1) bed(g, true); else if (ice > 0) frost.icy('board', [b.x-90, b.y-78, b.w+184, b.h+160], top, q => bed(q, true));
@@ -260,9 +276,10 @@ const workshopGame = (() => {
       const over = gt => { const t0 = p.retired.get(gt.id); return t0 === undefined ? 0 : calm() ? 1 : ease(Math.min(1, (t-t0)/650)); }; for (const gt of gates) D.gateFloor(g, gt, b, look(gt));
       const at = q => { const o = p.offsets.get(q.id), [dx, dy] = o ? shown(o) : [0, 0]; return [b.x+(q.column+dx)*b.s, b.y+(q.row+dy)*b.s-(q.id === p.held || q.id === p.mate ? 4 : 0)]; };
       function put(q, x, y, st) {
-        const cells = cellsOf(q), turn = p.turning.get(q.id), jolt = p.shakes.get(q.id); if (jolt) x += Math.sin(t/17)*b.s*.05*(1-prog(jolt)); if (!turn) return D.piece(g, q, cells, b.s, x, y, st);
+        const cells = cellsOf(q), turn = p.turning.get(q.id), jolt = p.shakes.get(q.id); if (jolt) x += Math.sin(t/17)*b.s*.05*(1-prog(jolt)); if (!turn) { D.piece(g, q, cells, b.s, x, y, st); return st.token && tokenOn(q, cells, b.s, x, y, st.token); }
         const [cx, cy] = X.pivot(q, cells), X0 = x+cx*b.s, Y0 = y+cy*b.s; g.save(); g.translate(X0, Y0); g.rotate(-(1-ease(prog(turn)))*Math.PI/2); g.translate(-X0, -Y0); D.piece(g, q, cells, b.s, x, y, st); g.restore();
       }
+      const tokenOn = (q, cells, s, x, y, k) => { const [cx, cy] = D.centreOf(cells), X0 = x+cx*s, Y0 = y+cy*s, z = s*(k.shine && !calm() ? .84+.05*Math.sin(t/190) : .8); if (k.shine) F.rays(X0, Y0, s*.72, .9, '255,240,170'); D.baked(g, 'tokenbed'+s, [-s*.5,-s*.5,s,s], q => { const v = q.createRadialGradient(0, s*.04, s*.1, 0, s*.04, s*.46); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(.7, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-s*.5, -s*.5, s, s); }, X0, Y0); F.token(k.i, X0, Y0, z); };
       g.save(); D.openings(g, gates, b); g.clip(); const up = q => +(q.id === p.held || q.id === p.mate);
       for (const q of [...pieces].sort((a, c) => up(a)-up(c) || a.row-c.row)) { if (q.crate) { const [cx, cy] = cellsOf(q)[0]; if (engine.crateAt(q.column+cx, q.row+cy)) continue; } put(q, ...at(q), state(p, q)); }
       for (const ends of p.knots) { const [u, v] = ends.map(([id, c]) => { const q = pieces.find(k => k.id === id); if (!q) return null; const [x, y] = at(q); return [x+(c[0]+.5)*b.s, y+(c[1]+.5)*b.s]; }); if (u && v) X.rope(g, b.s, u, v); } for (const f of p.ropes) X.rope(g, b.s, ...f.ends.map(([x, y]) => sq(x, y)), prog(f.a));
@@ -270,14 +287,16 @@ const workshopGame = (() => {
       // A departing block squares up with the opening, then accelerates over the chute floor and under the lip, as if drawn in.
       for (const f of p.ghosts) {
         const spent = prog(f.a)*f.a.dur, k = Math.max(0, (spent-f.lead)/Math.max(1, f.a.dur-f.lead)), go = k**1.9, line = ease(Math.min(1, k*2.5)); let dx = f.from[0]+(f.to[0]-f.from[0])*(f.dir[0] ? go : line), dy = f.from[1]+(f.to[1]-f.from[1])*(f.dir[1] ? go : line); if (spent < f.lead) [dx, dy] = along(f.way, spent/f.lead);
-        g.save(); D.openings(g, [f.gate], b); g.clip(); D.piece(g, f.piece, cellsOf(f.piece), b.s, ...sq(f.piece.column+dx, f.piece.row+dy), f.st); g.restore();
+        g.save(); D.openings(g, [f.gate], b); g.clip(); D.piece(g, f.piece, cellsOf(f.piece), b.s, ...sq(f.piece.column+dx, f.piece.row+dy), f.st); if (f.st.token) tokenOn(f.piece, cellsOf(f.piece), b.s, ...sq(f.piece.column+dx, f.piece.row+dy), f.st.token); g.restore();
       }
       for (const gt of gates) {
-        D.gateLip(g, gt, b, look(gt)); const gone = over(gt); if (gone) D.retire(g, gt, b, gone); if (gone === 1) continue; const shut = engine.gateLeft(gt.id), door = p.doors.get(gt.id), bolt = p.bolts.get(gt.id); if (shut || door) D.shutter(g, gt, b, shut, shut ? 0 : ease(prog(door))); if (gt.lockId && (engine.gateLocked(gt.id) || bolt)) X.padlock(g, gt, b, bolt ? prog(bolt) : 0);
+        D.gateLip(g, gt, b, look(gt)); const gone = over(gt); if (gone) D.retire(g, gt, b, gone); if (gone === 1) continue; const shut = engine.gateLeft(gt.id), door = p.doors.get(gt.id), bolt = p.bolts.get(gt.id); if (shut || door) D.shutter(g, gt, b, shut, shut ? 0 : ease(prog(door))); if (gt.lockId && (engine.gateLocked(gt.id) || bolt)) X.padlock(g, gt, b, bolt ? prog(bolt) : 0); if (gone < .5) D.gatePin(g, gt, b);
         if (gt.swap) { const own = L.gates.find(q => q.id === gt.id), other = gt.color === own.color ? own.swap : own.color; X.turner(g, gt, b, gt.color, other, Math.max(0, 1-p.ran/FLIP), t); }
       }
       drawEffects(p, b, pieces, at, sq); if (L.misty) X.mist(g, b, gates.filter(gt => !p.retired.has(gt.id)), t, p.seen);
       if (L.dark) { const to = p.lampTo ?? [b.x+b.w/2, b.y+b.h/2], k = calm() ? 1 : 1-Math.exp(-dt/70); p.lamp = p.lamp ? [p.lamp[0]+(to[0]-p.lamp[0])*k, p.lamp[1]+(to[1]-p.lamp[1])*k] : to; const lift = p.result === 'won' ? 1 : 0; if (!lift) X.dark(g, b, p.lamp, gates.filter(gt => !p.retired.has(gt.id)), calm() ? 0 : t, gt => gt.color); }
+      // a token won jumps out of the exit and hangs there for a moment
+      p.loot = p.loot.filter(f => { const u = (t-f.t0)/1300; if (u >= 1) return false; const k = calm() ? 1 : workshopStage.spring(Math.min(1, u*2.4)), y = f.y-30-100*ease(Math.min(1, u*1.3)); g.save(); g.globalAlpha = Math.min(1, 3.5*(1-u)); if (f.many > 1) F.rays(f.x, y, 110, .8); F.token(f.i, f.x-26, y, 92*k); D.text(g, '+' + f.many, f.x+48, y+4, 50*k, '#ffe27a'); g.restore(); return true; });
       for (const f of p.pops) { const u = prog(f.a); g.globalAlpha = Math.min(1, 3*(1-u)); D.text(g, f.text, f.x, f.y-18-70*ease(u), 52*workshopStage.spring(Math.min(1, u*3)), f.color); g.globalAlpha = 1; }
     }
     function drawEffects(p, b, pieces, at, sq) {
@@ -306,10 +325,10 @@ const workshopGame = (() => {
       const s = shift(); button('Back to world map', 70, 22+s.head, 96, 96, () => { sfx('close'); env.home(); }); button('Settings', 868, 20+s.head, 96, 96, () => { sfx('open'); env.go('settings', 'game'); }); button('Pause', 246, 236+s.head, 530, 176, pause); button('The robot', 652, 116+s.head, 200, 118, poke);
       [['Freeze timer', useFreeze], ['Hammer: break one block', useHammer], ['Hourglass: add time', useSand], ['Restart level', again]].forEach(([label, fn], i) => button(label, TX[i], 1300+s.tools, 176, 182, fn));
     }
-    function pause() { const p = play; if (p && !p.result) { sfx('tap'); env.info('Paused', 'Each item you use costs a star.\nRunning out of time or leaving costs a heart.', [['Resume', () => {}, 'go'], ['Start over', again], ['World map', () => env.home()]]); } }
-    return {start, leave, restart, again, hold, draw, place, down, move, up, cancel, disarm:() => { if (play?.armed) play.armed = false; }, cogs, SAND, FLIP, get play() { return play; },
+    function pause() { const p = play; if (p && !p.result) { sfx('tap'); env.info('Paused', p.daily ? 'The daily puzzle never costs a heart.\nTry as often as you like.' : 'Each item you use costs a star.\nRunning out of time or leaving costs a heart.', [['Resume', () => {}, 'go'], ['Start over', again], ['World map', () => env.home()]]); } }
+    return {start, startDaily, leave, restart, again, hold, draw, place, down, move, up, cancel, disarm:() => { if (play?.armed) play.armed = false; }, cogs, SAND, FLIP, get play() { return play; },
       // something is moving, or time is short: worth drawing at full speed
-      get lively() { const p = play; return Boolean(p) && (p.lost || p.thawing || anims.length > 0 || Boolean(p.word) || p.second !== null); },
+      get lively() { const p = play; return Boolean(p) && (p.lost || p.thawing || anims.length > 0 || p.loot.length > 0 || Boolean(p.word) || p.second !== null); },
       // the clock has started and nobody has won or lost yet
       get running() { return Boolean(play) && !play.result && play.session.tick().state !== 'ready'; }, toStage:(col, row) => [play.board.x+col*play.board.s, play.board.y+shift().board+row*play.board.s]};
   }

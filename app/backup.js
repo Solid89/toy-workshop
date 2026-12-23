@@ -16,12 +16,13 @@ const workshopBackup = (() => {
   }
   const put = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const about = s => 'level ' + Math.min(1000, s.completedThrough+1) + ', ' + workshopStage.plural(Object.keys(s.shelf).length, 'toy') + ', ' + s.coins.toLocaleString('en-US') + ' coins';
-  function create({info, save, sfx, anew}) {
+  function create({info, save, sfx, anew, ...env}) {
+    const letters = () => env.letters;
     const field = (label, value, readOnly) => { const f = put('textarea', {id:'words', rows:4, value, readOnly, spellcheck:false, autocapitalize:'off'}); f.setAttribute('aria-label', label); return f; }, hint = text => { const p = put('p', {id:'words-hint'}, text); p.setAttribute('role', 'status'); return p; };
     async function show() {
-      let code; try { code = await pack(save().copy()); } catch { return info('Back up', 'This browser could not make a code.', [['OK', () => {}, 'go']]); }
+      let code; try { code = await pack(JSON.stringify({...JSON.parse(save().copy()), letters:letters().copy()})); } catch { return info('Back up', 'This browser could not make a code.', [['OK', () => {}, 'go']]); }
       const area = field('Your backup code', code, true), tip = hint('It holds ' + about(save().peek()) + '.'), copied = () => { tip.textContent = 'Copied. Paste it into a note or a message to yourself.'; }, by = () => { area.focus(); area.select(); area.setSelectionRange(0, code.length); tip.textContent = 'Press and hold the code, then tap Copy.'; };
-      info('Back up', 'Keep this code somewhere safe. Pasted into Toy Workshop on another phone, it brings all your progress along.', [['Done', () => {}], ['I have a code to paste', paste]], false, {parts:[area, tip]});
+      info('Back up', 'Keep this code somewhere safe. Pasted into Toy Workshop on another phone, it brings all your progress along.' + (letters().photos() ? ' His photos stay on this phone.' : ''), [['Done', () => {}], ['I have a code to paste', paste]], false, {parts:[area, tip]});
       const copy = put('button', {type:'button', className:'go'}, 'Copy the code'); area.scrollTop = 0; copy.onclick = () => { sfx('tap'); try { navigator.clipboard.writeText(code).then(copied, by); } catch { by(); } }; document.getElementById('dialog-actions').prepend(copy);
     }
     // "open level 500" in place of a code: for whoever wants to look around without playing 499 levels first.
@@ -30,7 +31,7 @@ const workshopBackup = (() => {
       const area = field('Paste your code here', '', false), tip = hint(''); area.placeholder = 'TW1.…'; info('Paste a code', 'It takes the place of the progress on this phone: ' + about(save().peek()) + '.', [['Not now', () => {}]], false, {parts:[area, tip]});
       const go = put('button', {type:'button', className:'go'}, 'Bring it in'); document.getElementById('dialog-actions').prepend(go); let found = null, turn = 0; go.disabled = true;
       area.oninput = async () => { const mine = ++turn; found = null; go.disabled = true; let raw = null; try { raw = tour(area.value) ?? await unpack(area.value); save().read(raw); } catch { raw = null; } if (mine !== turn) return; found = raw; go.disabled = !raw; tip.textContent = raw ? 'Found ' + about(save().read(raw)) + '.' : area.value.trim() ? 'That is not a whole Toy Workshop code.' : ''; };
-      go.onclick = () => { if (!found) return; save().paste(found); sfx('cheer'); document.getElementById('dialog').close(); anew(); info('Welcome back!', 'Everything is here: ' + about(save().peek()) + '.', [['Hooray', () => {}, 'go']]); };
+      go.onclick = () => { if (!found) return; save().paste(found); letters().take(JSON.parse(found).letters); sfx('cheer'); document.getElementById('dialog').close(); anew(); info('Welcome back!', 'Everything is here: ' + about(save().peek()) + '.', [['Hooray', () => {}, 'go']]); };
     }
     return {show};
   }

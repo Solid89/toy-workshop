@@ -5,7 +5,7 @@ const workshopStage = (() => {
   const spring = t => t <= 0 ? 0 : t >= 1 ? 1 : 1-Math.exp(-6*t)*Math.cos(t*13), PARTY = ['#e8474d','#fbb414','#22a955','#0f63d8','#94339a','#fff3c4'];
   const TOOL = {freeze:['freezeIcon','Freeze'], hammer:['hammer','Hammer'], sand:['sand','Hourglass'], heart:['heart','heart']};
   const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : one.endsWith('s') ? 'es' : 's');
-  const label = p => p.kind === 'toy' || p.kind === 'item' ? p.name : p.kind === 'coins' ? '+' + p.amount + ' coins' : p.kind === 'shelf' ? '+' + plural(p.reward[1], TOOL[p.reward[0]][1]) : p.kind === 'spin' ? 'A wheel spin' : p.kind === 'scratch' ? 'A toy hunt square' : p.kind === 'event' ? plural(p.amount, 'event star') : p.kind === 'perfect' ? 'Every star in this ' + p.name : '+' + plural(p.amount, TOOL[p.kind][1]);
+  const label = p => p.kind === 'toy' || p.kind === 'item' ? p.name : p.kind === 'coins' ? '+' + p.amount + ' coins' : p.kind === 'shelf' ? '+' + plural(p.reward[1], TOOL[p.reward[0]][1]) : p.kind === 'spin' ? 'A wheel spin' : p.kind === 'scratch' ? 'A toy hunt square' : p.kind === 'token' ? '+' + p.amount : p.kind === 'event' ? plural(p.amount, 'event star') : p.kind === 'perfect' ? 'Every star in this ' + p.name : '+' + plural(p.amount, TOOL[p.kind][1]);
   function foil(q, x, y, s, r, seed) { q.save(); workshopDraw.round(q, x, y, s, s, r); q.clip(); const v = q.createLinearGradient(x, y, x+s, y+s); v.addColorStop(0, '#ffe7a6'); v.addColorStop(.3, '#d9a144'); v.addColorStop(.52, '#f6d083'); v.addColorStop(.75, '#b87a28'); v.addColorStop(1, '#8a5616'); q.fillStyle = v; q.fillRect(x, y, s, s);
     q.strokeStyle = 'rgba(120,70,16,.35)'; q.lineWidth = Math.max(1, s*.018); for (let k = -6; k < 12; k++) { q.beginPath(); q.moveTo(x+k*s*.14, y); q.lineTo(x+k*s*.14+s, y+s); q.stroke(); q.beginPath(); q.moveTo(x+k*s*.14+s, y); q.lineTo(x+k*s*.14, y+s); q.stroke(); }
     q.fillStyle = 'rgba(255,255,255,.35)'; q.fillRect(x, y, s, s*.04); if (s > 90) { q.translate(x+s/2, y+s/2); q.rotate((seed*37%9-4)*.02); q.fillStyle = 'rgba(92,52,10,.5)'; q.beginPath(); q.arc(0, 0, s*.27, 0, 7); q.fill(); workshopDraw.text(q, '?', 0, 3, s*.42, '#fff0c4'); } q.restore(); }
@@ -26,6 +26,8 @@ const workshopStage = (() => {
     const extra = () => H()-1536, pulse = () => calm() ? 0 : .018*Math.sin(now()/260);
     const shadowed = (key, box, draw, blur = 26, dy = 12, ox = 0, oy = 0) => D.baked(g, 'arc'+key, [box[0]-40, box[1]-40, box[2]+80, box[3]+90], (q, k) => { q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = blur*k; q.shadowOffsetY = dy*k; draw(q); }, ox, oy);
     function fit(key, x, y, size, to = g) { const i = img[key], k = size/Math.max(i.width, i.height), w = i.width*k, h = i.height*k; to.drawImage(i, x-w/2, y-h/2, w, h); }
+    // One of the things to collect from the blocks: `i` is its month.
+    const token = (i, x, y, size, to = g) => to.drawImage(img.tokens, i%6*128, Math.floor(i/6)*128, 128, 128, x-size/2, y-size/2, size, size);
     // Anything she can win, in a square around (x, y).
     function picture(p, x, y, size, to = g) {
       const k = p.kind; if (k === 'toy') S.toy(to, p.id, x, y, size); else if (k === 'item') workshopAvatar.item(to, p.id, x, y, size*.9, null, save().look()); else if (k === 'coins') fit('coins', x, y, size*.86, to); else if (k === 'spin') { fit('wheel', x, y, size*.94, to); fit('pointer', x, y-size*.44, size*.3, to); } else if (k === 'scratch') { to.save(); to.translate(x, y); to.scale(size/150, size/150); to.rotate(-.06); card(to, img, 122); to.restore(); }
@@ -69,7 +71,7 @@ const workshopStage = (() => {
       g.moveTo(l+r, top); g.arcTo(R, top, R, b, r); g.arcTo(R, b, l, b, r); g.lineTo(tx+size*.42, b); g.lineTo(x, y); g.lineTo(tx-size*.42, b); g.arcTo(l, b, l, top, r); g.arcTo(l, top, R, top, r); g.closePath(); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 4; g.strokeStyle = '#1b4a4d'; g.stroke(); lines.forEach((line, i) => ink(line, cx, top+size*.62+(i+.5)*size*1.18, size, '#12393c')); g.restore();
     }
     // ----- prizes held up for all to see, one after another -----
-    function award(list, title, then, o = {}) { prize = {list:list.filter(p => p.kind !== 'event' && p.kind !== 'perfect'), title, then, t0:now(), said:0, ...o}; env.refresh(); }
+    function award(list, title, then, o = {}) { prize = {list:list.filter(p => !['event', 'token', 'perfect'].includes(p.kind)), title, then, t0:now(), said:0, ...o}; env.refresh(); }
     const spots = n => { const cols = n < 4 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n/cols), size = n === 1 ? 330 : n < 4 ? 290 : 262; return Array.from({length:n}, (_, i) => { const row = Math.floor(i/cols), inRow = Math.min(cols, n-row*cols); return [512+(i%cols-(inRow-1)/2)*(size+36), (row-(rows-1)/2)*(size+78), size]; }); };
     function drawPrize() {
       const p = prize, t = now()-p.t0, n = p.list.length, cy = H()*.44, place = spots(n), gap = 260, low = Math.max(...place.map(q => q[1]+q[2]/2)), high = Math.min(...place.map(q => q[1]-q[2]/2)); dim(.88*soft(t/220)); p.under?.(); if (!p.under) rays(512, cy, 620, soft(t/400), undefined, p.list.some(q => q.kind === 'item') ? .4 : 0);
@@ -78,7 +80,7 @@ const workshopStage = (() => {
         fitText(label(q), x, Y+size/2+(n > 1 ? 26 : 48), n > 1 ? 36 : 60, n > 1 ? size+30 : 900, '#fbefd2'); if (q.kind === 'shelf') fitText(q.name + ' complete!', x, Y-size/2-8, 34, size+60, '#ffd65c'); });
       fitText(p.title, 512, cy+high-(n > 1 ? 74 : 84), 60, 940, '#ffd65c'); if (p.note) fitText(p.note, 512, cy+low+(n > 1 ? 88 : 116), 34, 920); const by = cy+low+(p.note ? 60 : 0)+(n > 1 ? 176 : 206); if (t > (n-1)*gap+350) { plate('Collect', 512, by, 430, true, pulse()); if (!p.ready) { p.ready = by; env.refresh(); } } }
     const placePrize = () => { if (prize.ready) env.button('Collect', 297, prize.ready-65, 430, 130, () => { sfx('tap'); const p = prize; prize = null; p.then?.(); env.refresh(); }); };
-    return {fit, picture, backdrop, ends, header, fitText, wrap, ink, plate, teal, tabs, tabButtons, rays, dim, tick, sprinkle, dust, bubble, award, drawPrize, placePrize, shadowed, pulse, extra, clear:() => { bits = []; prize = null; }, get prize() { return prize; }};
+    return {fit, token, picture, backdrop, ends, header, fitText, wrap, ink, plate, teal, tabs, tabButtons, rays, dim, tick, sprinkle, dust, bubble, award, drawPrize, placePrize, shadowed, pulse, extra, clear:() => { bits = []; prize = null; }, get prize() { return prize; }};
   }
   return {create, scroller, label, card, foil, clamp, out, soft, spring, TOOL, TAU, PARTY, plural};
 })();

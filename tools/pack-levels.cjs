@@ -11,5 +11,7 @@ function encode({level:l, par, intro}) {
   if (!isDeepStrictEqual(L.decode(line, l.number), {level:l, par, intro:intro ?? null})) throw Error('level ' + l.number + ' does not survive packing'); return line;
 }
 const pack = (dir = path.join(__dirname, '../content/campaign')) => fs.readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x)-parseInt(y)).map((f, i) => { const e = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); a.equal(e.level.number, i+1, 'levels must run without a gap'); return encode(e); });
-module.exports = {encode, pack};
-if (require.main === module) process.stdout.write(pack().join('\n'));
+// The daily puzzles, with the level each has to wait for.
+const DAILY = path.join(__dirname, '../content/daily'), daily = () => ({lines:pack(DAILY), needs:fs.readdirSync(DAILY).filter(f => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x)-parseInt(y)).map(f => JSON.parse(fs.readFileSync(path.join(DAILY, f), 'utf8')).needs)});
+module.exports = {encode, pack, daily};
+if (require.main === module) process.stdout.write(process.argv[2] === 'daily' ? JSON.stringify(daily()) : pack().join('\n'));

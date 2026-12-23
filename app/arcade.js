@@ -11,14 +11,14 @@ const workshopArcade = (() => {
     const ICONS = () => {
       const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', word:'Love', ready:s.hearts < 1}], right = [];
       if (save().spins()) left.push({id:'wheel', label:'Prize wheel', word:'Spin!', n:save().spins(), hot:true}); if (save().giftReady()) left.push({id:'gift', label:'Daily gift', word:'Gift', hot:true});
-      if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, word:event && !retired ? workshopEvents.short(event.end-Date.now()) + ' left' : 'Complete!', events}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:toys > 1 ? 'New toys!' : toys ? 'New toy!' : 'Bookcase', n:toys, hot:toys > 0});
+      if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, word:event && !retired ? workshopEvents.short(event.end-Date.now()) + ' left' : 'Complete!', events}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:toys > 1 ? 'New toys!' : toys ? 'New toy!' : 'Bookcase', n:toys, hot:toys > 0}); const day = save().puzzle(); if (day) right.push({id:'daily', label:day.done ? 'Daily puzzle, solved' : 'Daily puzzle', word:day.done ? 'Solved!' : 'Puzzle', done:day.done, ready:!day.done});
       left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); return [...left, ...right];
     };
     // Everything that is on lies fanned out like a hand of cards: what ends first on top, the rest peeking out behind it. `retired` is the card
     // of an event just finished: it is stamped, lifts off and spins away, and what lay behind it moves up.
     let retired = null; const LEAVE = 1700; function retire(e) { if (calm()) return; retired = {e, t0:now()}; sfx('stamp', {wait:.35}); sfx('rush', {wait:.95}); refresh(); }
     let guests = [];                                             // stickers on their way from the winner screen to their icons
-    const HOME = {spin:'wheel', scratch:'hunt', toy:'shelf', shelf:'shelf', event:'event', coins:'purse', item:'portrait'};
+    const HOME = {spin:'wheel', scratch:'hunt', toy:'shelf', shelf:'shelf', event:'event', token:'event', coins:'purse', item:'portrait'};
     function fly(list) { if (!calm()) guests = list.filter(p => HOME[p.kind]).slice(0, 7).map((p, i, all) => ({p, t0:now()+260+i*170, from:[512+(i-(all.length-1)/2)*118, H()*.46+(i%2)*40]})); }
     function drawIcons() {
       const t = now(), list = ICONS(), bump = {}; for (const q of guests) if (t > q.t0+820 && t < q.t0+1150) bump[HOME[q.p.kind]] = Math.sin((t-q.t0-820)/330*Math.PI);
@@ -26,13 +26,15 @@ const workshopArcade = (() => {
         const live = c.hot || c.ready || c.n > 0, beat = calm() || !live ? 0 : Math.max(0, Math.sin(((t+i*900)%3600)/3600*TAU*3))*((t+i*900)%3600 < 1200 ? 1 : 0); g.save(); g.translate(c.x, c.y); const up = 1+.22*(bump[c.id] ?? 0); g.scale(up, up);
         if (c.hot && !calm()) rays(0, 0, 150, .5); shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45));
-        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') eventIcon(c.events); else card(g, img, 118);
+        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') eventIcon(c.events); else if (c.id === 'daily') dailyIcon(c.done); else card(g, img, 118);
         g.restore(); if (c.id === 'hunt') for (let k = 0; k < C.STAMPS; k++) stamp((k-1)*34, 52, 13, k < c.stamps);
         D.baked(g, 'word'+c.word, [-100,62,200,48], q => { q.font = `800 27px ${D.FONT}`; const w = Math.min(196, q.measureText(c.word).width+30); q.fillStyle = 'rgba(3,24,28,.9)'; D.round(q, -w/2, 68, w, 36, 18); q.fill(); fitText(c.word, 0, 87, 27, 176, undefined, undefined, q); });
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
       }
       guests = guests.filter(q => { const k = (t-q.t0)/820; if (k < 0) return true; if (k >= 1) { if (!q.home) { q.home = true; sfx('sticker'); } return k < 1.5; } const to = HOME[q.p.kind], icon = list.find(c => c.id === to), [x1, y1] = icon ? [icon.x, icon.y] : to === 'purse' ? [820, 64+extra()*.2] : [122, 150+extra()*.2], e = soft(k), x = q.from[0]+(x1-q.from[0])*e, y = q.from[1]+(y1-q.from[1])*e-190*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.4); g.scale(1-.45*e, 1-.45*e); g.drawImage(workshopStickers.make(q.p, save()), -85, -85, 170, 170); g.restore(); return true; });
     }
+    // A page of the calendar with a block on it.
+    function dailyIcon(done) { D.baked(g, 'dailyicon', [-62,-64,124,130], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#fffaf0'; D.round(q, -50, -52, 100, 104, 14); q.fill(); q.shadowColor = 'transparent'; q.save(); D.round(q, -50, -52, 100, 104, 14); q.clip(); q.fillStyle = '#d8342b'; q.fillRect(-50, -52, 100, 26); q.restore(); q.strokeStyle = '#d9e2e6'; q.lineWidth = 6; q.lineCap = 'round'; for (const x of [-26, 26]) { q.beginPath(); q.moveTo(x, -60); q.lineTo(x, -44); q.stroke(); } const b = D.block([[0,0],[0,1],[1,1]], 'purple', 34); q.drawImage(b.c, -34-b.M, -20-b.M); }); if (done) F.tick(34, 36, 20); }
     function shelfIcon() { D.baked(g, 'caseicon', [-64,-62,128,124], q => { q.drawImage(img.case_top, 0, 0, img.case_top.width, img.case_top.height, -58, -60, 116, 21); q.drawImage(img.case_unit, 0, 0, img.case_unit.width, img.case_unit.height*.86, -58, -40, 116, 92); q.fillStyle = '#4c2a17'; q.fillRect(-58, 50, 116, 8); }); for (const [id, x, y, s] of [['duck',-28,-19,40],['rocket',8,-21,44],['cupcake',36,-18,36],['teddybrown',-20,25,44],['redracer',24,29,46]]) S.toy(g, id, x, y, s); }
     function eventCard(e) { const t = e.prizes.find(p => p[1] === 'toy')?.[2], [dark, light] = e.colors; shadowed('eventcard'+e.key, [-52,-60,104,118], q => { q.fillStyle = light; D.round(q, -52, -60, 104, 118, 18); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, -56, 0, 54); v.addColorStop(0, D.mix(dark, '#ffffff', .22)); v.addColorStop(1, D.mix(dark, '#000000', .15)); q.fillStyle = v; D.round(q, -46, -54, 92, 106, 13); q.fill(); }, 8, 4); if (t) S.toy(g, t, 0, -2, 94); }
     function eventIcon(events) {
@@ -43,7 +45,7 @@ const workshopArcade = (() => {
         else { const a = spot(i, n), b = retired ? spot(i-1, n-1) : a, [x, y, turn, z] = a.map((v, k) => v+(b[k]-v)*up); g.translate(x, y); g.rotate(turn); g.scale(z, z); eventCard(e); } g.restore(); }
     }
     function stamp(x, y, r, on) { if (on) workshopStars.star(g, x, y, r*1.05); else { g.save(); g.fillStyle = 'rgba(3,24,28,.85)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,214,130,.65)'; g.setLineDash([5, 4]); g.stroke(); g.restore(); } }
-    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : ''), c.x-84, c.y-86, 168, 194, () => { sfx('open'); go(c.id); }); };
+    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : ''), c.x-84, c.y-86, 168, 194, () => { sfx('open'); c.id === 'daily' ? env.daily() : go(c.id); }); };
 
     // ----- daily gift: the map stays behind it -----
     let gift = {};
@@ -100,7 +102,7 @@ const workshopArcade = (() => {
         // the stamp card: three new levels in a row with every star
         shadowed('stampcard', [232,y+24,560,158], q => { q.fillStyle = '#8c5a34'; D.round(q, 232, y+24, 560, 158, 26); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, y+24, 0, y+182); v.addColorStop(0, '#fff6e2'); v.addColorStop(1, '#efd9b0'); q.fillStyle = v; D.round(q, 235, y+26, 554, 150, 24); q.fill(); for (let i = 0; i < 3; i++) { q.strokeStyle = 'rgba(140,90,40,.55)'; q.lineWidth = 4; q.setLineDash([9, 7]); q.beginPath(); q.arc(316+i*104, y+101, 40, 0, 7); q.stroke(); } }, 14, 8);
         for (let i = 0; i < C.STAMPS; i++) if (i < h.stamps) workshopStars.star(g, 316+i*104, y+101, 40, {tilt:(i-1)*.14}); g.save(); g.translate(690, y+101); card(g, img, 122); g.restore(); F.ink('=', 602, y+98, 60);
-        F.fitText('Win 3 new levels in a row with all 3 stars', 512, y+222, 34, 900, '#ffd65c'); D.text(g, 'A lost star or a lost level empties the card.', 512, y+264, 28, '#a9c9c4'); }
+        F.fitText('Three new levels with all three stars win a scratch', 512, y+222, 34, 900, '#ffd65c'); D.text(g, 'A lost star or a lost level takes one off the card.', 512, y+264, 28, '#a9c9c4'); }
     }
     // The tray counts toward the chest: three cars, three more, and two buttons. The chest on it is the one that opens.
     const TY = () => extra()*.36+268, slot = (toy, n) => toy === 'car' ? [108+n*80+(n > 2 ? 30 : 0), TY()] : [640+n*80, TY()], SEAT = () => [874, TY()-6, 172];
@@ -122,7 +124,7 @@ const workshopArcade = (() => {
       const paint = () => { if (open > 0) rays(512, cy-chestSize(w)*.3, 560, open*.9); g.save(); g.translate(x, y); g.rotate(shake); const land = t > FLY && t < FLY+260 ? Math.sin((t-FLY)/260*Math.PI)*.09 : 0, sq = t > SHAKE && t < SHAKE+400 ? Math.sin((t-SHAKE)/400*Math.PI)*.06 : 0; g.scale(1+land+sq, 1-land-sq); lid(open, 0, 0, w); g.restore(); };
       if (F.prize) { F.prize.under = paint; return; } dim(.8*soft(t/400)); paint();
       if (t > FLY && !c.landed) { c.landed = true; sfx('land'); sprinkle(512, cy+20, 20, 500, ['#c98f4a','#8a5a2a']); } if (t > SHAKE-60 && !c.creak) { c.creak = true; sfx('chest'); } if (open >= 1 && !c.said) { c.said = true; sprinkle(512, cy-120, 80, 1300, ['#ffd65c','#fff3c4','#ff9d2e','#8fd9b6']); }
-      if (t > OPEN && !c.shown) { c.shown = true; F.award(c.got, 'Treasure!', () => { chest = null; const toys = c.got.filter(p => p.kind === 'toy'); if (toys.length) go('shelf'); }, {from:[512, H()*.80], under:paint}); }
+      if (t > OPEN && !c.shown) { c.shown = true; F.award(c.got, 'Treasure!', () => { chest = null; const toys = c.got.filter(p => p.kind === 'toy'), on = () => go(toys.length ? 'shelf' : 'hunt'); env.letters.give('note', on) || toys.length && on(); }, {from:[512, H()*.80], under:paint}); }
     }
 
     // ----- switching, buttons and fingers -----

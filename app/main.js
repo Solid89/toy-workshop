@@ -25,19 +25,19 @@ function strip(y0) { const clip = document.createElement('div'), inner = documen
 function refresh() { const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
 
 // ---------- what every screen shares ----------
-const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home, anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(),
+const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(),
   frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
-const map = env.map = workshopMap.create(env), game = workshopGame.create(env), party = workshopParty.create(env), arcade = workshopArcade.create(env), bookcase = workshopBookcase.create(env), love = workshopLove.create(env), calendar = workshopCalendar.create(env), portrait = workshopPortrait.create(env), settings = workshopSettings.create(env), guide = workshopGuide.create(env), atlas = workshopAtlas.create(env);
+const map = env.map = workshopMap.create(env), game = workshopGame.create(env), party = workshopParty.create(env), arcade = workshopArcade.create(env), bookcase = workshopBookcase.create(env), love = workshopLove.create(env), calendar = workshopCalendar.create(env), portrait = workshopPortrait.create(env), shop = workshopShop.create(env), letters = env.letters = workshopLetters.create(env), settings = workshopSettings.create(env), guide = workshopGuide.create(env), atlas = workshopAtlas.create(env);
 const roads = {place:placeMap, draw:drawMap, down:(x, y, e) => party.busy || map.down(e.pointerId, y), move:(x, y, e) => map.drag(e.pointerId, y), up:e => map.release(e.pointerId), wheel:d => party.busy || map.nudge(-d), scroll:{justScrolled:map.justScrolled}};
-const screens = {map:roads, game, gift:arcade, wheel:arcade, hunt:arcade, shelf:bookcase, love, event:calendar, portrait, settings, guide, atlas};
-const NAMES = {game:'Puzzle', gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookcase', love:'Love notes: what you did for him, and what he did for you', event:'Events', portrait:'Dress up your portrait', settings:'Settings', guide:'How to play', atlas:'Every world'};
+const screens = {map:roads, game, gift:arcade, wheel:arcade, hunt:arcade, shelf:bookcase, love, letters, event:calendar, shop, portrait, settings, guide, atlas};
+const NAMES = {game:'Puzzle', gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookcase', shop:'Outfit shop', love:'Love notes: what you did for him, and what he did for you', letters:'Notes and photos from him', event:'Events', portrait:'Dress up your portrait', settings:'Settings', guide:'How to play', atlas:'Every world'};
 // He takes turns with what he says when she starts over or runs out of time.
 let pepped = Math.floor(Math.random()*99); const pep = () => { try { pepped = save.pep(); } catch { pepped++; } return workshopRobot.PEP[pepped%workshopRobot.PEP.length]; };
 
 // ---------- sound ----------
-function applySound() { const s = stock().settings; sound.configure({sound:s.sound, music:s.music, haptics:s.haptics, loud:s.loud/10, tune:s.tune/10}); }
+function applySound() { const s = stock().settings; D.signs = s.symbols; sound.configure({sound:s.sound, music:s.music, haptics:s.haptics, loud:s.loud/10, tune:s.tune/10}); }
 // One radio for the whole game, whatever day it is.
 function score() { if (!party.busy) sound.music(W.track(save.current())); }
 
@@ -49,26 +49,30 @@ function go(to, arg) {
 function show(to) { screen = to; refresh(); score(); }
 // Back to the map. A level just won for the first time is ridden up from: first its prizes fly to where they belong, then he sets off.
 // What an event paid is held up on its own before that, whichever level won it.
-let owed = null, begun = false, festive = [];
+let owed = null, begun = false, festive = [], letter = false;
 function openMap() {
   const played = game.play?.n, here = save.current(), first = !begun, due = owed, at = workshopMap.height, treats = festive; owed = null; festive = []; begun = true; game.leave(); F.clear(); party.stop(); map.stop(); screen = 'map'; selected = here;
   // A finished event gets a party of its own, one after another; then its card leaves the map and the next one moves up.
-  let gone = null; const fete = () => { const e = save.unfeted()[0]; if (!e) { if (gone) { arcade.retire(gone); score(); } return onward(); } save.fete(e.key); gone = e; map.look(at(due?.from ?? here), 1); party.event(e, save.running()[0] ?? null, fete); say(e.name + ' complete! Every prize is yours.'); };
+  let gone = null; const fete = () => { const e = save.unfeted()[0]; if (!e) { if (gone && !save.running().some(q => q.key === gone.key)) { arcade.retire(gone); score(); } return onward(); } save.fete(e.key); gone = e; map.look(at(due?.from ?? here), 1); party.event(e, save.running().find(q => q.key !== e.key) ?? null, fete); say(e.name + ' complete! Every prize is yours.'); };
   const onward = () => {
-  if (due) { const n = due.from, fly = due.prizes.filter(p => !['perfect', 'heart'].includes(p.kind)), wait = Math.max(gone && !calm() ? 1900 : 0, fly.length && !calm() ? 1000+170*Math.min(7, fly.length) : 0); arcade.fly(fly); map.travel(n, () => { if (screen !== 'map') return; refresh(); if (n%C.WORLD && n%C.SECTION === 0) party.section(n+1); score(); }, n%C.WORLD ? null : done => party.world(n/C.WORLD+1, done), wait); }
-  else if (first) map.look(at(here), 1500, at(here)-900); else if (played && Math.abs(played-here) > 3) map.look(at(played)); else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150); };
+  if (due) { const n = due.from, fly = due.prizes.filter(p => !['perfect', 'heart'].includes(p.kind)), wait = Math.max(gone && !calm() ? 1900 : 0, fly.length && !calm() ? 1000+170*Math.min(7, fly.length) : 0); arcade.fly(fly); map.travel(n, () => { if (screen !== 'map') return; refresh(); if (n%C.WORLD === 0) letters.give('photo', () => go('map')); else if (n%C.SECTION === 0) party.section(n+1); score(); }, n%C.WORLD ? null : done => party.world(n/C.WORLD+1, done), wait); }
+  else if (first) map.look(at(here), 1500, at(here)-900); else if (played && Math.abs(played-here) > 3) map.look(at(played)); else map.look(at(here), 700, played && played !== here ? at(played) : at(here)-150);
+  if (letter) { letter = false; letters.give('note', () => go('map')); } };
   if (treats.length) { const n = due?.from ?? here, toys = treats.filter(p => p.kind === 'toy').length, wear = treats.some(p => p.kind === 'item'), names = [...new Set(treats.map(p => p.from))]; map.look(at(n), 1); sfx('win'); F.award(treats, names.length > 1 ? 'You won event prizes!' : names[0] + ' prize!', fete, {note:[toys && (toys > 1 ? 'New toys are' : 'A new toy is') + ' waiting in your bookcase.', wear && 'Tap your portrait to try ' + (toys ? 'on the rest.' : 'it on.')].filter(Boolean).join(' ')}); F.sprinkle(512, H*.4, 70, 1200, workshopStage.PARTY); } else fete();
   refresh(); score(); say('World map. Level ' + here + ' is next.');
 }
 // An attempt that has begun ends with a win or costs a heart, so leaving one asks first.
 function home(then = () => {}) {
-  if (!game.running) { openMap(); return then(); }
-  info('Leave this puzzle?', 'The clock has started, so leaving costs a heart.' + (stock().stamps ? '\nYour toy hunt card would start over, too.' : ''), [['Keep playing', () => {}, 'go'], ['Leave and lose a heart', () => { save.lose(); openMap(); map.hurt(); sfx('heartbreak'); then(); }, 'leave']]);
+  if (!game.running || game.play.daily) { openMap(); return then(); }
+  info('Leave this puzzle?', 'The clock has started, so leaving costs a heart.' + (stock().stamps ? '\nOne star would come off your toy hunt card, too.' : ''), [['Keep playing', () => {}, 'go'], ['Leave and lose a heart', () => { save.lose(); openMap(); map.hurt(); sfx('heartbreak'); then(); }, 'leave']]);
 }
 function play(n) {
   if (map.moving || party.busy) return; if (!save.unlocked(n)) { sfx('bump'); return say('Level ' + n + ' is locked'); } if (stock().hearts < 1) return noHearts(); selected = n; owed = null; map.stop(); party.stop(); sfx('open'); const kind = game.start(n); show('game'); const k = kind && workshopGuide.kind(kind);
   if (k && n > stock().completedThrough) info(n === 1 ? 'Welcome!' : k.name, k.text, [[n === 1 ? 'Start' : 'Got it', () => {}, 'go']], false, {scene:k.id});
 }
+
+// The puzzle of the day costs no hearts, so it can be tried with none left.
+function playDaily() { if (map.moving || party.busy) return; owed = null; map.stop(); party.stop(); sfx('open'); game.startDaily(); show('game'); }
 
 // ---------- the map ----------
 const TALK = [['joy','Hello, hello!','bot_hey'],['giggle','Hee hee! That tickles!','bot_tickle'],['dance','Watch this!','bot_dance'],['joy','Next stop: everywhere!','bot_yay'],['giggle','Beep boop. That means I like you.','bot_love'],['joy','All aboard!','bot_go'],['dance','My gears feel groovy!','bot_dance'],['giggle','Who built you? You’re great.','bot_giggle'],['joy','I counted your toys. Twice.','bot_think'],['joy','Did you hug him today?','bot_love']]; let talk = 0;
@@ -84,7 +88,7 @@ function placeMap() {
   if (!map.riding) { const [x, , flip] = map.home(here), b = button('The robot', x-78, -map.height(here)-128, 156, 196, chat); b.dataset.flip = flip; road.append(b); }
   road.recall = button('Back to level ' + here, 372, 1186+s.play, 280, 76, () => { sfx('tap'); map.goTo(save.current(), 900); });
   button('Every world', 290, 6+s.top, 432, 134, () => { sfx('open'); go('atlas'); }); button('Settings', 915, 18+s.top, 92, 92, () => { sfx('open'); go('settings', 'map'); }); button('Hearts: ' + stock().hearts + ' of ' + C.HEARTS, 744, 98+s.top, 166, 80, () => { sfx('open'); go('love'); });
-  button('Play level ' + selected, 150, 1268+s.play, 724, 200, () => play(selected)); if (!map.moving) { portrait.placeBadge(); arcade.placeIcons(); }
+  button('Coins: ' + stock().coins + '. Outfit shop', 744, 20+s.top, 166, 76, () => { sfx('open'); go('shop', 'map'); }); button((C.hard(selected) ? 'Play hard level ' : 'Play level ') + selected, 150, 1268+s.play, 724, 200, () => play(selected)); if (!map.moving) { portrait.placeBadge(); arcade.placeIcons(); }
 }
 // Only the medals near the screen have a button; more are laid as the track goes by.
 function pave() {
@@ -122,12 +126,12 @@ dialog.addEventListener('cancel', e => { if (dialog.dataset.sticky === 'true') e
 dialog.addEventListener('close', () => { draft = null; workshopStars.stop(); workshopHearts.stop(); workshopGuide.stop(); workshopStickers.stop(); rest(); refresh(); });
 // The winner's screen: stars, coins, then every prize slapped on as a sticker. The words only say how it went.
 function won(p, got, round, saved) {
-  const last = p.n >= C.LAST, left = Math.ceil(round.remainingMs/1000), text = Math.floor(left/60) + ':' + String(left%60).padStart(2, '0') + ' left on the clock' + (p.uses ? '\n' + workshopStage.plural(p.uses, 'item') + ' used' : ''), prizes = got.prizes.filter(q => q.kind !== 'event'), events = got.prizes.filter(q => q.kind === 'event'), parts = []; festive.push(...prizes.filter(q => q.event).map(q => ({...q, from:events.find(e => e.id === q.event)?.name ?? 'Event'}))); if (got.first) owed = {from:p.n, prizes:got.prizes};
+  let text2 = ''; const last = p.n >= C.LAST && !p.daily, left = Math.ceil(round.remainingMs/1000), went = Math.floor(left/60) + ':' + String(left%60).padStart(2, '0') + ' left on the clock' + (p.uses ? '\n' + workshopStage.plural(p.uses, 'item') + ' used' : ''), prizes = got.prizes.filter(q => q.kind !== 'event' && q.kind !== 'token'), loot = got.prizes.find(q => q.kind === 'token'), events = got.prizes.filter(q => q.kind === 'event'), parts = []; festive.push(...prizes.filter(q => q.event).map(q => ({...q, from:events.find(e => e.id === q.event)?.name ?? 'Event'}))); if (got.total && got.first) text2 = got.total%C.PUZZLE_TOY ? workshopStage.plural(C.PUZZLE_TOY-got.total%C.PUZZLE_TOY, 'more puzzle') + ' for a toy' : 'Five solved: here is a toy!'; if (p.daily && got.first && got.total%C.PUZZLE_TOY === 0) letter = true; if (got.first && !p.daily) owed = {from:p.n, prizes:got.prizes};
   const lag = calm() ? 0 : [0, 1500, 1500, 2100][got.stars], opts = {calm:calm(), sfx}; let stickers = null, card = null;
-  if (got.coins || got.bonus) { const c = put('canvas', {width:120, height:120}); F.fit('coins', 60, 60, 112, c.getContext('2d')); parts.push(put('p', {className:'purse'}, c, put('b', {}, '+' + (got.coins+got.bonus)), got.bonus ? put('small', {}, got.bonus + ' for no items') : '')); }
+  if (got.coins || got.bonus) { const c = put('canvas', {width:120, height:120}); F.fit('coins', 60, 60, 112, c.getContext('2d')); parts.push(put('p', {className:'purse'}, c, put('b', {}, '+' + (got.coins+got.bonus)), p.hard && got.first || got.bonus ? put('small', {}, [p.hard && got.first && 'double for a hard one', got.bonus && got.bonus + ' for no items'].filter(Boolean).join(', ')) : '')); }
   if (prizes.length) parts.push(stickers = put('div', {id:'stickers'})); if (got.stamp) { parts.push(card = put('canvas', {id:'stamps'})); card.setAttribute('role', 'img'); card.setAttribute('aria-label', got.stamp + ' of ' + C.STAMPS + ' stars on the toy hunt card'); }
-  const live = save.live(), bars = events.slice(0, prizes.length > 8 ? 0 : prizes.length > 2 ? 1 : 2).map(e => ({of:live.find(l => l.key === e.key), ...e, c:put('canvas', {className:'bar'})})).filter(b => b.of && b.of.prizes.at(-1)[0] > b.points-b.amount); for (const b of bars) { b.c.setAttribute('role', 'img'); b.c.setAttribute('aria-label', b.name + ': ' + workshopStage.plural(b.points, 'star')); parts.push(b.c); } if (!saved) parts.push(put('p', {}, 'This result could not be saved.'));
-  info(last ? 'You finished Toy Workshop!' : 'Level ' + p.n + ' complete!', text, [[got.first && !last ? 'Next level' : 'World map', openMap, 'go'], ['Replay', game.restart]], true, {stars:got.stars, parts, after:() => { if (stickers) workshopStickers.fill(stickers, prizes, {...opts, wait:lag}); if (card) workshopStickers.stampCard(card, got.stamp, {...opts, wait:lag+prizes.length*240+200}); bars.forEach((b, i) => workshopStickers.eventBar(b.c, b.of, b.points, b.amount, {...opts, wait:lag+prizes.length*240+500+i*300})); }});
+  const live = save.live(), bars = events.slice(0, prizes.length > 8 ? 0 : prizes.length > 2 ? 1 : 2).map(e => ({of:live.find(l => l.key === e.key), ...e, c:put('canvas', {className:'bar'})})).filter(b => b.of && b.of.prizes.at(-1)[0] > b.points-b.amount); for (const b of bars) { b.c.setAttribute('role', 'img'); b.c.setAttribute('aria-label', b.name + ': ' + workshopStage.plural(b.points, 'star')); parts.push(b.c); } const month = loot && live.find(l => l.key === loot.key), bag = month?.token ? put('canvas', {className:'bar'}) : null; if (bag) { bag.setAttribute('role', 'img'); bag.setAttribute('aria-label', loot.points + ' ' + month.token.many); parts.push(bag); } if (!saved) parts.push(put('p', {}, 'This result could not be saved.'));
+  info(last ? 'You finished Toy Workshop!' : p.daily ? 'Daily puzzle solved!' : 'Level ' + p.n + ' complete!', went + (text2 && '\n' + text2), [[got.first && !last && !p.daily ? 'Next level' : 'World map', openMap, 'go'], ['Replay', game.restart]], true, {stars:got.stars, parts, after:() => { if (stickers) workshopStickers.fill(stickers, prizes, {...opts, wait:lag}); if (card) workshopStickers.stampCard(card, got.stamp, {...opts, wait:lag+prizes.length*240+200}); bars.forEach((b, i) => workshopStickers.eventBar(b.c, b.of, b.points, b.amount, {...opts, wait:lag+prizes.length*240+500+i*300})); if (bag) workshopStickers.tokenBar(bag, month, loot.points, loot.amount, {...opts, wait:lag+prizes.length*240+500+bars.length*300}); }});
 }
 // Out of time: the hearts break, and then he pops up from behind the edge with something kind to say.
 const BOWS = {wave:'joy', jump:'joy', cheer:'dance', giggle:'giggle', wink:'giggle', nod:'dance'};
@@ -137,9 +141,11 @@ function cheerUp([move, text, voice], wait) {
     if (t > 0 || calm()) { q.save(); q.translate(150, 322+(1-rise)*330); q.scale(-k, k); q.drawImage(D.images['bot_'+name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); q.restore(); if (!said) { said = true; row.classList.add('on'); sfx(voice, {wait:.12}); } } if (!calm()) requestAnimationFrame(step); };
   requestAnimationFrame(step); return row;
 }
-function lost(p, {hearts, stamps}, title) { info(title, (hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.\nAll five come back at midnight.') + (stamps ? '\nYour toy hunt card starts over.' : ''), [hearts ? ['Try again', game.restart, 'go'] : ['Win a heart back', () => { openMap(); go('love'); }, 'go'], ['World map', openMap]], true, {hearts, parts:[cheerUp(hearts ? pep() : ['wave', 'You played your heart out! Love fills it right back up.', 'bot_love'], calm() ? 0 : 1500)]}); }
+function lost(p, {hearts, stamps}, title) {
+  const near = p.blocksLeft <= Math.min(6, p.blocks*.4) ? 'Only ' + workshopStage.plural(p.blocksLeft, 'block') + ' left!\n' : ''; if (p.daily) return info(title, near + 'No hearts lost. Have another go!', [['Try again', game.restart, 'go'], ['World map', openMap]], true, {parts:[cheerUp(pep(), calm() ? 0 : 700)]});
+  info(title, near + (hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.\nAll five come back at midnight.') + (stamps ? '\nOne star comes off your toy hunt card.' : ''), [hearts ? ['Try again', game.restart, 'go'] : ['Win a heart back', () => { openMap(); go('love'); }, 'go'], ['World map', openMap]], true, {hearts, parts:[cheerUp(hearts ? pep() : ['wave', 'You played your heart out! Love fills it right back up.', 'bot_love'], calm() ? 0 : 1500)]}); }
 // Every morning brings all hearts back; before that, love does, whichever way it went.
-function noHearts() { info('Out of hearts', 'All five come back at midnight.\nLove wins them back sooner: something sweet you did for him, or he did for you.', [['Win a heart back', () => { if (screen !== 'map') openMap(); go('love'); }, 'go'], ['Not now', () => { if (screen !== 'map') openMap(); }]], true, {hearts:0, quiet:true}); }
+function noHearts() { const q = save.puzzle(), free = q && !q.done; info('Out of hearts', 'All five come back at midnight.\nLove wins them back sooner: something sweet you did for him, or he did for you.' + (free ? '\nToday’s puzzle needs no hearts.' : ''), [['Win a heart back', () => { if (screen !== 'map') openMap(); go('love'); }, 'go'], ...free ? [['Play today’s puzzle', () => { if (screen !== 'map') openMap(); playDaily(); }]] : [], ['Not now', () => { if (screen !== 'map') openMap(); }]], true, {hearts:0, quiet:true}); }
 
 // ----- a message for him -----
 // Suggested words she can change, a link that opens Messages with them, and a copy button where links to other apps are blocked. The game cannot see
@@ -172,5 +178,5 @@ function frame(t = now()) {
 Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); whoPlays(); document.body.dataset.ready = 'true'; const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })
   .catch(() => { const again = put('button', {type:'button'}, 'Try again'); again.onclick = () => location.reload(); $('loading-words').textContent = 'The workshop could not open.'; $('loading').append(again); });
 // Read-only hook for automated browser checks.
-globalThis.workshopDebug = {get play() { return game.play; }, get screen() { return screen; }, get prize() { return F.prize; }, toClient:(col, row) => { const [x, y] = game.toStage(col, row); return [offX+x*scale, y*scale]; }, at:(x, y) => [offX+x*scale, y*scale], save:() => structuredClone(stock()), rules:() => save, go, map, party, game, arcade, bookcase, love, calendar, portrait, settings, atlas, sound, get shown() { return shown; }};
+globalThis.workshopDebug = {get play() { return game.play; }, get screen() { return screen; }, get prize() { return F.prize; }, toClient:(col, row) => { const [x, y] = game.toStage(col, row); return [offX+x*scale, y*scale]; }, at:(x, y) => [offX+x*scale, y*scale], save:() => structuredClone(stock()), rules:() => save, go, map, party, game, arcade, bookcase, love, letters, shop, calendar, portrait, settings, atlas, sound, get shown() { return shown; }};
 })();
