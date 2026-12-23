@@ -32,14 +32,22 @@ test('the wheel: every slice can come up, pays exactly what it shows, and is spe
   C.SLICES.forEach(([kind,amount,odds],i)=>{const g=C.open(mem(),{clock:at(2026,8,20),random:()=>r});let r=.5;climb(g,1,10);const was=g.state();r=(from+odds/2)/sum;from+=odds;const {slice,got}=g.spin(),now=g.state();a.equal(slice,i);a.equal(now.wheel.spins,0);
     if(kind==='coins')a.equal(now.coins-was.coins,amount);else if(kind==='toy')a.equal(got.filter(p=>p.kind==='toy').length,amount);else if(kind==='item')a.equal(got[0].kind,'item');else a.equal(now.inventory[kind]-was.inventory[kind],amount);a.equal(g.spin(),null);});
 });
-test('the wheel shows the very toys and clothes it pays, for a woman and for a man, also when little is left to win; its odds never change',()=>{
+test('the wheel shows the very toys and clothes it pays, for a woman and for a man, also when little is left to win',()=>{
   const held=s=>{const m=mem();m.setItem('toy-workshop.save',JSON.stringify(s));return m;};a.equal(C.SLICES.reduce((x,q)=>x+q[2],0),100);const flat=l=>l.map(p=>p.id??p.kind+p.amount).join();
   for(const man of [false,true]){let r=.5;const g=C.open(mem(),{clock:at(2026,8,20),random:()=>r});if(man)g.become('man');climb(g,1,10);
     for(let n=0;n<120;n++){const s=g.state();s.wheel.spins=1;const copy=C.open(held(s),{clock:at(2026,8,20),random:()=>r});r=((n*37)%100+.5)/100;const shown=copy.slices();a.deepEqual(copy.slices(),shown,'it holds still');
       const {slice,got,faces}=copy.spin();a.deepEqual(faces,shown);a.equal(flat(got.filter(p=>p.kind!=='shelf')),flat(shown[slice]),`spin ${n}`);const toys=shown.flat().filter(p=>p.kind==='toy').map(p=>p.id);a.equal(new Set(toys).size,toys.length,'no toy twice');for(const p of shown[4])a.ok(p.kind==='coins'||C.fits(p.id,man));
-      let left=r*100,want=0;while((left-=C.SLICES[want][2])>=0)want++;a.equal(slice,want,'the same odds on every spin');
+      
       for(const p of got)if(p.kind==='toy'||p.kind==='item')climb(g,g.current(),g.current());}}
   const all=game(at(2026,8,20)),s=all.state();for(const q of C.SHOP)for(const [k] of q.items)s.shelf[k]=1;for(const k of C.PRIZES)s.closet[k]=1;s.wheel.spins=1;const done=C.open(held(s),{clock:at(2026,8,20)});a.ok(done.slices().flat().every(p=>!p.id&&p.amount>0),'coins stand where nothing is left to win');
+});
+test('the wheel: the kind of prize won last is a third as likely next time, also after closing the game, and older saves start even',()=>{
+  const share=(g,kind)=>{const o=g.odds(),f=g.slices(),all=o.reduce((x,y)=>x+y,0);return o.reduce((x,y,i)=>x+(f[i][0].kind===kind?y:0),0)/all;};
+  const m=mem();let r=0;const g=C.open(m,{clock:at(2026,8,20),random:()=>r});climb(g,1,60);const s0=JSON.parse(m.getItem('toy-workshop.save'));delete s0.wheel.last;const old=mem();old.setItem('toy-workshop.save',JSON.stringify(s0));a.deepEqual(C.open(old,{clock:at(2026,8,20)}).odds(),C.SLICES.map(q=>q[2]));
+  a.ok(Math.abs(share(g,'coins')-.27)<1e-9);const first=g.spin();a.equal(first.got[0].kind,'coins');a.ok(Math.abs(share(g,'coins')-9/82)<1e-9);a.deepEqual(C.open(m,{clock:at(2026,8,20)}).odds(),g.odds());
+  r=.2;const second=g.spin();a.equal(second.got[0].kind,'toy');a.ok(Math.abs(share(g,'coins')-27/(100-22*2/3))<1e-9,'coins are back to normal');a.ok(share(g,'toy')<.09);
+  const x=JSON.parse(m.getItem('toy-workshop.save'));x.wheel.spins=1;x.wheel.last=1;let coins=0;for(let i=0;i<1500;i++){const o=mem();o.setItem('toy-workshop.save',JSON.stringify(x));if(C.open(o,{clock:at(2026,8,20),random:dice}).spin().got[0].kind==='coins')coins++;}
+  a.ok(coins>105&&coins<230,`coins after coins ${coins} of 1500`);a.throws(()=>{const b=mem();b.setItem('toy-workshop.save',JSON.stringify({...x,wheel:{...x.wheel,last:9}}));C.open(b,{clock:at(2026,8,20)}).state();});
 });
 test('every fifth level holds a toy for all three stars, once; the tenth holds a spin and something to wear',()=>{
   const g=game();climb(g,1,4);let r=g.win(5,5,1);a.ok(!kinds(r).includes('toy'));r=g.win(5,5,0);a.equal(kinds(r).filter(k=>k==='toy').length,1);r=g.win(5,5,0);a.ok(!kinds(r).includes('toy'));

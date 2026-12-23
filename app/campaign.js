@@ -12,7 +12,7 @@ const workshopCampaign = (() => {
   const id = n => 'level-' + String(n).padStart(3,'0'), worldOf = n => Math.ceil(n/WORLD), sectionOf = n => Math.ceil(n/SECTION), two = n => String(n).padStart(2,'0');
   // A week of gifts, then round again. The seventh is a toy.
   const GIFTS = [['coins',100],['freeze',1],['coins',150],['sand',1],['coins',200],['hammer',1],['toy',1]];
-  // The wheel's slices in order round the rim, with how likely each is. A spin is only won by finishing a section, so every slice is worth it.
+  // The wheel's slices in order round the rim, with how likely each is. The kind of prize won last is only a third as likely on the next spin. A spin is only won by finishing a section, so every slice is worth it.
   const SLICES = [['coins',300,17],['toy',1,18],['freeze',2,14],['coins',500,10],['item',1,13],['hammer',2,12],['toy',3,4],['sand',2,12]];
   // The toy hunt hides exactly one chest's worth of toys: three cars, three more, and two buttons. A play scratches one square, and it takes
   // STAMPS new levels in a row with all three stars to win one: a lost star or a lost level empties the card.
@@ -147,10 +147,12 @@ const workshopCampaign = (() => {
       const wearable = PRIZES.filter(k => !s.closet[k] && fits(k, isMan(s)));
       return SLICES.map(([kind, amount]) => kind === 'toy' ? Array.from({length:amount}, nextToy) : kind === 'item' ? [wearable.length ? {kind, id:any(wearable)} : spare] : [{kind, amount}]);
     }
+    const WON = ['coins', 'toy', 'item', 'freeze', 'hammer', 'sand'];
+    function odds(s = peek(), faces = slices(s)) { const last = WON[s.wheel.last-1]; return SLICES.map((q, i) => faces[i][0].kind === last ? q[2]/3 : q[2]); }
     function spin() {
       const s = state(); if (s.wheel.spins < 1) return null;
-      let left = random()*SLICES.reduce((sum, x) => sum + x[2], 0), slice = 0; while (slice < SLICES.length-1 && (left -= SLICES[slice][2]) >= 0) slice++;
-      const faces = slices(s); s.wheel.spins--; const got = faces[slice].flatMap(p => p.kind === 'toy' ? giveToy(s, p.id) : p.kind === 'item' ? giveItem(s, p.id) : plain(s, p.kind, p.amount)); commit(s); return {slice, got, faces};
+      const faces = slices(s), chance = odds(s, faces); let left = random()*chance.reduce((sum, x) => sum + x, 0), slice = 0; while (slice < SLICES.length-1 && (left -= chance[slice]) >= 0) slice++;
+      s.wheel.spins--; s.wheel.last = WON.indexOf(faces[slice][0].kind)+1; const got = faces[slice].flatMap(p => p.kind === 'toy' ? giveToy(s, p.id) : p.kind === 'item' ? giveItem(s, p.id) : plain(s, p.kind, p.amount)); commit(s); return {slice, got, faces};
     }
 
     // ----- toy hunt -----
@@ -174,7 +176,7 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep};
   }
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;
