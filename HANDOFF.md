@@ -70,6 +70,8 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 
 ## Releasing
 
+**The web version on the Home Screen is the one in use** (the owner's choice, December 2026): release each round to the public web address. The Android file and the private page are extras, only made when asked for. Never change that address or the save's key, `toy-workshop.save`: progress lives on her phone under both. A phone fetches an update while the game is open and online, and shows it once the game has been fully closed and opened again.
+
 - **Private page** (claude.ai): `dist/index.html` plus the four folders. It cannot work offline.
 - **Offline web app:** upload `dist/offline` to any https address. Every build gets its own version; phones update themselves the next time they are online.
 - **Android:** raise `VERSION` and `NAME` in `tools/android.py`, build, install over the old one. `android/test.keystore` signs it and must stay the same, or phones refuse the update and progress would be lost. It is a test key kept with the project: make a private one before putting the app in a store.
