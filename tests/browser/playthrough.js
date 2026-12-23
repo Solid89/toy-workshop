@@ -11,7 +11,7 @@ else(async()=>{
   let bad=0,first=null,worlds=0,treats=0,parties=0,tight=1;const fail=(n,why)=>{bad++;console.log('FAIL level',n,why);};
   for(let n=from;n<=to;n++){
     try{
-      await p.waitForFunction(n=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label')==='Play level '+n);return b&&workshopDebug.screen==='map'&&!workshopDebug.party.busy&&!workshopDebug.map.riding;},n,{timeout:15000});
+      await p.waitForFunction(n=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label').split(',')[0]==='Play level '+n);return b&&workshopDebug.screen==='map'&&!workshopDebug.party.busy&&!workshopDebug.map.riding;},n,{timeout:15000});
       await press('Play level');if(await dialog())await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());
       const why=await kit.solve(p,n);if(why){fail(n,why);throw Error('level given up');}
       await p.waitForFunction(()=>document.getElementById('dialog').open,null,{timeout:8000});

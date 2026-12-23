@@ -85,13 +85,6 @@ test('a tug past a stuck partner lets the rope give; a gentle one does not, and 
   const L={schemaVersion:1,id:'rope',world:'world-1',number:1,columns:6,rows:5,countdownSeconds:60,pieces:[{id:'r',shape:'v2',color:'red',column:1,row:2,tied:'r1'},{id:'b',shape:'o',color:'blue',column:3,row:1,tied:'r1'}],gates:[{id:'g-red',side:'top',start:1,span:1,color:'red'},{id:'g-blue',side:'bottom',start:0,span:1,color:'blue'}]};
   const {shapes}=require('../tools/generate.cjs'),E=geometry.create(L,shapes),g=glide.create(E,shapes,geometry.occupiedCells);g.begin('r',1.5,2.5);let d=g.update(1.5,1.5);a.equal(d.dy,-1);a.ok(!d.exit?.take);d=g.update(1.5,1.2);a.ok(!d.exit?.take);d=g.update(1.5,.7);a.ok(d.exit?.take);const r=g.finish(true,d.exit);a.ok(r.exited&&r.gone==='r');a.equal(E.partner('b'),null);
 });
-test('every one of the thousand stored solutions can be done by a finger that never leaves the screen, exactly as the puzzle screen handles it',()=>{
-  const {shapes}=require('../tools/generate.cjs');
-  for(let n=1;n<=1000;n++){const {level,replay,drags}=JSON.parse(fs.readFileSync(`content/campaign/${String(n).padStart(3,'0')}.json`)),E=geometry.create(level,shapes),g=glide.create(E,shapes,geometry.occupiedCells),keep=(v,most,room)=>Math.max(-room,Math.min(most+room,v));let k=0;
-    for(const [i,count] of drags.entries()){const legs=replay.moves.slice(k,k+=count),last=legs.at(-1),q=E.snapshot().find(q=>q.id===last.pieceId);a.ok(q,`level ${n}, drag ${i+1}: ${last.pieceId} is there`);const gate=last.gateId&&level.gates.find(g=>g.id===last.gateId);if(gate?.swap&&q.color!=='rainbow'&&E.gateColor(gate.id)!==q.color)E.flip();
-      if(last.action==='turn')a.ok(E.turn(q.id).ok);
-      else{const cells=geometry.occupiedCells(q,shapes).sort((a,b)=>(a[0]*last.dx+a[1]*last.dy)-(b[0]*last.dx+b[1]*last.dy));let X=cells[0][0]+.5,Y=cells[0][1]+.5,r=null;a.ok(g.begin(q.id,X,Y));const step=()=>{const d=g.update(keep(X,E.columns,.55),keep(Y,E.rows,2.5));if(d?.exit?.take)r=g.finish(true,d.exit);return r;};
-        for(const l of legs){X+=l.dx;Y+=l.dy;if(step())break;}if(!r&&!step())r=g.finish(true,null);a.equal(Boolean(r.exited||r.peeled),last.action!=='move',`level ${n}, drag ${i+1}`);}
-      E.countDrag();a.equal(E.ringing().length,0,`level ${n}: no alarm goes off`);}
-    a.equal(E.snapshot().length,0,`level ${n} is cleared`);}
+test('every stored solution, of the thousand levels and of the daily puzzles, can be done by a finger that never leaves the screen',()=>{
+  const {finger}=require('../tools/finger.cjs'),files=['campaign','daily'].flatMap(d=>fs.readdirSync('content/'+d).filter(f=>f.endsWith('.json')).map(f=>`content/${d}/${f}`));a.ok(files.length>=1400);for(const f of files)finger(JSON.parse(fs.readFileSync(f)),f);
 });

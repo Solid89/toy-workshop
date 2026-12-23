@@ -88,7 +88,7 @@ function placeMap() {
   if (!map.riding) { const [x, , flip] = map.home(here), b = button('The robot', x-78, -map.height(here)-128, 156, 196, chat); b.dataset.flip = flip; road.append(b); }
   road.recall = button('Back to level ' + here, 372, 1186+s.play, 280, 76, () => { sfx('tap'); map.goTo(save.current(), 900); });
   button('Every world', 290, 6+s.top, 432, 134, () => { sfx('open'); go('atlas'); }); button('Settings', 915, 18+s.top, 92, 92, () => { sfx('open'); go('settings', 'map'); }); button('Hearts: ' + stock().hearts + ' of ' + C.HEARTS, 744, 98+s.top, 166, 80, () => { sfx('open'); go('love'); });
-  button('Coins: ' + stock().coins + '. Outfit shop', 744, 20+s.top, 166, 76, () => { sfx('open'); go('shop', 'map'); }); button((C.hard(selected) ? 'Play hard level ' : 'Play level ') + selected, 150, 1268+s.play, 724, 200, () => play(selected)); if (!map.moving) { portrait.placeBadge(); arcade.placeIcons(); }
+  button('Coins: ' + stock().coins + '. Outfit shop', 744, 20+s.top, 166, 76, () => { sfx('open'); go('shop', 'map'); }); button('Play level ' + selected + (C.hard(selected) ? ', a hard one' : ''), 150, 1268+s.play, 724, 200, () => play(selected)); if (!map.moving) { portrait.placeBadge(); arcade.placeIcons(); }
 }
 // Only the medals near the screen have a button; more are laid as the track goes by.
 function pave() {

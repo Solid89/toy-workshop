@@ -1,4 +1,4 @@
-# Code and game review, December 22, 2026
+# Code and game review, December 22, 2026; levels, prizes and suggestions updated December 23
 
 This covers the rules, puzzle engine, levels, drawing, sound, saving and offline use. What was wrong was fixed on the spot.
 
@@ -47,15 +47,23 @@ This covers the rules, puzzle engine, levels, drawing, sound, saving and offline
 - From world 3 on, size and pace stay level. Later worlds get harder through new kinds of blocks and mixing them, not through bigger boards; 22 blocks is about what a phone-size board holds.
 - How hard a level feels has only been judged by the owner on the first few. The clocks (`tools/clock.cjs`) are a rule of thumb.
 
-## Prizes, simulated over 1000 levels
+## Easy and hard, since round 18
 
-| Player | Wheel spins | Scratches | Chests | Toys at the end |
+Inside every ten levels from 61 on, the boards were put in a new order by weight. Averages: the hard seventh level has 29 drags and 3.1 seconds for each, the easy ones (first, fifth, eighth) 23 to 25 drags and 3.6 to 3.7 seconds. No board was changed.
+
+## Prizes, simulated
+
+Ten levels a day, one daily puzzle, two good deeds, tokens as an ordinary player finds them.
+
+| Player | Levels reached | Chests | Toys | Coins left |
 |---|---|---|---|---|
-| Three stars on 9 of 10 levels | 100 | 256 | 17 | 630 of 683 |
-| Three stars on 2 of 3 | 100 | 99 | 6 | 480 |
-| Three stars on fewer than half | 100 | 22 | 1 | 570, from good deeds and coins |
+| Wins 92%, 8 of 10 with three stars, 75 days | 694 | 11 | 255 of 695 | 90,000 |
+| Wins 80%, just over half with three stars, 60 days | 473 | 3 | 125 | 61,000 |
+| Wins 70%, a third with three stars, 60 days | 404 | 1 | 112 | 51,000 |
 
-The rest are limited editions, won only while their event is on.
+- The kinder toy hunt card roughly doubled the chests of an ordinary player (before: 2 in 838 levels).
+- Chests are still rare for some, so a note from him also comes with every fifth daily puzzle.
+- The coins are what is left when nothing is bought. The outfit shop now gives them a use: four things a day, 600 to 1,800 each.
 
 ## Graphics and speed
 
@@ -82,13 +90,10 @@ Measured at iPhone size and sharpness with the processor slowed four times (`tes
 - Closing the game in the middle of a puzzle starts that puzzle over, without costing a heart.
 - `drag.js`, `hammer.js`, `restart.js` and `circular.js` are from before the rebuild and only used by old tests and checkers.
 
-## Suggestions, most worth doing first
+## Suggestions still open
 
-1. **Notes and photos from him.** A handwritten note in every chest, and a photo of the two of them for each finished world. Needs his words and pictures.
-2. **A clock that listens.** After three losses in a row on a level, ten extra seconds; after a run of easy wins, a little less. Or first: a list of her times to tune the clocks with.
-3. **Saturday special.** One extra-hard puzzle a week with its own limited toy.
-4. **Toys that do something.** Tap a toy in the bookcase and it moves and makes its own sound.
-5. **A level for two.** A puzzle now and then that needs both their thumbs on the screen.
-6. **Symbols on the blocks** as an option, for tired eyes and dark rooms.
-7. **After level 1000**, a fresh puzzle every day from the level maker.
-8. **A real iPhone app** would add vibration and "your hearts are full" messages. It needs a Mac and a paid Apple developer account.
+1. **His words and pictures.** The box for notes and photos is there; it is empty until he fills it.
+2. **Clocks from real play.** After a few weeks, a list of her times would show which levels are too tight or too easy.
+3. **A level for two.** A puzzle now and then that needs both their thumbs on the screen.
+4. **A husband's version of the love notes**, for when he plays.
+5. **A real iPhone app** would add vibration and "your hearts are full" messages. It needs a Mac and a paid Apple developer account.
