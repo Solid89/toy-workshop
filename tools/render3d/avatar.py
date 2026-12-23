@@ -208,7 +208,8 @@ def jobs():
 def spot(x, y, z): e = rad(EL); return ((x-MID[0])/W+.5, .5-((z-MID[2])*cos(e)+(y-MID[1])*sin(e))/H)
 def arg(name, default=''): return sys.argv[sys.argv.index(name)+1] if name in sys.argv else default
 if __name__ == '__main__':
-    mode, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); only = [x for x in arg('--only').split(',') if x]; force = arg('--force').split(','); k, n = map(int, arg('--part','0/1').split('/')); J = list(jobs())
+    mode, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); only = [x for x in arg('--only').split(',') if x]; force = arg('--force').split(','); k, n = map(int, arg('--part','0/1').split('/')); 
+    import men; J = list(jobs())+list(men.jobs_man())
     if mode == 'render':
         for i, (id, kind, name, make) in enumerate(J):
             path = f'{out}/{id}.png'
@@ -231,15 +232,27 @@ if __name__ == '__main__':
             if clip and f: f.paste((0,0,0,0), (0, 0, f.width, round(spot(0,-.2,clip)[1]*f.height)))
             put(f); [put(op(e)) for e in extra]; return im
         groups = {'hair': [person(h) for h in HAIR], 'body': [person('bun', b) for b in BODY], 'hat': [person('lob', 'sweater', (f'hat-{h}',), clip=v[1]) for h, v in HAT.items()], 'face': [person('pixie', 'tee-stripe', (f'face-{h}',)) for h in FACE], 'neck': [person('bun', 'peacoat', (f'neck-{h}',)) for h in NECK], 'ears': [person('bun', 'denim', (f'ears-{h}',)) for h in EARS]}
+        B = men.BOTH; K = lambda n: tint(op(n), '#6b3f22') if op(n) else None
+        def man(hair='short', body='tee-navy', extra=(), beard='', clip=None):
+            S0 = op('skin-m') or op('skin'); im = Image.new('RGBA', S0.size); put = lambda q: q and im.alpha_composite(q); b = body+('-m' if body in B['body'] else '')
+            for e in extra: put(op(e+'-back'))
+            put(K(f'hair-m{hair}-back')); put(op(f'body-{b}-back')); put(tint(S0, '#f3c39c')); put(op(f'body-{b}')); [put(op(e)) for e in extra if e.startswith('neck')]; q = beard and K(f'beard-{beard}')
+            if q and beard == 'stubble': q.putalpha(q.getchannel('A').point(lambda v: v*.38))
+            put(q); d = ImageDraw.Draw(im); [d.ellipse([sx*im.width-14, sy*im.height-19, sx*im.width+14, sy*im.height+19], fill='#33211a') for sx, sy in (spot(-.235,-.52,1.50), spot(.235,-.52,1.50))]; mx, my = spot(0,-.54,1.20); d.arc([mx*im.width-20, my*im.height-14, mx*im.width+20, my*im.height+10], 20, 160, fill='#7a2a18', width=5)
+            f = K(f'hair-m{hair}')
+            if clip and f: f.paste((0,0,0,0), (0, 0, f.width, round(spot(0,-.2,clip)[1]*f.height)))
+            put(f); [put(op(e)) for e in extra if not e.startswith('neck')]; return im
+        groups |= {'mhair': [man(h) for h in men.MHAIR], 'beard': [man(beard=h) for h in men.BEARD], 'mbody': [man('crew', b) for b in [*men.MBODY, *B['body']]], 'mhat': [man('short', 'flannel', (f'hat-{h}',), clip=v[1]) for h, v in [*men.MHAT.items(), *((h, HAT[h]) for h in B['hat'])]],
+            'mface': [man('quiff', 'polo', (f'face-{h}',)) for h in men.MFACE], 'mneck': [man('crew', 'tee-stripe', (f'neck-{h}',)) for h in men.MNECK], 'mears': [man('buzz', 'hoodie', (f'ears-{h}',)) for h in men.MEARS]}
         for g_, ims in groups.items():
             if only and g_ not in only: continue
-            cols = 7; sh = Image.new('RGB', (cols*170, -(-len(ims)//cols)*187), (74,104,108)); [sh.paste(im.resize((170,187)), (i%cols*170, i//cols*187), im.resize((170,187))) for i, im in enumerate(ims)]; sh.save(f'{out}/_{g_}.png')
+            cols = 7; sh = Image.new('RGB', (cols*170, -(-len(ims)//cols)*204), (74,104,108)); [sh.paste(im.resize((170,204)), (i%cols*170, i//cols*204), im.resize((170,204))) for i, im in enumerate(ims)]; sh.save(f'{out}/_{g_}.png')
     else:
         from PIL import Image
-        dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app/avatar'); os.makedirs(dest, exist_ok=True); meta = {'w':PX, 'h':round(PX*H/W), 'eyes':[spot(-.235,-.52,1.50), spot(.235,-.52,1.50)], 'mouth':spot(0,-.54,1.20), 'cheeks':[spot(-.40,-.44,1.28), spot(.40,-.44,1.28)], 'parts':{}, 'names':{}}
-        for n_, v in HAT.items(): v[1] and meta.setdefault('clip',{}).__setitem__(f'hat-{n_}', round(spot(0,-.2,v[1])[1],4))
+        dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app/avatar'); os.makedirs(dest, exist_ok=True); meta = {'w':PX, 'h':round(PX*H/W), 'eyes':[spot(-.235,-.52,1.50), spot(.235,-.52,1.50)], 'mouth':spot(0,-.54,1.20), 'cheeks':[spot(-.40,-.44,1.28), spot(.40,-.44,1.28)], 'parts':{}, 'names':{}, 'sheets':{}, 'men':[i for i, kd, n_, _m in J if n_ and kd in ('beard','bodym','hatm','facem','neckm','earsm')], 'women':men.HERS}
+        for n_, v in [*HAT.items(), *men.MHAT.items()]: v[1] and meta.setdefault('clip',{}).__setitem__(f'hat-{n_}', round(spot(0,-.2,v[1])[1],4))
         total = 0
-        for kind in ('skin','hair','body','hat','face','neck','ears'):
+        for kind in ('skin','hair','body','hat','face','neck','ears','skinm','hairm','beard','bodym','hatm','facem','neckm','earsm'):
             ims = [];
             for id, kd, name, _m in J:
                 if kd != kind: continue
@@ -253,6 +266,7 @@ if __name__ == '__main__':
                 place.append((id, im, b, x, y)); x += im.width+4; row = max(row, im.height)
             if not place: continue
             sh = Image.new('RGBA', (max(p[3]+p[1].width for p in place), y+row))
-            for id, im, b, px, py in place: sh.paste(im, (px, py)); meta['parts'][id] = [px, py, im.width, im.height, b[0], b[1]]+([im.crop((0, 0, im.width//2, im.height)).getchannel('A').point(lambda v: 255 if v > 4 else 0).getbbox()[2]] if kind == 'ears' else [])   # earrings: how wide one is
+            for id, im, b, px, py in place: sh.paste(im, (px, py)); meta['parts'][id] = [px, py, im.width, im.height, b[0], b[1]]+([im.crop((0, 0, im.width//2, im.height)).getchannel('A').point(lambda v: 255 if v > 4 else 0).getbbox()[2]] if kind in ('ears','earsm') else [])   # earrings: how wide one is
+            if kind != kind.split('m')[0] or kind == 'skinm': meta['sheets'] |= {id: kind for id, *_r in place}
             f = f'{dest}/{kind}.webp'; sh.save(f, quality=84, method=6, alpha_quality=88); total += os.path.getsize(f)
         json.dump(meta, open(f'{dest}/avatar.json','w'), separators=(',',':'), ensure_ascii=False); print(len(meta['parts']), 'parts', total//1024, 'kB')

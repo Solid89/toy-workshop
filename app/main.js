@@ -153,6 +153,12 @@ function writeToHim(deed, done, words = deed.say[0]) {
 }
 // Where the page can be replaced while it is open, a message being written comes back with it.
 function keepDraft() { const hot = globalThis.claude?.hot; hot?.snapshot?.(() => draft ? {draft} : {}); hot?.ready?.(data => { const was = data?.draft, deed = was && save.deeds('hers').find(d => d?.id === was.id && d.say); if (deed && typeof was.words === 'string' && screen === 'map') { go('love', 0); love.write(deed, was.words); } }); }
+// A new game first asks who is playing. Everyone who has played before keeps the portrait they have.
+function whoPlays() {
+  if (save.chosen() || stock().completedThrough) return; const A = workshopAvatar, row = put('div', {id:'who'}), faces = ['woman', 'man'].map(sex => { const c = put('canvas', {width:300, height:372}), b = put('button', {type:'button'}, c, sex === 'man' ? 'Man' : 'Woman'); b.onclick = () => { save.become(sex); sfx('dress'); dialog.close(); portrait.cheer(); }; row.append(b); return [c.getContext('2d'), save.look(sex === 'man'), sex]; });
+  const step = () => { if (!row.isConnected) return; for (const [q, l, sex] of faces) { q.clearRect(0, 0, 300, 372); A.draw(q, l, 150, 188, 250, {now:now()+(sex === 'man' ? 1700 : 0), calm:calm(), mood:.8, cache:'pick'}); } requestAnimationFrame(step); };
+  info('Who is playing?', 'Choose your portrait. You can dress it up, and change your mind at any time.', [], true, {parts:[row], after:() => { document.activeElement?.blur(); step(); }});
+}
 function status() { return unsaved ? 'Progress cannot be saved in this browser.' : globalThis.workshopOffline?.text ?? 'Progress is saved on this device.'; }
 
 // ---------- loop ----------
@@ -163,7 +169,7 @@ function frame(t = now()) {
   requestAnimationFrame(frame); if (t-painted < (quiet() ? 30 : 10)) return; painted = t; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight); g.setTransform(dpr*scale, 0, 0, dpr*scale, dpr*offX, 0);
   if (screen === 'gift') map.draw(); current().draw(); if (F.prize) F.drawPrize(); if (screen !== 'game') F.dust(); follow();
 }
-Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); document.body.dataset.ready = 'true'; const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })
+Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); whoPlays(); document.body.dataset.ready = 'true'; const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })
   .catch(() => { const again = put('button', {type:'button'}, 'Try again'); again.onclick = () => location.reload(); $('loading-words').textContent = 'The workshop could not open.'; $('loading').append(again); });
 // Read-only hook for automated browser checks.
 globalThis.workshopDebug = {get play() { return game.play; }, get screen() { return screen; }, get prize() { return F.prize; }, toClient:(col, row) => { const [x, y] = game.toStage(col, row); return [offX+x*scale, y*scale]; }, at:(x, y) => [offX+x*scale, y*scale], save:() => structuredClone(stock()), rules:() => save, go, map, party, game, arcade, bookcase, love, calendar, portrait, settings, atlas, sound, get shown() { return shown; }};

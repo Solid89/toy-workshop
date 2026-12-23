@@ -38,6 +38,10 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #pep p{position:relative;flex:1;margin:0 4px 26px 0;padding:10px 12px;border-radius:16px;background:#fffaf0;color:#12393c;font-size:17px;line-height:1.2;text-wrap:balance;box-shadow:0 3px 10px #0006;opacity:0;transform:scale(.6);transform-origin:0 80%;transition:transform .32s .22s cubic-bezier(.3,1.7,.5,1),opacity .15s .22s}
 #pep p::before{content:'';position:absolute;left:-11px;bottom:12px;border:7px solid transparent;border-right:12px solid #fffaf0;border-left:0}
 #pep.on p{opacity:1;transform:none}
+#who{display:flex;justify-content:center;gap:12px;margin:12px 0 4px}
+#who button{flex:1;max-width:150px;margin:0;padding:10px 6px 9px;font:800 22px Toy,'Trebuchet MS',sans-serif;color:#fff4dc;border-radius:20px;border:2px solid #e8c36a;background:linear-gradient(#1a5a5e,#0d3a3e);box-shadow:0 4px 0 #03191c;cursor:pointer}
+#who button:active{transform:translateY(2px);box-shadow:0 2px 0 #03191c}
+#who canvas{display:block;width:100%;height:auto;margin:0 auto 6px}
 #extras .purse{display:flex;align-items:center;justify-content:center;gap:8px;font-size:25px}
 #extras .purse canvas{width:38px;height:38px}
 #extras .purse small{font-size:14px;opacity:.85}

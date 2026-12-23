@@ -102,7 +102,7 @@ test('her birthday and the anniversary each bring a week of their own once the d
 });
 test('every event prize exists, limited toys are never handed out elsewhere, and every month has exactly one event',()=>{
   for(const e of E.all(new Date(2026,0,1),{birthday:'03-04',anniversary:'05-06'}).concat(...Array.from({length:12},(_,m)=>E.all(new Date(2026,m,15)))))for(const [,kind,k] of e.prizes){a.ok(kind==='toy'?C.toy(k):k in C.NAMES,k);if(kind==='toy')a.equal(C.SHELVES[C.toy(k).shelf].id,e.shelf);else a.ok(!C.PRIZES.includes(k),k);}
-  a.equal(C.FESTIVE.length,23);a.equal(new Set(C.FESTIVE).size,23);for(let i=0;i<800;i++)a.equal(E.active(new Date(2026,0,1+i,12)).filter(e=>e.kind==='month').length,1);
+  a.equal(C.FESTIVE.length,35);a.equal(new Set(C.FESTIVE).size,35);for(let i=0;i<800;i++)a.equal(E.active(new Date(2026,0,1+i,12)).filter(e=>e.kind==='month').length,1);
   a.ok(C.SHELVES.flatMap(q=>q.items).length>=680&&C.SHOP.length===49&&C.SHOP.every(q=>q.items.length===12));
 });
 test('older saves gain the new fields, scratches count over into single squares, and damaged saves are refused',()=>{
@@ -127,4 +127,16 @@ test('what she wins stays new until she puts it away, and old saves have nothing
 test('the robot has twenty kind lines, each with a move, and they take turns',()=>{
   const R=require('../app/robot.js'),c=C.open(mem());a.equal(R.PEP.length,20);a.equal(new Set(R.PEP.map(p=>p[1])).size,20);for(const [move,text] of R.PEP){a.ok(R.POKES.includes(move),move);a.ok(text.length<46,text);}
   a.deepEqual([c.pep(),c.pep(),c.pep()],[0,1,2]);
+});
+test('a man has a wardrobe of his own: what he wins fits him, events pay his version, and each portrait keeps its look',()=>{
+  const W=require('../app/avatar/avatar.json'),E=require('../app/events.js'),his=k=>C.fits(k,true),hers=k=>C.fits(k,false);
+  for(const k of [...W.men,...W.women])a.ok(k in C.NAMES&&k in W.parts,k);a.ok(!W.men.some(k=>W.women.includes(k)));
+  a.ok(C.PRIZES.filter(hers).length>=70&&C.PRIZES.filter(his).length>=90);for(const k of C.PRIZES.filter(his).filter(k=>k.startsWith('body-')))a.ok(k in W.parts&&(W.men.includes(k)||k+'-m' in W.parts),k);
+  for(const [was,now] of Object.entries(E.HIS))a.ok(C.FESTIVE.includes(was)&&!his(was)&&his(now)&&!hers(now)&&!C.PRIZES.includes(now),was);
+  for(const man of [false,true])for(let m=0;m<12;m++)for(const e of E.all(new Date(2026,m,15),{birthday:'03-04',anniversary:'05-06'},man))for(const [,kind,k] of e.prizes)if(kind==='item')a.ok(k in C.NAMES&&C.fits(k,man),k);
+  const g=game(at(2026,10,20));a.equal(g.chosen(),false);a.equal(g.look().sex,'woman');a.ok(g.wear('hair','bun'));g.become('man');a.ok(g.chosen()&&g.man());a.equal(g.look().hair,'mshort');a.equal(g.look().body,'body-tee-navy');
+  a.ok(g.wear('hair','mquiff'));a.ok(g.wear('beard','beard-full'));a.ok(g.wear('skin','6'));a.equal(g.wear('body','body-tee-coral'),false,'hers');a.equal(g.wear('hat','hat-fedora'),false,'not won yet');
+  g.become('woman');let l=g.look();a.equal(l.hair,'bun');a.equal(l.skin,'6');a.equal(l.beard,undefined);a.equal(l.body,'body-tee-coral');a.equal(g.wear('beard','beard-full'),false);g.become('man');l=g.look();a.equal(l.hair,'mquiff');a.equal(l.beard,'beard-full');
+  climb(g,1,300);while(g.spins())g.spin();const won=Object.keys(g.state().closet).filter(k=>!/^(scene|frame)/.test(k));a.ok(won.length>20&&won.every(his));a.ok(g.state().closet['hat-pumpkin']&&!g.state().closet['hat-witchhat'],'the October hat is his');
+  a.ok(g.waiting().items.length>20);g.become('woman');a.ok(g.waiting().items.every(hers));g.reset();a.equal(g.look(true).hair,'mquiff');
 });

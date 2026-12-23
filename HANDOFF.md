@@ -35,7 +35,7 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 | Bookcase and its 683 toys | `app/bookcase.js`, `app/toys/shelves.json` |
 | Love notes; the 500 deeds themselves | `app/love.js`; `app/deeds.js`, one line each |
 | Timed events: dates, toys, star goals | `app/events.js`, screen in `app/calendar.js` |
-| Her portrait and wardrobe | `app/avatar.js`, `app/portrait.js`, `app/avatar/` |
+| The portrait, a woman or a man, and the wardrobe | `app/avatar.js`, `app/portrait.js`, `app/avatar/` |
 | Settings, guide, backup code | `app/settings.js`, `app/guide.js`, `app/backup.js` |
 | Sound: player, notes, instruments | `app/sound.js`, `tools/audio/`: `lofi.py` makes the music, `noises.py` the effects (recorded instruments; sources and licenses in `orchestra.py`) |
 | 3D art | `tools/render3d/` (needs Python with `bpy`; the game does not) |
@@ -53,6 +53,7 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - **Putting away:** a toy or something to wear is hers the moment it is won, and stays in the save's `fresh` list until she drags it to its shelf or onto her portrait (`app/unpack.js`). Only its name is written there, no instructions and no count. The numbers on the bookcase and the portrait count that list. What an event pays is also held up on its own before the ride to the next level.
 - **Kind words:** twenty lines (`PEP` in `app/robot.js`) take turns whenever time runs out or she restarts; the save's `pep` remembers whose turn it is.
 - **Finished exits:** an exit turns grey and a steel door shuts once no block left can use it (hidden doll colors, unpainted and rainbow blocks count as able to).
+- **A woman or a man:** a new game asks who is playing; the Me tab changes it at any time, and each keeps a look of their own (`look.sex`, his things as `m-hat` and so on in the save). `women` and `men` in `app/avatar/avatar.json` list what is only for one of them; the rest is shared, with the shared clothes rendered again for his shoulders (`-m`). Prizes and events only pay what fits (`fits` in `app/campaign.js`, `HIS` in `app/events.js`). Hair and beards are free. His pictures sit in files of their own, fetched only when needed. The models are in `tools/render3d/men.py`; render, look at and pack them with `avatar.py`. The love notes are still written for a wife about her husband.
 - **Events:** one every month, nine holidays, her birthday and the anniversary (both set in Settings). Stars won while one is on count toward its limited toys. Events that run together lie fanned out on the map, the first to end on top. Winning the last prize of one brings its own party (the save's `feted` keeps it to one; a missed party is held when the map next opens), then its card leaves the map.
 - **Music:** calm lofi, 66 to 80 beats a minute, one radio for the whole game (`track` in `app/worlds.js`): a world opens with its own track and every second level brings the next of the twenty. No bells, music boxes or old tunes, and no change on holidays: nothing in it should sound like Christmas. It does not speed up when time runs short; the ticking does that job.
 - **On the way:** her portrait and the icons fade out as he drives off and in again when he arrives (`FADE` in `app/main.js`).

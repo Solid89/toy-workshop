@@ -3,7 +3,7 @@
    the dice are injected. Every change is one commit, made before anything is shown, so closing the page never loses or repeats a prize. */
 const workshopCampaign = (() => {
   const node = typeof workshopSaves === 'undefined', saves = node ? require('../saves.js') : workshopSaves, events = node ? require('./events.js') : workshopEvents;
-  const SHELVES = node ? require('./toys/shelves.json') : workshopToys, WARDROBE = node ? require('./avatar/avatar.json').names : workshopWardrobe.names;
+  const SHELVES = node ? require('./toys/shelves.json') : workshopToys, CLOTHES = node ? require('./avatar/avatar.json') : workshopWardrobe, WARDROBE = CLOTHES.names;
   const LAST = 1000, SECTION = 10, WORLD = 50, GIFT = {coins:500, freeze:3, hammer:3, sand:3}, HEARTS = saves.HEARTS;
   const PRICE = {freeze:300, hammer:500, sand:400}, TOOLS = Object.keys(PRICE);
   const BONUS = 25;
@@ -22,12 +22,15 @@ const workshopCampaign = (() => {
   const ORDER = 750;                                           // once half of an ordinary shelf is hers, its other toys can be ordered from the toymaker for coins
   const toyAt = new Map(SHELVES.flatMap((q, shelf) => q.items.map(([k, name], i) => [k, {id:k, name, shelf, i}]))), toy = k => toyAt.get(k);
   const reward = shelf => TOOLS[shelf%3];
-  // ----- her wardrobe -----
-  const FREE = ['body-tee-coral','body-tee-stripe','body-sweater','body-dungarees','ears-studs','face-round','scene-plain','frame-oak'];
+  // ----- the wardrobe -----
+  // The portrait is a woman or a man. Some things are only for one of them; each keeps a look of their own, so changing over loses nothing.
+  const HERS = new Set(CLOTHES.women), HIS = new Set(CLOTHES.men), fits = (k, man) => !(man ? HERS : HIS).has(k);
+  const FREE = ['body-tee-coral','body-tee-stripe','body-sweater','body-dungarees','body-tee-navy','ears-studs','face-round','scene-plain','frame-oak', ...CLOTHES.men.filter(k => k.startsWith('beard-'))];
   const WORLDS = ['Toy Workshop','Clockwork Atelier','Candy Kitchen','Gift-Wrap Hall','Parade Street','Paint Studio','Carousel Fairground','The Switchyard','Harbor Lights','Little Theater','Clock Tower','Lantern Forest','Rainbow Garden','Sail Loft','Key Vault','Nesting Dolls','Dinosaur Valley','Treasure Island','Cloud Castle','Toymaker’s Palace'];
   const NAMES = {...WARDROBE, 'scene-plain':'Plain wall', 'frame-oak':'Oak frame', ...Object.fromEntries(WORLDS.flatMap((w, i) => [['scene-w'+two(i+1), w], ['frame-w'+two(i+1), w + ' frame']]))};
-  const FESTIVE = [...events.MONTHS, ...events.DAYS, ...events.PRIVATE].map(e => e.find(v => typeof v === 'string' && /^(hat|face|neck|ears|body)-/.test(v)));
+  const FESTIVE = [...[...events.MONTHS, ...events.DAYS, ...events.PRIVATE].map(e => e.find(v => typeof v === 'string' && /^(hat|face|neck|ears|body)-/.test(v))), ...Object.values(events.HIS)];
   const PRIZES = Object.keys(WARDROBE).filter(k => !FREE.includes(k) && !FESTIVE.includes(k)), PORTRAIT = {skin:'3', hair:'bob', tint:'3', eyes:'1', body:'body-tee-coral', scene:'scene-plain', frame:'frame-oak'};
+  const MAN = {...PORTRAIT, hair:'mshort', body:'body-tee-navy'}, OWN = ['hair', 'body', 'hat', 'face', 'neck', 'ears', 'beard'], slotOf = (slot, man) => man && OWN.includes(slot) ? 'm-'+slot : slot, isMan = s => s.look.sex === 'man';   // his own things are kept as m-hat and so on
   function layout(seed) {                                     // the same seed always hides the same toys
     return shuffle([...Array(CARS).fill('car'), ...Array(BUTTONS).fill('button'), ...Array(SQUARES-CARS-BUTTONS).fill(null)], dice(seed));
   }
@@ -59,19 +62,19 @@ const workshopCampaign = (() => {
     // A surprise toy comes from the first three shelves with gaps, so shelves fill up steadily. When there are none left it is coins.
     function anyToy(s) { const pool = SHOP.map(q => q.items.filter(([k]) => !s.shelf[k])).filter(q => q.length).slice(0, 3).flat(); return pool.length ? giveToy(s, pick(pool)[0]) : plain(s, 'coins', SPARE); }
     function giveItem(s, k) { if (s.closet[k] || !(k in NAMES)) return plain(s, 'coins', SPARE); s.closet = {...s.closet, [k]:1}; s.fresh = {...s.fresh, [k]:1}; return [{kind:'item', id:k, name:NAMES[k]}]; }
-    function anyItem(s) { const pool = PRIZES.filter(k => !s.closet[k]); return pool.length ? giveItem(s, pick(pool)) : plain(s, 'coins', SPARE); }
+    function anyItem(s) { const pool = PRIZES.filter(k => !s.closet[k] && fits(k, isMan(s))); return pool.length ? giveItem(s, pick(pool)) : plain(s, 'coins', SPARE); }
     // Won, but not put away yet: toys for the bookcase, events first and then in the order of the shelves, and things to wear.
-    function waiting() { const s = peek(), all = Object.keys(s.fresh), place = t => (SHELVES[t.shelf].kind === 'event' ? 0 : 1e6) + t.shelf*1000 + t.i; return {toys:all.filter(k => s.shelf[k] && toy(k)).sort((a, b) => place(toy(a))-place(toy(b))), items:all.filter(k => s.closet[k])}; }
+    function waiting() { const s = peek(), all = Object.keys(s.fresh), place = t => (SHELVES[t.shelf].kind === 'event' ? 0 : 1e6) + t.shelf*1000 + t.i; return {toys:all.filter(k => s.shelf[k] && toy(k)).sort((a, b) => place(toy(a))-place(toy(b))), items:all.filter(k => s.closet[k] && fits(k, isMan(s)))}; }
     function put(k) { const s = state(); if (!s.fresh[k]) return false; s.fresh = {...s.fresh}; delete s.fresh[k]; commit(s); return true; }
     // Which of his cheering lines comes next: they go round, also from one day to the next.
     function pep() { const s = state(), n = s.pep; s.pep = n+1; commit(s); return n; }
     const mark = (s, k) => { if (s.marks[k]) return false; s.marks = {...s.marks, [k]:1}; return true; };
-    const live = () => events.active(clock(), peek().days);
+    const live = () => events.active(clock(), peek().days, isMan(peek()));
     // Stars won while an event is on count toward it; each rung is paid once, in the commit that reaches it.
     // An event is whole once its last prize is won. `running` are the ones with something left to win; `unfeted` the whole ones still waiting for their party.
     const top = e => e.prizes.at(-1)[0], whole = e => (peek().events[e.key] ?? 0) >= top(e), running = () => live().filter(e => !whole(e)), unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
     const fete = key => { const s = state(); s.feted = {...s.feted, [key]:1}; commit(s); };
-    function cheer(s, stars) { return events.active(clock(), s.days).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
+    function cheer(s, stars) { return events.active(clock(), s.days, isMan(s)).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
     const all3 = (s, from, to) => { for (let n = from; n <= to; n++) if (s.stars[id(n)] !== 3) return false; return true; };
     // Only the next unfinished level advances and pays, in one commit, so nothing is awarded twice.
     // The bonus for finishing without items is also paid once per level, on any play. `gold`: coins from golden blocks sent home.
@@ -123,9 +126,9 @@ const workshopCampaign = (() => {
     function visit(n) {
       const s = state(), row = v => Object.fromEntries(Array.from({length:n-1}, (_, i) => [id(i+1), v])), set = list => Object.fromEntries(list.map(k => [k, 1])), upTo = (k, make) => Array.from({length:Math.floor((n-1)/k)}, (_, i) => make(i+1)).flat();
       const some = list => list.slice(0, Math.ceil(list.length*(n-1)/LAST)).filter((_, i) => i%5 !== 4), ids = shelves => shelves.flatMap(q => q.items.map(([k]) => k));
-      const toys = some(ids(SHOP)), limited = some(ids(kindOf('event'))), fresh = [...limited.slice(-1), ...toys.slice(-2), ...some(PRIZES).slice(-1)];   // a few still to put away
+      const toys = some(ids(SHOP)), limited = some(ids(kindOf('event'))), fresh = [...limited.slice(-1), ...toys.slice(-2), ...some(PRIZES.filter(k => fits(k, isMan(s)))).slice(-1)];   // a few still to put away
       return JSON.stringify({...s, fresh:set(fresh), completedThrough:n-1, stars:row(3), perfect:row(1), practiceBestMoves:row(20), hearts:HEARTS, coins:5000, stamps:0, wheel:{...s.wheel, spins:3}, hunt:{...s.hunt, open:0, plays:SQUARES},
-        shelf:set([...some(ids(SHOP)), ...some(ids(SHELVES.filter(q => q.kind && q.kind !== 'trophy'))), ...upTo(WORLD, w => 'tr'+two(w))]), closet:set([...some(PRIZES), ...upTo(WORLD, w => ['scene-w'+two(w), 'frame-w'+two(w)])]),
+        shelf:set([...some(ids(SHOP)), ...some(ids(SHELVES.filter(q => q.kind && q.kind !== 'trophy'))), ...upTo(WORLD, w => 'tr'+two(w))]), closet:set([...some(PRIZES.filter(k => fits(k, false))), ...some(PRIZES.filter(k => fits(k, true))), ...upTo(WORLD, w => ['scene-w'+two(w), 'frame-w'+two(w)])]),
         marks:set([...upTo(SECTION, i => 'section-'+i), ...upTo(WORLD, w => 'world-'+w), ...upTo(1, i => toyLevel(i) ? ['toy-'+i] : [])])});
     }
     function paste(raw) { const s = read(raw), here = state(); commit({...s, revision:here.revision, settings:here.settings}); }
@@ -159,13 +162,15 @@ const workshopCampaign = (() => {
     const orderable = k => { const t = toy(k), q = t && SHELVES[t.shelf], s = peek(); return Boolean(q) && !q.kind && !s.shelf[k] && q.items.filter(([i]) => !s.shelf[i]).length <= q.items.length/2; };
     function order(k) { const s = state(); if (!orderable(k) || s.coins < ORDER) return null; s.coins -= ORDER; const got = giveToy(s, k); commit(s); return got; }
 
-    // ----- her portrait -----
-    const owns = k => FREE.includes(k) || Boolean(peek().closet[k]), look = () => ({...PORTRAIT, ...peek().look});
-    function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slot]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days), owns, look, wear, waiting, put, pep};
+    // ----- the portrait -----
+    const owns = k => FREE.includes(k) || Boolean(peek().closet[k]), man = () => isMan(peek()), chosen = () => Boolean(peek().look.sex);
+    function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
+    function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
+    function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep};
   }
   // Every fifth level hides toys, and the farther up the road, the more of them.
   const toyLevel = n => n % 5 === 0 && n % SECTION !== 0, toysAt = n => worldOf(n) <= 5 ? 1 : worldOf(n) <= 12 ? 2 : 3;
-  return {open, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, id, rate, layout, toy, reward, toyLevel, toysAt, worldOf, sectionOf};
+  return {open, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, toyLevel, toysAt, worldOf, sectionOf};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

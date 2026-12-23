@@ -12,10 +12,10 @@ function saved(through=0,edit,date='2026-08-20T12:00:00'){
   s.completedThrough=through;for(let n=1;n<=through;n++){const id='level-'+String(n).padStart(3,'0');s.stars[id]=3;s.practiceBestMoves[id]=9;}
   s.day='';s.love.day=s.love.day||'';edit?.(s);s.revision=1;return JSON.stringify(s);
 }
-async function open({save=null,date=null,w=390,h=844,dpr=1,motion='no-preference',dir,touch=true,init}={}){
+async function open({save=null,date=null,w=390,h=844,dpr=1,motion='no-preference',dir,touch=true,init,who='Woman'}={}){
   const server=await serve(dir),browser=await chromium.launch(),ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,hasTouch:touch,reducedMotion:motion}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url());});
-  if(date)await p.clock.install({time:new Date(date)});if(init)await p.addInitScript(init);const url=`http://127.0.0.1:${server.port}/index.html`,ready=()=>p.waitForSelector('body[data-ready]',{timeout:30000});
+  if(date)await p.clock.install({time:new Date(date)});if(init)await p.addInitScript(init);const url=`http://127.0.0.1:${server.port}/index.html`,ready=async()=>{await p.waitForSelector('body[data-ready]',{timeout:30000});if(who&&await p.$('#who'))await p.click(`#who >> text="${who}"`);};   // a new game asks who is playing
   await p.addInitScript(v=>{if(v&&!localStorage.getItem('toy-workshop.save'))localStorage.setItem('toy-workshop.save',v);},save);await p.goto(url);await ready();
   const use=async raw=>{await p.evaluate(r=>{localStorage.clear();if(r)localStorage.setItem('toy-workshop.save',r);},raw);await p.reload();await ready();};
   const press=label=>p.evaluate(l=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label').startsWith(l));if(!b)throw Error('no button '+l);b.click();if(l==='Back to world map')document.querySelector('dialog[open] .leave')?.click();},label),dialog=()=>p.evaluate(()=>document.getElementById('dialog').open);

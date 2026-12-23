@@ -33,25 +33,29 @@ const workshopEvents = (() => {
   const PRIVATE = [
     ['birthday','Birthday Week',['birthdaybear','gifttower','pinata'],'hat-party',['#c93a86','#fff0b0'],'This one is all about you.'],
     ['anniversary','Anniversary Week',['toastglasses','ringdoves','weddingbears'],'hat-veil',['#a8323f','#fff3dc'],'Here’s to the two of you.']];
+  // What a man's portrait wins where hers wins something that is only for her.
+  const HIS = {'hat-earmuffs':'hat-trapper', 'face-hearts':'neck-lovetie', 'hat-bunnyears':'hat-duckcap', 'hat-flowers':'hat-boater', 'hat-witchhat':'hat-pumpkin', 'hat-leaves':'hat-pilgrim', 'ears-heartdrops':'body-velvet',
+    'ears-gems':'body-luckyvest', 'hat-candy':'neck-eggtie', 'neck-locket':'neck-carnation', 'face-mask':'face-phantom', 'hat-veil':'body-groom'};
   const make = (id, year, name, start, end, prizes, colors, text, kind, shelf) => ({id, key:id+'-'+year, name, start:start.getTime(), end:end.getTime(), prizes, colors, text, kind, shelf});
   const rungs = (steps, toys, item) => [...toys.map(t => ['toy', t]), ['item', item]].map((p, i) => [steps[i], ...p]);
   // Every event that touches the days around `now`; `days` holds the two private dates as MM-DD.
-  function all(now, days = {}) {
+  function all(now, days = {}, man = false) {
     const y = now.getFullYear(), list = [];
     for (const m of [0, 1]) { const d = new Date(y, now.getMonth()+m, 1), [id, name, toys, item, colors, text] = MONTHS[d.getMonth()]; list.push(make(id, d.getFullYear(), name, d, new Date(d.getFullYear(), d.getMonth()+1, 1), rungs(STEPS, toys, item), colors, text, 'month', 'ev-'+id)); }
     for (const year of [y-1, y, y+1]) {
       for (const [id, name, when, toy, item, colors, text] of DAYS) { const [a, b] = when(year); list.push(make(id, year, name, a, b, rungs(SHORT, [toy], item), colors, text, 'day', 'ev-days')); }
       for (const [id, name, toys, item, colors, text] of PRIVATE) { if (!/^\d{2}-\d{2}$/.test(days[id] ?? '')) continue; const [m, d] = days[id].split('-').map(Number), on = at(year, m, d); list.push(make(id, year, name, plus(on, -3), plus(on, 4), rungs(OURS, toys, item), colors, text, 'ours', 'ev-'+id)); }
     }
+    if (man) for (const e of list) e.prizes = e.prizes.map(([n, kind, k]) => [n, kind, HIS[k] ?? k]);
     return list;
   }
   const rank = {ours:0, day:1, month:2};
-  const active = (now, days) => all(now, days).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => a.end-b.end || rank[a.kind]-rank[b.kind]);     // the one that ends first comes first
+  const active = (now, days, man) => all(now, days, man).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => a.end-b.end || rank[a.kind]-rank[b.kind]);     // the one that ends first comes first
   // The next one to look forward to, within three weeks.
-  const next = (now, days) => all(now, days).filter(e => e.start > now.getTime() && e.start-now.getTime() < 21*864e5).sort((a, b) => a.start-b.start || rank[a.kind]-rank[b.kind])[0] ?? null;
+  const next = (now, days, man) => all(now, days, man).filter(e => e.start > now.getTime() && e.start-now.getTime() < 21*864e5).sort((a, b) => a.start-b.start || rank[a.kind]-rank[b.kind])[0] ?? null;
   // How long is left, in the largest units that matter.
   function left(ms) { const s = Math.max(0, Math.floor(ms/1000)), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return d > 1 ? d + ' days' : d === 1 ? '1 day ' + h + 'h' : h > 0 ? h + 'h ' + m + 'm' : m > 0 ? m + 'm ' + two(s%60) + 's' : s + 's'; }
   const short = ms => { const h = ms/36e5; return h >= 24 ? Math.floor(h/24) + 'd' : h >= 1 ? Math.floor(h) + 'h' : Math.max(1, Math.floor(h*60)) + 'm'; };
-  return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, STEPS, SHORT, OURS};
+  return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, HIS, STEPS, SHORT, OURS};
 })();
 if (typeof module !== 'undefined') module.exports = workshopEvents;
