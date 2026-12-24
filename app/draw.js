@@ -3,7 +3,12 @@ const workshopDraw = (() => {
   const PAINT={wood:'#c48a50',rainbow:'#efe9ff',red:'#e8474d',blue:'#0f63d8',green:'#22a955',yellow:'#fbb414',orange:'#f76d0c',purple:'#94339a',cyan:'#10aebd'};
   const FONT="'Toy', 'Trebuchet MS', sans-serif";
   const images={}, cache=new Map();
-  function load(art){return Promise.all(Object.entries(art).map(([k,src])=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=src;images[k]=i;})));}
+  // All the art that is always on screen. A picture that fails is asked for three times more. `arrived` hears how much is there, from 0 to 1.
+  function load(art,arrived=()=>{}){const all=Object.entries(art);let n=0;
+    const one=(k,src,left=3)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{images[k]=i;arrived(++n/all.length);ok();};i.onerror=()=>left?setTimeout(()=>one(k,src,left-1).then(ok,no),900*(4-left)):no(Error(k));workshopFiles.image(i,src);});
+    return Promise.all(all.map(([k,src])=>one(k,src)));}
+  // Let go of what is over the limit, now and then, also when nothing new is made.
+  const trim=()=>{if(kept>LIMIT)tidy(performance.now());};
   function canvas(w,h){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;}
   // Pictures made once and kept. A phone gives a page only so much picture memory, so when they fill LIMIT bytes, those that have not been
   // drawn for a while are let go, oldest first; they are simply made again if they are needed.
@@ -342,5 +347,5 @@ const workshopDraw = (() => {
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
   const kit={sunken,raised,carved,lettering,plate,HALF,layer,onBlock,stud,gateFrame,dial,plank,spin:turn};
-  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas};
+  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas,trim};
 })();

@@ -22,6 +22,8 @@
   }
   navigator.storage?.persist?.().catch(() => {});
   sw.addEventListener('controllerchange', fill); addEventListener('online', fill);
-  sw.register('./offline-sw.js').then(reg => { reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', e => { if (e.target.state === 'redundant' && !sw.controller) say('The download stopped. Reconnect and open the game again.'); })); fill(); })
-    .catch(() => sw.controller ? fill() : say('Offline play could not be set up. Reconnect and open the game again.'));
+  // The game opens first; then it is stored. If it cannot open, the worker still gets its chance to bring a better version.
+  const begin = () => { if (begun) return; begun = true; sw.register('./offline-sw.js').then(reg => { reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', e => { if (e.target.state === 'redundant' && !sw.controller) say('The download stopped. Reconnect and open the game again.'); })); fill(); })
+    .catch(() => sw.controller ? fill() : say('Offline play could not be set up. Reconnect and open the game again.')); };
+  let begun = false; if (document.body.dataset.ready) begin(); else { addEventListener('workshop-ready', begin, {once:true}); setTimeout(begin, 12000); }
 })();

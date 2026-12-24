@@ -14,6 +14,7 @@ node tests/browser/sounds.js               every sound and tune; cost.js: drawin
 node tests/browser/exits.js                finished exits go grey and shut; every screen fills a wide window
 node tests/browser/events.js               two events at once, the party for a finished one, its card leaving
 node tests/browser/extras.js SHOTS_DIR|-    tokens on the blocks, daily puzzle, shop, symbols, toys that move, notes and photos
+node tests/browser/page.js                 the page inside Claude: it stores itself, then the network goes away
 node tests/browser/unpack.js               new toys and clothes dragged into place, event prizes held up, the robot's kind words
 python3 tools/export-smoke.py dist/index.html
 python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build.py; then node tests/browser/android.js
@@ -83,9 +84,10 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 
 ## Releasing
 
-**The web version on the Home Screen is the one in use** (the owner's choice, December 2026): release each round to the public web address. The Android file and the private page are extras, only made when asked for. Never change that address or the save's key, `toy-workshop.save`: progress lives on her phone under both. A phone fetches an update while the game is open and online, and shows it once the game has been fully closed and opened again.
+**Two versions are in use** (the owner, December 24, 2026): the web version on the Home Screen and the private page in Claude. Release each round to both. The Android file is an extra, only made when asked for. Never change that address or the save's key, `toy-workshop.save`: progress lives on her phone under both. A phone fetches an update while the game is open and online, and shows it once the game has been fully closed and opened again.
 
-- **Private page** (claude.ai): `dist/index.html` plus the four folders. It cannot work offline.
+- **Private page** (claude.ai): `dist/index.html` plus the five folders. Claude allows no worker, so it cannot be *opened* without a network. `app/files.js` stores every file in the background, in the browser's own store or else in memory; from then on the open page plays on without a network, and a later visit fetches only the page.
+- **What an update costs:** the page alone, about 0.5 MB packed. Art, sounds and toys lie beside it and are fetched again only when they change. The worker (`offline/worker.js`) installs a version only if the page and every picture it cannot open without have the exact fingerprint expected.
 - **Offline web app:** upload `dist/offline` to any https address. Every build gets its own version; phones update themselves the next time they are online.
 - **Android:** raise `VERSION` and `NAME` in `tools/android.py`, build, install over the old one. `android/test.keystore` signs it and must stay the same, or phones refuse the update and progress would be lost. It is a test key kept with the project: make a private one before putting the app in a store.
 - The public web address (GitHub Pages) serves the files of `dist/offline`, copied into the separate repository `toy-workshop-play`. Copy them there with every release.

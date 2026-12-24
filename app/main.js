@@ -165,17 +165,17 @@ function whoPlays() {
   const step = () => { if (!row.isConnected) return; for (const [q, l, sex] of faces) { q.clearRect(0, 0, 300, 372); A.draw(q, l, 150, 188, 250, {now:now()+(sex === 'man' ? 1700 : 0), calm:calm(), mood:.8, cache:'pick'}); } requestAnimationFrame(step); };
   info('Who is playing?', 'Choose your portrait. You can dress it up, and change your mind at any time.', [], true, {parts:[row], after:() => { document.activeElement?.blur(); step(); }});
 }
-function status() { return unsaved ? 'Progress cannot be saved in this browser.' : globalThis.workshopOffline?.text ?? 'Progress is saved on this device.'; }
+function status() { return unsaved ? 'Progress cannot be saved in this browser.' : globalThis.workshopOffline?.text ?? workshopFiles.status.text ?? 'Progress is saved on this device.'; }
 
 // ---------- loop ----------
 // Sixty pictures a second at most. Where nothing has been touched for a while and nothing is going on, half of that is plenty and spares the battery.
-let touched = 0, painted = 0; for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'click']) addEventListener(e, () => { touched = now(); }, {capture:true, passive:true});
+let touched = 0, painted = 0; setInterval(D.trim, 2500); for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'click']) addEventListener(e, () => { touched = now(); }, {capture:true, passive:true});
 const quiet = () => now()-touched > 8000 && !F.prize && !party.busy && (screen === 'game' ? !game.lively : screen === 'map' ? !map.moving && shown === 1 : !['wheel', 'hunt', 'gift', 'shelf'].includes(screen));
 function frame(t = now()) {
   requestAnimationFrame(frame); if (t-painted < (quiet() ? 30 : 10)) return; painted = t; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight); g.setTransform(dpr*scale, 0, 0, dpr*scale, dpr*offX, 0);
   if (screen === 'gift') map.draw(); current().draw(); if (F.prize) F.drawPrize(); if (screen !== 'game') F.dust(); follow();
 }
-Promise.all([D.load(workshopArt), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); whoPlays(); document.body.dataset.ready = 'true'; const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })
+Promise.all([D.load(workshopArt, k => { $('bar').style.width = 4+96*k+'%'; }), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); whoPlays(); document.body.dataset.ready = 'true'; dispatchEvent(new Event('workshop-ready')); setTimeout(workshopFiles.fill, 1500); const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })
   .catch(() => { const again = put('button', {type:'button'}, 'Try again'); again.onclick = () => location.reload(); $('loading-words').textContent = 'The workshop could not open.'; $('loading').append(again); });
 // Read-only hook for automated browser checks.
 globalThis.workshopDebug = {get play() { return game.play; }, get screen() { return screen; }, get prize() { return F.prize; }, toClient:(col, row) => { const [x, y] = game.toStage(col, row); return [offX+x*scale, y*scale]; }, at:(x, y) => [offX+x*scale, y*scale], save:() => structuredClone(stock()), rules:() => save, go, map, party, game, arcade, bookcase, love, letters, shop, calendar, portrait, settings, atlas, sound, get shown() { return shown; }};

@@ -5,11 +5,16 @@ const workshopSheets = (() => {
   const tidy = t => { for (const [k, p] of pics) { if (pics.size <= KEEP || t-p.used < REST) return; if (!k.startsWith('avatar/')) pics.delete(k); } };   // the longest unused come first
   function pic(url) {
     const t = performance.now(); let p = pics.get(url); if (p) { pics.delete(url); pics.set(url, p); p.used = t; tidy(t); if (p.failed && t-p.failed > 6000) p = null; else return p.ready ? p.img : null; }
-    p = {img:new Image(), ready:false, failed:0, used:t}; p.img.onload = () => { p.ready = true; }; p.img.onerror = () => { p.failed = performance.now(); }; p.img.src = url; pics.set(url, p);
+    p = {img:new Image(), ready:false, failed:0, used:t}; p.img.onload = () => { p.ready = true; }; p.img.onerror = () => { p.failed = performance.now(); }; workshopFiles.image(p.img, url); pics.set(url, p);
     tidy(t); return null;
   }
-  // The last few hundred small shapes made from the sheets: silhouettes, stickers.
-  function shape(key, make) { let c = shapes.get(key); if (c) { shapes.delete(key); shapes.set(key, c); return c; } c = make(); if (c) { shapes.set(key, c); if (shapes.size > 160) shapes.delete(shapes.keys().next().value); } return c; }
+  // Small shapes made from the sheets: silhouettes, clothes, stickers. They may fill ROOM bytes; then those not drawn for a while go, oldest first.
+  const ROOM = 40e6; let full = 0; const weight = c => c.width*c.height*4;
+  function shape(key, make) {
+    const t = performance.now(); let e = shapes.get(key); if (e) { shapes.delete(key); shapes.set(key, e); e.t = t; return e.c; }
+    const c = make(); if (!c) return c; shapes.set(key, {c, t}); full += weight(c);
+    if (full > ROOM) for (const [k, old] of shapes) { if (full < ROOM*.7 || t-old.t < REST*2) break; shapes.delete(k); full -= weight(old.c); old.c.width = old.c.height = 0; } return c;
+  }
   const waiting = (g, x, y, r) => { g.save(); g.globalAlpha *= .5; g.fillStyle = 'rgba(255,240,210,.16)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); };
   // A toy in a square of `size` whose middle is (x, y); it stands on the bottom edge of that square. `ghost` draws only its shape in that colour.
   function toy(g, id, x, y, size, ghost) {

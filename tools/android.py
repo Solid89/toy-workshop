@@ -28,7 +28,7 @@ def main(framework, dx):
     page = (DIST / "index.html").read_text(encoding="utf-8")
     note = "<script>globalThis.workshopOffline={text:'The whole game is on this phone. No internet needed.',ready:true}</script>"
     (game / "index.html").write_text(page.replace("</head>", note + "</head>", 1), encoding="utf-8")
-    for folder in ("audio", "toys", "avatar", "scenes"):
+    for folder in ("art", "audio", "toys", "avatar", "scenes"):
         shutil.copytree(DIST / folder, game / folder)
 
     run("aapt2", "compile", "--dir", ANDROID / "res", "-o", work / "res.zip")

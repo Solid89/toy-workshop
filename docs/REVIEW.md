@@ -75,11 +75,24 @@ Measured at iPhone size and sharpness with the processor slowed four times (`tes
 - One long session of 250 levels does not grow.
 - All 20 worlds have their own cloth, railway, toys, music and arrival scene. The puzzle bench looks the same everywhere on purpose, to stay true to the approved screenshots.
 
+## Loading, saving and memory, December 24, 2026
+
+| | Before | After |
+|---|---|---|
+| The page itself, packed | 5.8 MB | 0.5 MB |
+| Download for an update of the program | 6.2 MB with the icons | 0.5 MB |
+| First visit until it opens (10 Mbit, slowed processor) | 9.5 s | 7.6 s |
+| Opening it from the phone (slowed processor) | 4.5 s | 4.0 s |
+| One save late in the game | 20 ms | 5 ms |
+| Clothes and stickers kept in memory | up to 160 pictures, no limit in bytes (over 150 MB) | 40 MB, more only while all are on screen |
+
+Looked at and left alone: the effects take about 70 MB once unpacked. One channel would halve that, but they are truly stereo and would lose width and up to 4 dB. Unpacking the pictures ahead of the first screen gained nothing.
+
 ## Offline
 
 - Web version (`dist/offline`): the first visit stores all of it; after that it opens and plays without a network. iPhone and Android. It needs an https address.
 - Android app (`dist/toy-workshop.apk`): everything inside, and no permission to use the internet at all.
-- The private Claude page can never work offline: it does not allow the helper program (a service worker) that keeps a page on the phone.
+- The private Claude page cannot be opened offline: Claude does not allow the helper program (a service worker) that keeps a page on the phone. Once open and loaded it plays on without a network.
 
 ## Not checked
 

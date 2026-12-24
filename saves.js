@@ -44,21 +44,28 @@ const workshopSaves = (() => {
     return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics,music:on,loud:dial(set.loud,none.settings.loud),tune:dial(set.tune,none.settings.tune),symbols:flag(set.symbols,false)},practiceBestMoves:Object.fromEntries(Object.entries(practice)),stars:tally(s.stars,3),perfect:tally(s.perfect,1),...extras};
   }
   function open(storage) {
+    // What was read or written last, with the very text it stands for: as long as the store still holds that text, nothing is read apart again.
+    let last=null;
     function inspect() {
       const raw = [storage.getItem(key),storage.getItem(backup)];
+      if(last&&raw[0]===last.raw[0]&&raw[1]===last.raw[1]) return {state:structuredClone(last.state), recovered:false};
+      last=null;
       // Never overwrite a newer schema, even if an older backup exists.
       for (const r of raw) { if(r !== null) { let v; try {v=JSON.parse(r)?.version;} catch {} if(Number.isInteger(v)&&v>1) throw Error('Save requires newer game'); } }
       const valid = raw.map(r=>{try{return decode(r);}catch{return null;}});
       const best = valid.filter(Boolean).sort((a,b)=>b.revision-a.revision)[0];
       if (!best && raw.some(r=>r!==null)) throw Error('No recoverable save');
+      if(best&&best===valid[0]) last={raw,state:structuredClone(best)};
       return {state:best ?? defaults(), recovered:!!best && best!==valid[0]};
     }
     function commit(next) {
       const current=inspect().state;
       if(next.revision!==current.revision) throw Error('Stale save revision');
       const candidate=decode(JSON.stringify({...next,version:1,revision:current.revision+1}));
-      storage.setItem(backup,JSON.stringify(current));
-      storage.setItem(key,JSON.stringify(candidate));
+      const before=last?last.raw[0]:JSON.stringify(current),after=JSON.stringify(candidate);last=null;
+      storage.setItem(backup,before);
+      storage.setItem(key,after);
+      last={raw:[after,before],state:structuredClone(candidate)};
       return candidate;
     }
     return {load:inspect,commit};

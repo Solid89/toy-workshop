@@ -6,7 +6,7 @@ const workshopSound = (() => {
   let ctx = null, bus = null, room = null, sheet = null, skew = 0, asked = 0, settings = {sound:true, music:true, haptics:true, loud:1, tune:.7}, away = false;
   // ----- files -----
   const bytes = new Map(), tunes = new Map();
-  const load = url => { if (!bytes.has(url)) bytes.set(url, fetch(url).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { bytes.delete(url); throw e; })); return bytes.get(url); };
+  const load = url => { if (!bytes.has(url)) bytes.set(url, workshopFiles.get(url).catch(e => { bytes.delete(url); throw e; })); return bytes.get(url); };
   const decode = async url => { const raw = await load(url); bytes.delete(url); return ctx.decodeAudioData(raw); };
   function start() {
     if (ctx) return true;
