@@ -19,8 +19,13 @@ const workshopEvents = (() => {
     ['nov','Thankful Table',['pilgrimturkey','cornucopia','pumpkinpie','paradeballoon'],'hat-leaves',['#a1461c','#f6d9a6'],'So much to be grateful for.'],
     ['dec','Christmas Workshop',['santa','xmastree','nutcracker','santasleigh'],'hat-santahat',['#b3222c','#e9f5df'],'The busiest month in the workshop.']];
   // What the blocks carry while a month's event is on: one, many. LOT of them win a prize, again and again; GOLDEN win the golden one for the bookcase, once.
-  const TOKENS = {jan:['snowflake','snowflakes'], feb:['heart','paper hearts'], mar:['clover','clovers'], apr:['egg','eggs'], may:['blossom','blossoms'], jun:['seashell','seashells'], jul:['star','sparkler stars'], aug:['pineapple','pineapples'], sep:['acorn','acorns'], oct:['pumpkin','pumpkins'], nov:['leaf','leaves'], dec:['candy cane','candy canes']}, LOT = 30, GOLDEN = 200;
-  const STEPS = [8, 20, 36, 56, 80], SHORT = [12, 24], OURS = [6, 14, 24, 36];
+  const TOKENS = {jan:['snowflake','snowflakes'], feb:['heart','paper hearts'], mar:['clover','clovers'], apr:['egg','eggs'], may:['blossom','blossoms'], jun:['seashell','seashells'], jul:['star','sparkler stars'], aug:['pineapple','pineapples'], sep:['acorn','acorns'], oct:['pumpkin','pumpkins'], nov:['leaf','leaves'], dec:['candy cane','candy canes']}, LOT = 30, GOLDEN = 600;
+  // The stars each prize takes. Ten new levels bring about 28: a month's last prize is some two weeks of that, a big day's last one three to four days.
+  const STEPS = [40, 100, 180, 280, 400], SHORT = [45, 90], OURS = [30, 65, 105, 150];
+  // Until December 24, 2026 they were far easier. What was won under those goals keeps its place on the new ladder: the same prizes won, and as far toward the next.
+  const EASY = {STEPS:[8, 20, 36, 56, 80], SHORT:[12, 24], OURS:[6, 14, 24, 36], GOLDEN:200};
+  const climbed = (key, n) => { const id = key.slice(0, key.lastIndexOf('-')), kind = MONTHS.some(m => m[0] === id) ? 'STEPS' : DAYS.some(d => d[0] === id) ? 'SHORT' : 'OURS', was = [0, ...EASY[kind]], now = [0, ...{STEPS, SHORT, OURS}[kind]], k = was.findLastIndex(v => v <= n); return k === was.length-1 ? now[k]+n-was[k] : now[k]+Math.floor((n-was[k])/(was[k+1]-was[k])*(now[k+1]-now[k])); };
+  const carried = n => n*GOLDEN/EASY.GOLDEN;
   // The big days: from and to, the toy, something to wear.
   const DAYS = [
     ['newyear','New Year’s Eve',y => [at(y, 12, 29), at(y+1, 1, 3)],'midnightclock','face-stars',['#1d2f6f','#ffe08a'],'Three, two, one…'],
@@ -58,6 +63,6 @@ const workshopEvents = (() => {
   // How long is left, in the largest units that matter.
   function left(ms) { const s = Math.max(0, Math.floor(ms/1000)), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return d > 1 ? d + ' days' : d === 1 ? '1 day ' + h + 'h' : h > 0 ? h + 'h ' + m + 'm' : m > 0 ? m + 'm ' + two(s%60) + 's' : s + 's'; }
   const short = ms => { const h = ms/36e5; return h >= 24 ? Math.floor(h/24) + 'd' : h >= 1 ? Math.floor(h) + 'h' : Math.max(1, Math.floor(h*60)) + 'm'; };
-  return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, HIS, STEPS, SHORT, OURS, TOKENS, LOT, GOLDEN};
+  return {all, active, next, left, short, easter, MONTHS, DAYS, PRIVATE, HIS, STEPS, SHORT, OURS, TOKENS, LOT, GOLDEN, EASY, climbed, carried};
 })();
 if (typeof module !== 'undefined') module.exports = workshopEvents;

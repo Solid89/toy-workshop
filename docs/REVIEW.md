@@ -55,13 +55,15 @@ Inside every ten levels from 61 on, the boards were put in a new order by weight
 
 Ten levels a day, one daily puzzle, two good deeds, tokens as an ordinary player finds them.
 
-| Player | Levels reached | Chests | Toys | Coins left |
-|---|---|---|---|---|
-| Wins 92%, 8 of 10 with three stars, 75 days | 694 | 11 | 255 of 695 | 90,000 |
-| Wins 80%, just over half with three stars, 60 days | 473 | 3 | 125 | 61,000 |
-| Wins 70%, a third with three stars, 60 days | 404 | 1 | 112 | 51,000 |
+Goals and prizes as of December 24, 2026, 60 days; in brackets the same player under the rules of the day before.
 
-- The kinder toy hunt card roughly doubled the chests of an ordinary player (before: 2 in 838 levels).
+| Player | Levels reached | Scratches won | Chests | Ordinary toys | A month's last prize |
+|---|---|---|---|---|---|
+| 10 levels a day, wins 92%, 8 of 10 with three stars | 550 | 295 (141) | 19 (9) | 72 (173) | day 16 (5) |
+| 10 a day, wins 80%, just over half with three stars | 458 | 192 (47) | 12 (3) | 48 (99) | day 19 or 20 (5) |
+| 5 a day, wins 80%, just over half with three stars | 232 | 138 (26) | 9 (1) | 32 (51) | not reached (9) |
+
+- Fewer toys, and nearly all of them out of a chest that took about 15 scratches.
 - Chests are still rare for some, so a note from him also comes with every fifth daily puzzle.
 - The coins are what is left when nothing is bought. The outfit shop now gives them a use: four things a day, 600 to 1,800 each.
 

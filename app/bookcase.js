@@ -50,9 +50,9 @@ const workshopBookcase = (() => {
     }
     // ----- one toy up close -----
     function hint(q, id) {
-      if (q.kind === 'love') return 'Every seventh love note wins one of these.'; if (q.kind === 'trophy') { const w = +id.slice(2); return 'Finish every level of ' + C.WORLDS[w-1] + ' to win this trophy.'; }
+      if (q.kind === 'love') return 'Every twentieth love note wins one of these.'; if (q.kind === 'trophy') { const w = +id.slice(2); return 'Finish every level of ' + C.WORLDS[w-1] + ' to win this trophy.'; }
       if (q.kind === 'event') { const at = new Date(), e = workshopEvents.all(at, save().peek().days).filter(e => e.end > at && e.prizes.some(p => p[2] === id)).sort((a, b) => a.start-b.start)[0]; const months = 'January February March April May June July August September October November December'.split(' '), private_ = {'ev-birthday':'your birthday', 'ev-anniversary':'your anniversary'}[q.id]; if (e && e.start <= at) return 'Limited edition! Win it now in ' + e.name + '.'; if (q.id === 'ev-gold') { const i = q.items.findIndex(([k]) => k === id), [one, many] = workshopEvents.TOKENS[i]; return 'Made of gold! Collect ' + workshopEvents.GOLDEN + ' ' + many + ' from the blocks in ' + months[i] + '.'; } if (private_) return 'Limited edition. It comes around ' + private_ + '. Set the date in the settings.'; const i = workshopEvents.MONTHS.findIndex(m => m[2].includes(id)), d = workshopEvents.DAYS.find(m => m[3] === id); return 'Limited edition. It comes back ' + (i >= 0 ? 'in ' + months[i] : 'for ' + d?.[1]) + '.'; }
-      return 'Win toys from treasure chests, the wheel, and the levels on the map that have a toy waiting.';
+      return 'Win toys from treasure chests, from a whole world with every star, and now and then on the wheel.';
     }
     function tap(q, id, word) { const own = have()[id]; if (save().peek().fresh[id]) return unpack.start(id); look = {q, id, word, own, t0:now()}; sfx(own ? 'hop' : 'open'); refresh(); }
     const LY = () => H()*.42;

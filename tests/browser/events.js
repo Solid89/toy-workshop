@@ -2,7 +2,7 @@
 // leaves and the other moves up. The month gets its party too, but its card stays: what it hides on the blocks goes on. Give a folder to keep pictures.
 const kit=require('./kit.js'),path=require('node:path'),shots=process.argv[2];
 (async()=>{let bad=0;const check=(name,ok)=>{if(!ok)bad++;if(!ok||process.env.LOUD)console.log(ok?'ok   ':'FAIL ',name);},XMAS='christmas-2026',DEC='dec-2026';
-  const o=await kit.open({date:'2026-12-23T10:00:00',dpr:shots?2:1,save:kit.saved(3,s=>{s.events={[XMAS]:23,[DEC]:74};s.hearts=5;s.daily={day:'2026-12-23',count:1};s.love.day='2026-12-23';},'2026-12-23T10:00:00')}),{p,press}=o;
+  const o=await kit.open({date:'2026-12-23T10:00:00',dpr:shots?2:1,save:kit.saved(3,s=>{s.marks[kit.C.RULES]=1;s.events={[XMAS]:89,[DEC]:395};s.hearts=5;s.daily={day:'2026-12-23',count:1};s.love.day='2026-12-23';},'2026-12-23T10:00:00')}),{p,press}=o;
   const shot=n=>shots&&p.screenshot({path:path.join(shots,n+'.png')}),labels=()=>p.evaluate(()=>[...document.querySelectorAll('#hits button')].map(b=>b.getAttribute('aria-label'))),party=()=>p.evaluate(()=>workshopDebug.party.state),icon=()=>p.evaluate(()=>workshopDebug.arcade.icons().find(c=>c.id==='event')?.events.map(e=>e.id)??null);
   await p.waitForTimeout(1600);await shot('two');check('both events are on the map, the first to end on top',(await icon()).join()==='christmas,dec');check('and the button names both',(await labels()).includes('Christmas Week and Christmas Workshop'));
   async function finish(n,id,name,left){
@@ -15,5 +15,5 @@ const kit=require('./kit.js'),path=require('node:path'),shots=process.argv[2];
   await p.reload();await o.ready();await p.waitForTimeout(500);check('no second party after a restart',!(await party())&&(await icon()).join()==='dec');
   await finish(5,'dec','Christmas Workshop','');check('its button is still there',(await labels()).includes('Christmas Workshop'));await p.reload();await o.ready();await p.waitForTimeout(500);check('and it gets no second party',!(await party()));
   // finished on an earlier version, or closed before the party: it is held as soon as the map opens
-  await o.use(kit.saved(3,s=>{s.events={[XMAS]:40};s.daily={day:'2026-12-23',count:1};s.love.day='2026-12-23';},'2026-12-23T10:00:00'));await p.waitForFunction(()=>workshopDebug.party.state?.event,null,{timeout:6000}).catch(()=>{});check('a party that was missed is held later',(await party())?.event==='christmas');
+  await o.use(kit.saved(3,s=>{s.events={[XMAS]:40};delete s.marks[kit.C.RULES];s.daily={day:'2026-12-23',count:1};s.love.day='2026-12-23';},'2026-12-23T10:00:00'));await p.waitForFunction(()=>workshopDebug.party.state?.event,null,{timeout:6000}).catch(()=>{});check('a party that was missed is held later',(await party())?.event==='christmas');
   check('no errors '+(o.errors[0]??''),!o.errors.length);console.log(bad?bad+' problems':'Events: all right');await o.close();process.exit(bad?1:0);})();

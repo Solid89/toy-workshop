@@ -14,16 +14,16 @@ test('a lost star or a lost level takes one off the card, and three make a scrat
   const {g}=at(QUIET,70);g.win(71,9);g.win(72,9);a.equal(g.peek().stamps,2);a.equal(g.lose(73).stamps,2);a.equal(g.peek().stamps,1);g.win(73,9,1);a.equal(g.peek().stamps,0);g.lose(74);a.equal(g.peek().stamps,0);
   g.win(74,9);g.win(75,9);const was=g.peek().hunt.plays;g.win(76,9);a.equal(g.peek().stamps,0);a.ok(g.peek().hunt.plays>was);
 });
-test('tokens carried home add up, pay every thirty, and the golden toy comes at two hundred',()=>{
-  const {g}=at(QUIET,100);let got=[],gold=0;for(let n=101;n<=140;n++){const r=g.win(n,9,1,0,5);got.push(...r.prizes);const t=r.prizes.find(p=>p.kind==='token');a.equal(t.amount,5);a.equal(t.points,(n-100)*5);gold+=r.prizes.some(p=>p.id==='gold-oct');}
-  a.equal(g.peek().tokens['oct-2026'],200);a.equal(gold,1);a.equal(g.peek().shelf['gold-oct'],1);a.equal(g.win(5,9,0,0,5).prizes.find(p=>p.kind==='token').amount,1,'a replay gives one at most');a.ok(g.live().some(e=>e.token),'the month goes on');
+test('tokens carried home add up, pay every thirty, and the golden toy comes at six hundred',()=>{
+  const {g}=at(QUIET,100);let got=[],gold=0;for(let n=101;n<=220;n++){const r=g.win(n,9,1,0,5);got.push(...r.prizes);const t=r.prizes.find(p=>p.kind==='token');a.equal(t.amount,5);a.equal(t.points,(n-100)*5);gold+=r.prizes.some(p=>p.id==='gold-oct');}
+  a.equal(g.peek().tokens['oct-2026'],600);a.equal(gold,1);a.equal(g.peek().shelf['gold-oct'],1);a.equal(g.win(5,9,0,0,5).prizes.find(p=>p.kind==='token').amount,1,'a replay gives one at most');a.ok(g.live().some(e=>e.token),'the month goes on');
 });
 test('tokens count double while a big day is on, and there are none without a month event to carry them',()=>{
   const {g}=at('2026-10-30T12:00:00',100);a.ok(g.double());a.equal(g.win(101,9,0,0,3).prizes.find(p=>p.kind==='token').amount,6);
   for(const [k,[one,many]] of Object.entries(E.TOKENS))a.ok(one&&many&&C.toy('gold-'+k),k);
 });
-test('one puzzle a day from level 31 on: it pays once, costs nothing, and every fifth brings a toy',()=>{
-  a.equal(at(QUIET,29).g.puzzle(),null);const {g,to}=at(QUIET,40);const ids=[];for(let d=0;d<10;d++){to('2026-11-'+String(2+d).padStart(2,'0')+'T12:00:00');const q=g.puzzle();a.equal(q.done,0);ids.push(q.id);a.equal(g.puzzle().id,q.id);const r=g.winPuzzle(9,0,2);a.equal(r.coins,C.PUZZLE);a.equal(r.prizes.some(p=>p.kind==='toy'&&!p.event),(d+1)%5===0,'day '+d);a.equal(g.puzzle().done,1);const again=g.winPuzzle(9,0,5);a.equal(again.coins,0);a.deepEqual(again.prizes,[]);}
+test('one puzzle a day from level 31 on: it pays once, costs nothing, and every fifth brings two scratches',()=>{
+  a.equal(at(QUIET,29).g.puzzle(),null);const {g,to}=at(QUIET,40);const ids=[];for(let d=0;d<10;d++){to('2026-11-'+String(2+d).padStart(2,'0')+'T12:00:00');const q=g.puzzle();a.equal(q.done,0);ids.push(q.id);a.equal(g.puzzle().id,q.id);const r=g.winPuzzle(9,0,2);a.equal(r.coins,C.PUZZLE);a.ok(!r.prizes.some(p=>p.kind==='toy'));a.equal(r.prizes.find(p=>p.kind==='scratch').amount,(d+1)%5===0?2:1,'day '+d);a.equal(g.puzzle().done,1);const again=g.winPuzzle(9,0,5);a.equal(again.coins,0);a.deepEqual(again.prizes,[]);}
   a.equal(new Set(ids.slice(0,8)).size,8,'each is seen once before one returns');a.equal(g.peek().completedThrough,40);
   const few=at(QUIET,40,null,{puzzles:[900,900,1]}).g;a.equal(few.puzzle().id,2,'one with blocks she has not met waits');
 });

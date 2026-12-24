@@ -50,7 +50,7 @@ const workshopArcade = (() => {
     // ----- daily gift: the map stays behind it -----
     let gift = {};
     function drawGift() {
-      const t = age(), cy = H()*.47, land = spring(t/520), wait = clamp((t-560)/640), shake = wait < 1 ? Math.sin(t/28)*.05*wait : 0, open = clamp((t-1200)/520); if (F.prize) return; dim(.72*soft(t/240)); if (t > 1240 && gift.got) { const got = gift.got; gift.got = null; sprinkle(512, cy-90, 46, 900, ['#ffa13d','#27a5a0','#fbefd2','#ffd65c']); const day = (save().peek().daily.count-1)%7+1; F.award(got, 'Today’s gift', () => { go('map'); fly(got); }, {note:day < 7 ? 'Day ' + day + ' of 7. A new toy waits on day 7.' : 'Day 7 of 7. See you tomorrow!'}); return; }
+      const t = age(), cy = H()*.47, land = spring(t/520), wait = clamp((t-560)/640), shake = wait < 1 ? Math.sin(t/28)*.05*wait : 0, open = clamp((t-1200)/520); if (F.prize) return; dim(.72*soft(t/240)); if (t > 1240 && gift.got) { const got = gift.got; gift.got = null; sprinkle(512, cy-90, 46, 900, ['#ffa13d','#27a5a0','#fbefd2','#ffd65c']); const day = (save().peek().daily.count-1)%7+1; F.award(got, 'Today’s gift', () => { go('map'); fly(got); }, {note:day < 7 ? 'Day ' + day + ' of 7. Two scratches wait on day 7.' : 'Day 7 of 7. See you tomorrow!'}); return; }
       if (!gift.popped && t > 1200) { gift.popped = true; sfx('gift'); } g.save(); g.translate(512, cy-(1-land)*560); g.rotate(shake); g.scale(1.25, 1.25);
       if (open <= 0) fit('gift', 0, 0, 380); else { g.globalAlpha = 1-soft((t-1500)/300); g.drawImage(img.gift_box, -146, -46, 292, 292*img.gift_box.height/img.gift_box.width); g.save(); g.translate(open*190, -90-420*open+260*open*open); g.rotate(open*1.5); fit('gift_lid', 0, 0, 340); g.restore(); } g.restore();
     }

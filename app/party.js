@@ -11,7 +11,7 @@ const workshopStickers = (() => {
     z.shadowColor = 'rgba(0,0,0,.5)'; z.shadowBlur = 9; z.shadowOffsetY = 6; z.drawImage(b, 0, 0); z.shadowColor = 'transparent'; z.drawImage(a, 0, 0); z.globalCompositeOperation = 'source-atop'; const v = z.createLinearGradient(0, 0, SIZE*.8, SIZE); v.addColorStop(0, 'rgba(255,255,255,.34)'); v.addColorStop(.36, 'rgba(255,255,255,.08)'); v.addColorStop(.38, 'rgba(255,255,255,0)'); z.fillStyle = v; z.fillRect(0, 0, SIZE, SIZE); return c;
   }
   function art(q, p) { const m = SIZE/2; if (p.kind === 'coins') { F.fit('coins', m, m-22, 150, q); D.text(q, '+'+p.amount, m, m+66, 58, '#ffe27a', 800, 'center', 6); return; } if (p.kind === 'event') { workshopStars.star(q, m, m, 84); D.text(q, '+'+p.amount, m, m+10, 62, '#fffdf2', 800, 'center', 6); return; }
-    F.picture(p, m, m, p.kind === 'item' ? 214 : p.kind === 'spin' ? 196 : 212, q); if (p.amount > 1 && p.kind !== 'heart') D.text(q, '×'+p.amount, m+64, m+76, 56, '#fffdf2', 800, 'center', 6); }
+    F.picture(p, m, m, p.kind === 'item' ? 214 : p.kind === 'spin' ? 196 : 212, q); if (p.kind === 'scratch' && p.amount > 1) { q.fillStyle = '#a8231c'; q.beginPath(); q.arc(m+66, m+62, 38, 0, 7); q.fill(); D.text(q, '×'+p.amount, m+66, m+64, 46, '#fff3d4', 900); } else if (p.amount > 1 && p.kind !== 'heart') D.text(q, '×'+p.amount, m+64, m+76, 56, '#fffdf2', 800, 'center', 6); }
   function make(p) { if (!F || !ready(p)) return BLANK; return S.shape(['st', p.kind, p.id, p.amount, p.reward, p.name].join(), () => cut(q => art(q, p))) ?? BLANK; }
   // The sticker row of the winner screen: slapped on one after another. The name of each can be read out, or seen by touching it.
   let run = 0;
@@ -31,7 +31,7 @@ const workshopStickers = (() => {
   function eventBar(canvas, e, points, amount, {calm = false, wait = 0} = {}) {
     const mine = run, q = canvas.getContext('2d'), t0 = performance.now(), was = points-amount, [need, kind, id] = e.prizes.find(p => p[0] > was) ?? e.prizes.at(-1), from = e.prizes.findLast(p => p[0] <= was)?.[0] ?? 0, [dark, light] = e.colors; canvas.width = 660; canvas.height = 112; const part = v => Math.max(0, Math.min(1, (v-from)/(need-from)));
     const step = () => { if (mine !== run || !canvas.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now()-t0-wait)/700)), k = calm ? 1 : 1-(1-u)**3, at = part(was+amount*k); q.clearRect(0, 0, 660, 112); q.fillStyle = D.mix(dark, '#000000', .35); D.round(q, 12, 10, 636, 92, 46); q.fill(); q.lineWidth = 3; q.strokeStyle = D.mix(dark, '#ffffff', .35); q.stroke();
-      F.picture({kind, id}, 74, 56, 98, q); q.fillStyle = 'rgba(0,0,0,.45)'; D.round(q, 138, 62, 330, 24, 12); q.fill(); q.fillStyle = '#ffc93d'; D.round(q, 140, 64, Math.max(20, 326*at), 20, 10); q.fill(); F.fitText(e.name, 140, 40, 31, 330, light, 'left', q); workshopStars.star(q, 512, 56, 25); D.text(q, Math.min(need, Math.round(was+amount*k)) + '/' + need, 548, 59, 31, '#fffdf2', 800, 'left');
+      F.picture({kind, id}, 74, 56, 98, q); q.fillStyle = 'rgba(0,0,0,.45)'; D.round(q, 138, 62, 330, 24, 12); q.fill(); q.fillStyle = '#ffc93d'; D.round(q, 140, 64, Math.max(20, 326*at), 20, 10); q.fill(); F.fitText(e.name, 140, 40, 31, 330, light, 'left', q); workshopStars.star(q, 512, 56, 25); F.fitText(Math.min(need, Math.round(was+amount*k)) + '/' + need, 544, 59, 31, 92, '#fffdf2', 'left', q);
       if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
   }
   // What came off the blocks: this month's tokens, on their way to the next prize.

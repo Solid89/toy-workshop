@@ -37,7 +37,7 @@ const workshopSaves = (() => {
     // `puzzle` today's daily puzzle: which one, where the next is looked for, how many she has solved, and whether today's is done.
     const goods=v=>{if(v===undefined)return {...none.shop,list:[]};if(!v||typeof v!=='object'||!Array.isArray(v.list)||v.list.length>8||!v.list.every(k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,40}$/.test(k))||!integer(v.his)||v.his>1)bad();return {day:day(v.day),his:v.his,list:[...v.list]};};
     const none=defaults(),hearts=s.hearts===undefined?HEARTS:integer(s.hearts)&&s.hearts<=HEARTS?s.hearts:bad();
-    const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel===undefined?undefined:{last:0,...s.wheel},none.wheel,{last:6}),hunt:hunted(s.hunt),shelf:tally(s.shelf,1),love:deeds(s.love),
+    const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel===undefined?undefined:{last:0,...s.wheel},none.wheel,{last:7}),hunt:hunted(s.hunt),shelf:tally(s.shelf,1),love:deeds(s.love),
       stamps:s.stamps===undefined?0:integer(s.stamps)&&s.stamps<3?s.stamps:bad(),marks:tally(s.marks,1),closet:tally(s.closet,1),fresh:tally(s.fresh,1),feted:tally(s.feted,1),pep:s.pep===undefined?0:integer(s.pep)?s.pep:bad(),look:words(s.look,/^[a-z0-9#-]{0,40}$/),events:tally(s.events,99999),days:special(s.days),
       stuck:counts(s.stuck,none.stuck),tokens:tally(s.tokens,999999),shop:goods(s.shop),puzzle:counts(s.puzzle,none.puzzle,{done:1})};
     const dial=(v,d)=>v===undefined?d:integer(v)&&v<=10?v:bad(),set=s.settings,flag=(v,d)=>v===undefined?d:typeof v==='boolean'?v:bad(),on=flag(set.music,true);
