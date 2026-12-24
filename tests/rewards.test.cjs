@@ -101,17 +101,20 @@ test('another idea costs nothing and pays nothing, and a finished task is not of
 });
 test('two events at once: the first to end comes first, a finished one steps aside after one party',()=>{
   let now=new Date(2026,11,22,12);const g=game(()=>now),names=l=>l.map(e=>e.id).join();a.equal(names(g.running()),'christmas,dec');a.equal(names(g.unfeted()),'');const r=climb(g,1,30);a.equal(r.flatMap(q=>q.prizes).filter(p=>p.kind==='event'&&p.whole).map(p=>p.id).join(),'christmas');
-  a.equal(names(g.running()),'dec');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');climb(g,31,134);a.equal(names(g.running()),'dec','a month stays on the map: its tokens go on');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,2);
+  a.equal(names(g.running()),'dec');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');climb(g,31,164);a.equal(names(g.running()),'dec','a month stays on the map: its tokens go on');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,2);
 });
 test('the daily gift is paid once a day through a week of gifts, with two scratches on the seventh',()=>{
   let day=1;const g=game(()=>new Date(2026,7,day,12)),got=[];for(day=1;day<=14;day++){a.ok(g.giftReady());got.push(g.claimGift()[0]);a.equal(g.claimGift(),null);}
   a.deepEqual(got.map(p=>[p.kind,p.amount??1]),[...C.GIFTS,...C.GIFTS]);
 });
-test('stars count toward every event that is on; each rung pays once, and never after the event ends',()=>{
-  let now=new Date(2026,11,22,12);const g=game(()=>now);a.deepEqual(g.live().map(e=>e.key),['christmas-2026','dec-2026']);const r=climb(g,1,14);
-  a.equal(g.state().events['dec-2026'],42);a.ok(r[13].prizes.some(p=>p.id==='santa'&&p.event==='dec'));a.ok(!r.slice(0,13).some(q=>q.prizes.some(p=>p.event)),'nothing before that');climb(g,15,34);const s=g.state();a.ok(s.shelf.stockingkitten&&s.closet['body-xmas']&&s.shelf.xmastree&&!s.shelf.nutcracker);
-  now=new Date(2027,0,20);climb(g,35,48);a.equal(g.state().events['dec-2026'],102);a.equal(g.state().events['jan-2027'],42);a.ok(g.state().shelf.snowglobe&&!g.state().shelf.nutcracker);
-  now=new Date(2027,11,2);climb(g,49,109);a.ok(g.state().shelf.nutcracker,'next year brings another chance');
+test('events take turns: a star counts for one of them, the big day before its month; each rung pays once, and never after the event ends',()=>{
+  let now=new Date(2026,11,22,12);const g=game(()=>now),won=q=>q.prizes.filter(p=>p.event).map(p=>p.id).join();a.deepEqual(g.live().map(e=>e.key),['christmas-2026','dec-2026']);let r=climb(g,1,29);
+  a.equal(g.state().events['christmas-2026'],87);a.ok(!g.state().events['dec-2026'],'the month waits');a.equal(won(r[14]),'stockingkitten');a.equal(r.filter(won).length,1,'one prize at a time');a.ok(r.every(q=>q.prizes.filter(p=>p.kind==='event').length===1));
+  r=climb(g,30,30);a.equal(won(r[0]),'body-xmas');
+  climb(g,31,64);const s=g.state();a.ok(s.shelf.stockingkitten&&s.closet['body-xmas']&&s.shelf.xmastree&&!s.shelf.nutcracker);a.equal(s.events['christmas-2026'],90);a.equal(s.events['dec-2026'],102);
+  now=new Date(2026,11,30,12);a.deepEqual(g.live().map(e=>e.id),['newyear','dec'],'the month comes last even when it ends first');climb(g,65,66);a.equal(g.state().events['newyear-2026'],6);a.equal(g.state().events['dec-2026'],102);
+  now=new Date(2027,0,28);climb(g,67,80);a.equal(g.state().events['dec-2026'],102);a.equal(g.state().events['jan-2027'],42);a.ok(g.state().shelf.snowglobe&&!g.state().shelf.nutcracker);
+  now=new Date(2027,11,2);climb(g,81,141);a.ok(g.state().shelf.nutcracker,'next year brings another chance');
 });
 test('a save from before the harder goals keeps what it won, stands as far along the new ladder, and is moved up only once',()=>{
   const clock=at(2026,12,24),open=(events,tokens={},shelf={},feted={})=>{const m=mem(),g=C.open(m,{clock,random:()=>.5}),s=g.state();delete s.marks[C.RULES];Object.assign(s,{events,tokens,shelf,feted});m.setItem('toy-workshop.save',JSON.stringify(s));return [C.open(m,{clock,random:()=>.5}),m];};
@@ -120,7 +123,7 @@ test('a save from before the harder goals keeps what it won, stands as far along
   for(let n=0;n<100;n++)for(const id of ['dec','christmas','birthday']){const [,old]={dec:[0,E.EASY.STEPS],christmas:[0,E.EASY.SHORT],birthday:[0,E.EASY.OURS]}[id],to={dec:E.STEPS,christmas:E.SHORT,birthday:E.OURS}[id];a.equal(to.filter(v=>v<=E.climbed(id+'-2026',n)).length,old.filter(v=>v<=n).length,id+' '+n);}
   const [g,m]=open({'dec-2026':60,'christmas-2026':30},{'dec-2026':200},{santa:1,xmastree:1,nutcracker:1,santasleigh:1,stockingkitten:1,'gold-dec':1},{'christmas-2026':1});a.deepEqual(g.peek().events,{'dec-2026':300,'christmas-2026':96});a.equal(g.peek().tokens['dec-2026'],360);a.equal(g.running().map(e=>e.id).join(),'dec');a.equal(g.unfeted().length,0,'no second party');
   const r=climb(g,1,3);a.ok(!r.some(q=>q.prizes.some(p=>p.event)),'nothing is won twice');a.equal(C.open(m,{clock}).peek().events['dec-2026'],309,'only once');
-  const old=JSON.parse(g.copy());delete old.marks[C.RULES];old.events={'dec-2026':20};const there=game(clock);there.paste(JSON.stringify(old));a.equal(there.peek().events['dec-2026'],100,'an older code too');there.paste(there.copy());a.equal(there.peek().events['dec-2026'],100);there.paste(there.visit(50));a.equal(there.peek().events['dec-2026'],100);there.reset();climb(there,1,1);a.equal(there.state().events['dec-2026'],3);
+  const old=JSON.parse(g.copy());delete old.marks[C.RULES];old.events={'dec-2026':20};const there=game(clock);there.paste(JSON.stringify(old));a.equal(there.peek().events['dec-2026'],100,'an older code too');there.paste(there.copy());a.equal(there.peek().events['dec-2026'],100);there.paste(there.visit(50));a.equal(there.peek().events['dec-2026'],100);there.reset();climb(there,1,1);a.equal(there.state().events['christmas-2026'],3);a.ok(!there.state().events['dec-2026']);
 });
 test('her birthday and the anniversary each bring a week of their own once the day is set',()=>{
   const now=new Date(2026,7,20,12),g=game(()=>now);a.ok(!g.live().some(e=>e.id==='birthday'));a.ok(g.special('birthday','08-22'));a.ok(g.live()[0].id==='birthday');a.throws(()=>g.special('birthday','soon'));climb(g,1,35);a.ok(g.state().shelf.birthdaybear&&g.state().shelf.gifttower&&g.state().shelf.pinata);
@@ -145,10 +148,10 @@ test('what the screen draws from is read once, stays true after every change, an
 test('what she wins stays new until she puts it away, and old saves have nothing to put away',()=>{
   const m=mem(),c=C.open(m,{clock:()=>new Date('2026-12-22T12:00:00'),random:()=>.3}),s=c.state(),[a1,b1]=C.SHOP[0].items.map(q=>q[0]);
   const old=JSON.parse(m.getItem('toy-workshop.save'));old.shelf={[a1]:1};delete old.fresh;delete old.pep;const o=mem();o.setItem('toy-workshop.save',JSON.stringify(old));a.deepEqual(C.open(o,{clock:()=>new Date('2026-12-22T12:00:00')}).waiting(),{toys:[],items:[]});
-  const key=c.live()[0].key;c.special('birthday','');let k=0;while(c.waiting().toys.length<2&&++k<40)c.win(c.current(),9);
+  const key=c.live()[0].key;c.special('birthday','');let k=0;while(c.waiting().toys.length<2&&++k<60)c.win(c.current(),9);
   const w=c.waiting();a.ok(w.toys.length>=2,'toys wait');a.equal(C.SHELVES[C.toy(w.toys[0]).shelf].kind,'event','limited editions first');
   const again=C.open(m,{clock:()=>new Date('2026-12-22T13:00:00')});a.deepEqual(again.waiting(),w,'also after closing the game');a.ok(again.put(w.toys[0]));a.ok(!again.put(w.toys[0]));a.equal(again.waiting().toys.length,w.toys.length-1);a.equal(again.peek().shelf[w.toys[0]],1,'still hers');
-  while(!again.waiting().items.length&&k++<40)again.win(again.current(),9);const it=again.waiting().items[0];a.ok(again.wear(it.split('-')[0],it));a.ok(!again.waiting().items.includes(it),'wearing it is putting it away');
+  while(!again.waiting().items.length&&k++<90)again.win(again.current(),9);const it=again.waiting().items[0];a.ok(again.wear(it.split('-')[0],it));a.ok(!again.waiting().items.includes(it),'wearing it is putting it away');
 });
 test('the robot has twenty kind lines, each with a move, and they take turns',()=>{
   const R=require('../app/robot.js'),c=C.open(mem());a.equal(R.PEP.length,40);a.equal(new Set(R.PEP.map(p=>p[1])).size,40);for(const [move,text] of R.PEP){a.ok(R.POKES.includes(move),move);a.ok(text.length<46,text);}
@@ -165,4 +168,8 @@ test('a man has a wardrobe of his own: what he wins fits him, events pay his ver
   g.become('woman');let l=g.look();a.equal(l.hair,'bun');a.equal(l.skin,'6');a.equal(l.beard,undefined);a.equal(l.body,'body-tee-coral');a.equal(g.wear('beard','beard-full'),false);g.become('man');l=g.look();a.equal(l.hair,'mquiff');a.equal(l.beard,'beard-full');
   climb(g,1,300);while(g.spins())g.spin();const won=Object.keys(g.state().closet).filter(k=>!/^(scene|frame)/.test(k));a.ok(won.length>20&&won.every(his));a.ok(g.state().closet['hat-pumpkin']&&!g.state().closet['hat-witchhat'],'the October hat is his');
   a.ok(g.waiting().items.length>20);g.become('woman');a.ok(g.waiting().items.every(hers));g.reset();a.equal(g.look(true).hair,'mquiff');
+});
+test('stars left over when an event is finished go on to the next one in the same win',()=>{
+  const m=mem(),clock=at(2026,12,24),s=C.open(m,{clock,random:()=>.5}).state();s.events={'christmas-2026':88};m.setItem('toy-workshop.save',JSON.stringify(s));const g=C.open(m,{clock,random:()=>.5}),[r]=climb(g,1,1);
+  a.deepEqual(g.peek().events,{'christmas-2026':90,'dec-2026':1});a.deepEqual(r.prizes.filter(p=>p.kind==='event').map(p=>[p.id,p.amount]),[['christmas',2],['dec',1]]);
 });

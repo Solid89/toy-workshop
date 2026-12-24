@@ -81,12 +81,12 @@ const workshopCampaign = (() => {
     function pep() { const s = state(), n = s.pep; s.pep = n+1; commit(s); return n; }
     const mark = (s, k) => { if (s.marks[k]) return false; s.marks = {...s.marks, [k]:1}; return true; };
     const live = () => events.active(clock(), peek().days, isMan(peek()));
-    // Stars won while an event is on count toward it; each rung is paid once, in the commit that reaches it.
+    // Stars go to the events in turn: the first takes what it still needs, the rest goes on to the next, and the month comes last. Each rung is paid once, in the commit that reaches it.
     // An event is whole once its last prize is won. `running` are the ones with something left to win; `unfeted` the whole ones still waiting for their party.
     const top = e => e.prizes.at(-1)[0], whole = e => (peek().events[e.key] ?? 0) >= top(e), running = () => { const all = live(); return [...all.filter(e => !whole(e)), ...all.filter(e => whole(e) && e.token)]; },   // a month goes on for its tokens
       unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
     const fete = key => { const s = state(); s.feted = {...s.feted, [key]:1}; commit(s); };
-    function cheer(s, stars) { return events.active(clock(), s.days, isMan(s)).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
+    function cheer(s, stars) { return events.active(clock(), s.days, isMan(s)).flatMap((e, i, all) => { const was = s.events[e.key] ?? 0, take = i === all.length-1 ? stars : Math.min(stars, Math.max(0, top(e)-was)), now = was+take; if (!take) return []; stars -= take; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:take, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
     // What the workshop greets her with today, once: on the day of a holiday itself, her birthday or the anniversary.
     const holiday = () => events.greetings(clock(), peek().days, isMan(peek())).find(e => !peek().feted['day-'+e.key]) ?? null, greet = key => fete('day-'+key);
     // The month's tokens carried home on the blocks, one for one.

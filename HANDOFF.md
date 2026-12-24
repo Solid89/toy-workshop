@@ -123,3 +123,8 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - Sideways (wider than 1.15 times the height) a level has its own arrangement: `measure` in `app/main.js` sets a lower, wider stage and `seats` in `app/game.js` places its three parts (header, board, tools). Anything new drawn in a level goes inside one of these parts.
 - On the map `env.apart()` moves the portrait and the icons out beside the track and enlarges them. The other screens keep their column.
 - `cost.js` takes a screen size: `node tests/browser/cost.js 1180,820,2`.
+
+## Events take turns (round 25)
+
+- A star counts for one event only. `events.active` gives the order: big days and private weeks by what ends first, the month last. `cheer` in `app/campaign.js` fills the first until its last prize is won and hands the rest on. The month's tokens are separate and always count.
+- Goals are unchanged. At ten new levels a day (about 28 stars) a month's 400 stars take some 14 days and each big day some 3, so December with all three of its big days still fits.

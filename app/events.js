@@ -1,5 +1,5 @@
 /* The calendar: one event for every month, a short one for every big day, and two private ones, her birthday and the anniversary.
-   Pure rules. Stars won on any level while an event is on count toward its prizes, and its toys can only be won while it lasts. */
+   Pure rules. Events take turns: a star counts for one of them only, a big day before the month it falls in, and an event's toys can only be won while it lasts. */
 const workshopEvents = (() => {
   const two = v => String(v).padStart(2, '0'), at = (y, m, d) => new Date(y, m-1, d), plus = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate()+n);
   const nth = (y, m, weekday, n) => { const first = at(y, m, 1).getDay(); return at(y, m, 1+(weekday-first+7)%7+7*(n-1)); };
@@ -102,7 +102,7 @@ const workshopEvents = (() => {
     kept = key; return keptList = list;
   }
   const rank = {ours:0, day:1, month:2};
-  const active = (now, days, man) => all(now, days, man).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => a.end-b.end || rank[a.kind]-rank[b.kind]);     // the one that ends first comes first
+  const active = (now, days, man) => all(now, days, man).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => (a.kind === 'month')-(b.kind === 'month') || a.end-b.end || rank[a.kind]-rank[b.kind]);     // whose turn it is: the one that ends first, and the month last
   // The next one to look forward to, within three weeks.
   const next = (now, days, man) => all(now, days, man).filter(e => e.start > now.getTime() && e.start-now.getTime() < 21*864e5).sort((a, b) => a.start-b.start || rank[a.kind]-rank[b.kind])[0] ?? null;
   // How long is left, in the largest units that matter.

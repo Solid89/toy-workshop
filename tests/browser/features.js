@@ -52,12 +52,14 @@ PARTS.lose=async({p,press,start,check,snap,save,title,shot,cell})=>{
 };
 
 // ----- every kind of block explains itself and does what it says -----
-PARTS.blocks=async({p,use,press,dialog,check,title,shot,solve})=>{
+// Too long for one go: 'blocks' starts three of these, each with every third kind.
+const blocks=third=>async({p,use,press,dialog,check,title,shot,solve})=>{
   const at={arrows:5,ice:9,shutter:14,crate:20,screw:26,keys:51,shell:61,posts:101,bonus:126,wrap:151,order:201,paint:251,turns:301,button:351,ratchet:401,swap:451,alarm:501,dark:551,rainbow:601,tied:651,padlock:701,dolls:751,bigcrate:801,gold:851,misty:901};
-  for(const [kind,n] of Object.entries(at)){await use(kit.saved(n-1,calmSave));await press('Play level');const seen=await dialog(),name=await title(),scene=await p.evaluate(()=>!document.getElementById('scene').hidden);await p.waitForTimeout(120);await p.evaluate(()=>document.querySelector('#dialog-actions .go')?.click());
+  for(const [kind,n] of Object.entries(at).filter((_,i)=>i%3===third)){await use(kit.saved(n-1,calmSave));await press('Play level');const seen=await dialog(),name=await title(),scene=await p.evaluate(()=>!document.getElementById('scene').hidden);await p.waitForTimeout(120);await p.evaluate(()=>document.querySelector('#dialog-actions .go')?.click());
     const state=()=>p.evaluate(()=>{const P=workshopDebug.play,E=P.engine;return JSON.stringify([E.snapshot(),P.level.gates.map(g=>[E.gateColor?.(g.id),E.gateOpen?.(g.id)]),E.crates?.()]);}),why=await solve(n,{steps:2}),won=await p.evaluate(n=>workshopDebug.save().completedThrough===n,n);
     check(`level ${n} explains "${name}" with a moving picture, and is won as stored`,seen&&scene&&!why&&won);if(why)console.log('     ',why);}
 };
+for(const i of [0,1,2])PARTS['blocks'+i]=blocks(i);
 
 // ----- 49 to 50 to 51: a section, a world, the winner's stickers and the map -----
 PARTS.worlds=async({p,use,press,start,check,save,title,shot,solve,count})=>{
@@ -129,5 +131,6 @@ async function run(part){
   try{await PARTS[part]({...o,check,save,count,cell,collect,title:()=>p.textContent('#dialog-title'),snap:()=>p.evaluate(()=>({...workshopDebug.play.session.snapshot(),left:workshopDebug.play.engine.snapshot().length})),shot:n=>shots&&shots!=='-'?p.screenshot({path:`${shots}/${part}_${n}.png`}):null});}catch(e){check('ran to its end: '+String(e.message).split('\n')[0],false);}
   check('no page errors',!errors.length);if(errors.length)console.log([...new Set(errors)].slice(0,3).join('\n'));await o.close();return bad;
 }
-if(only)run(only).then(bad=>process.exit(bad?1:0));
+if(only==='blocks')Promise.all([0,1,2].map(i=>run('blocks'+i))).then(b=>process.exit(b.some(Boolean)?1:0));
+else if(only)run(only).then(bad=>process.exit(bad?1:0));
 else{const {spawn}=require('node:child_process'),queue=['blocks','worlds','prizes','lose','love','rest','tools'];let bad=0;const next=()=>queue.length?new Promise(done=>spawn(process.execPath,[__filename,shots??'-',queue.shift()],{stdio:'inherit'}).on('exit',code=>{bad+=Boolean(code);done();})).then(next):null;Promise.all([next(),next(),next()]).then(()=>process.exit(bad?1:0));}
