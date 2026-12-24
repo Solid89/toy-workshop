@@ -1,0 +1,42 @@
+# Builds the iPhone and iPad app on one of GitHub's Macs, plays it in Apple's simulator, and leaves the app, the pictures and the log on the branch
+# ios-build. It runs when the app itself changes on the branch ios, or by hand; Macs use up the account's free minutes ten times as fast.
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios]
+permissions:
+  contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack the game
+        run: mkdir -p "$OUT" && python3 tools/build.py && python3 tools/ios.py
+      - name: Build for iPhone, unsigned
+        run: |
+          set -o pipefail; cd ios; xcodebuild -version
+          xcodebuild -project ToyWorkshop.xcodeproj -scheme ToyWorkshop -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$OUT/build.log" | grep -E "error|warning: |BUILD" || true
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"; cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/ToyWorkshop.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qr "$OUT/ToyWorkshop.ipa" Payload && ls -la "$OUT"
+      - name: Play it in the simulator
+        run: |
+          set -o pipefail; cd ios; xcrun simctl list devices available | tee "$OUT/devices.txt" | head -40
+          pick() { xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE '[0-9A-F-]{36}'; }
+          phone=$(pick 'iPhone 1[5-9]( Pro)? \('); pad=$(pick 'iPad'); echo "$phone $pad"
+          xcodebuild -project ToyWorkshop.xcodeproj -scheme ToyWorkshop -derivedDataPath "$RUNNER_TEMP/dt" -destination "id=$phone" CODE_SIGNING_ALLOWED=NO build-for-testing > "$OUT/test-build.log" 2>&1
+          bad=0; for id in $phone $pad; do TEST_RUNNER_SHOTS="$OUT" xcodebuild -project ToyWorkshop.xcodeproj -scheme ToyWorkshop -derivedDataPath "$RUNNER_TEMP/dt" -destination "id=$id" CODE_SIGNING_ALLOWED=NO test-without-building 2>&1 | tee -a "$OUT/test.log" | grep -E "error:|Test Case|TEST|\*\*" || bad=1; done
+          grep -qE "TEST (EXECUTE )?FAILED" "$OUT/test.log" && bad=1; exit $bad
+      - name: Hand over
+        if: always()
+        run: |
+          echo "commit ${{ github.sha }}, ${{ job.status }}" > "$OUT/result.txt"; tail -c 60000 "$OUT/build.log" > "$OUT/b" && mv "$OUT/b" "$OUT/build.log"; tail -c 200000 "$OUT/test.log" > "$OUT/t" && mv "$OUT/t" "$OUT/test.log"
+          cd "$OUT" && git init -q -b ios-build && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Built app"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-build

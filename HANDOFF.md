@@ -128,3 +128,17 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 
 - A star counts for one event only. `events.active` gives the order: big days and private weeks by what ends first, the month last. `cheer` in `app/campaign.js` fills the first until its last prize is won and hands the rest on. The month's tokens are separate and always count.
 - Goals are unchanged. At ten new levels a day (about 28 stars) a month's 400 stars take some 14 days and each big day some 3, so December with all three of its big days still fits.
+
+## The iPhone and iPad app (round 26)
+
+`ios/` is a real app: `App/Main.swift` shows the finished game full screen from files inside the app (address `workshop://game/`), so it never needs the
+internet. It adds what Safari does not have: vibration, a clipboard, and a second copy of the progress in the app's own file (`progress.json`), put back
+if the page's own store is ever lost. His notes and photos stay in the page's store only. Bundle name `app.toyworkshop.game`, iOS 16 and later.
+
+- Pack: `python3 tools/build.py && python3 tools/ios.py`, then open `ios/ToyWorkshop.xcodeproj` in Xcode.
+- Without a Mac: push to the branch `ios`. `.github/workflows/ios.yml` builds it on one of GitHub's Macs, plays level 1 in the simulator with real touches
+  (`Tests/Play.swift`) and leaves the unsigned app, pictures and logs on the branch `ios-build`.
+- An iPhone only installs a signed app, and only the owner's own Apple account can sign it.
+- The app and the web game keep separate progress: move it with the backup code in Settings.
+
+Fixed on the way: the month's collectibles had no picture for their flight back to the map, which stopped the map's drawing for 0.8 seconds after a win.

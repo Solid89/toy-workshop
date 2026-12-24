@@ -20,6 +20,7 @@ def pack(out):
         w = round(N*scale); b = bot.resize((w, w), Image.LANCZOS); im = Image.new('RGBA', (N, N)); at = ((N-w)//2, round(N*foot)-w); sh = Image.new('RGBA', (N, N)); sh.paste((70,20,0,150), at, b.getchannel('A')); im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(22)), (0, 0)); im.alpha_composite(b, at); foot < 1 and im.paste((0,0,0,0), (0, round(N*foot), N, N)); return im
     full = ground().convert('RGBA'); full.alpha_composite(face(1.0)); full = full.convert('RGB')
     for n in (512, 192, 180): full.resize((n, n), Image.LANCZOS).save(f'{dest}/icon-{n}.png', optimize=True)
+    full.save(os.path.join(HERE_, '..', '..', 'ios', 'App', 'Assets.xcassets', 'AppIcon.appiconset', 'icon.png'), optimize=True)
     safe = ground().convert('RGBA'); safe.alpha_composite(face(.80)); safe.convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{dest}/icon-mask-512.png', optimize=True)   # Android trims this one to its own shape
     ground().resize((432, 432), Image.LANCZOS).save(f'{out}/back.png'); face(.70, .88).resize((432, 432), Image.LANCZOS).save(f'{out}/front.png')   # the two layers of Android's own icon
 if __name__ == '__main__': pack(sys.argv[2]) if sys.argv[1] == 'pack' else render_(sys.argv[1])

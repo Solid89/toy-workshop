@@ -1,0 +1,41 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = { };
+	objectVersion = 56;
+	objects = {
+		70E000000000000000000008 /* bMain */ = { isa = PBXBuildFile; fileRef = 70E000000000000000000001; };
+		70E000000000000000000009 /* bAssets */ = { isa = PBXBuildFile; fileRef = 70E000000000000000000002; };
+		70E00000000000000000000A /* bGame */ = { isa = PBXBuildFile; fileRef = 70E000000000000000000005; };
+		70E00000000000000000000B /* bPlay */ = { isa = PBXBuildFile; fileRef = 70E000000000000000000004; };
+		70E00000000000000000001E /* proxy */ = { isa = PBXContainerItemProxy; containerPortal = 70E00000000000000000001C; proxyType = 1; remoteGlobalIDString = 70E00000000000000000001D; remoteInfo = ToyWorkshop; };
+		70E000000000000000000001 /* Main.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Main.swift"; sourceTree = "<group>"; };
+		70E000000000000000000002 /* Assets.xcassets */ = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		70E000000000000000000003 /* Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		70E000000000000000000004 /* Play.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Play.swift; sourceTree = "<group>"; };
+		70E000000000000000000005 /* Game */ = { isa = PBXFileReference; lastKnownFileType = folder; path = Game; sourceTree = "<group>"; };
+		70E000000000000000000006 /* App.app */ = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ToyWorkshop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		70E000000000000000000007 /* Tests.xctest */ = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ToyWorkshopTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		70E00000000000000000000C /* gApp */ = { isa = PBXGroup; children = (70E000000000000000000001, 70E000000000000000000002, 70E000000000000000000003,); path = App; sourceTree = "<group>"; };
+		70E00000000000000000000D /* gTests */ = { isa = PBXGroup; children = (70E000000000000000000004,); path = Tests; sourceTree = "<group>"; };
+		70E00000000000000000000E /* gProducts */ = { isa = PBXGroup; children = (70E000000000000000000006, 70E000000000000000000007,); name = Products; sourceTree = "<group>"; };
+		70E00000000000000000000F /* gRoot */ = { isa = PBXGroup; children = (70E00000000000000000000C, 70E00000000000000000000D, 70E000000000000000000005, 70E00000000000000000000E,); sourceTree = "<group>"; };
+		70E00000000000000000001D /* tApp */ = { isa = PBXNativeTarget; buildConfigurationList = 70E000000000000000000018; buildPhases = (70E000000000000000000010, 70E000000000000000000011,); buildRules = ( ); dependencies = ( ); name = ToyWorkshop; productName = ToyWorkshop; productReference = 70E000000000000000000006; productType = "com.apple.product-type.application"; };
+		70E000000000000000000020 /* tTests */ = { isa = PBXNativeTarget; buildConfigurationList = 70E00000000000000000001B; buildPhases = (70E000000000000000000012,); buildRules = ( ); dependencies = (70E00000000000000000001F,); name = ToyWorkshopTests; productName = ToyWorkshopTests; productReference = 70E000000000000000000007; productType = "com.apple.product-type.bundle.ui-testing"; };
+		70E00000000000000000001C /* project */ = { isa = PBXProject; attributes = { LastUpgradeCheck = 1600; TargetAttributes = { 70E000000000000000000020 = { TestTargetID = 70E00000000000000000001D; }; }; }; buildConfigurationList = 70E000000000000000000015; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = ( en, Base, ); mainGroup = 70E00000000000000000000F; productRefGroup = 70E00000000000000000000E; projectDirPath = ""; projectRoot = ""; targets = (70E00000000000000000001D, 70E000000000000000000020,); };
+		70E000000000000000000011 /* rApp */ = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (70E000000000000000000009, 70E00000000000000000000A,); runOnlyForDeploymentPostprocessing = 0; };
+		70E000000000000000000010 /* sApp */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (70E000000000000000000008,); runOnlyForDeploymentPostprocessing = 0; };
+		70E000000000000000000012 /* sTests */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (70E00000000000000000000B,); runOnlyForDeploymentPostprocessing = 0; };
+		70E00000000000000000001F /* dep */ = { isa = PBXTargetDependency; target = 70E00000000000000000001D; targetProxy = 70E00000000000000000001E; };
+		70E000000000000000000013 /* cProjectDebug */ = { isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGN_STYLE = Automatic; ENABLE_USER_SCRIPT_SANDBOXING = YES; CLANG_ENABLE_MODULES = YES; ONLY_ACTIVE_ARCH = YES; ENABLE_TESTABILITY = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; DEBUG_INFORMATION_FORMAT = dwarf; }; };
+		70E000000000000000000014 /* cProjectRelease */ = { isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGN_STYLE = Automatic; ENABLE_USER_SCRIPT_SANDBOXING = YES; CLANG_ENABLE_MODULES = YES; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; }; };
+		70E000000000000000000016 /* cAppDebug */ = { isa = XCBuildConfiguration; name = Debug; buildSettings = { PRODUCT_NAME = ToyWorkshop; PRODUCT_BUNDLE_IDENTIFIER = app.toyworkshop.game; INFOPLIST_FILE = App/Info.plist; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; };
+		70E000000000000000000017 /* cAppRelease */ = { isa = XCBuildConfiguration; name = Release; buildSettings = { PRODUCT_NAME = ToyWorkshop; PRODUCT_BUNDLE_IDENTIFIER = app.toyworkshop.game; INFOPLIST_FILE = App/Info.plist; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; };
+		70E000000000000000000019 /* cTestsDebug */ = { isa = XCBuildConfiguration; name = Debug; buildSettings = { PRODUCT_NAME = ToyWorkshopTests; PRODUCT_BUNDLE_IDENTIFIER = app.toyworkshop.game.tests; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = ToyWorkshop; }; };
+		70E00000000000000000001A /* cTestsRelease */ = { isa = XCBuildConfiguration; name = Release; buildSettings = { PRODUCT_NAME = ToyWorkshopTests; PRODUCT_BUNDLE_IDENTIFIER = app.toyworkshop.game.tests; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = ToyWorkshop; }; };
+		70E000000000000000000015 /* cProjectList */ = { isa = XCConfigurationList; buildConfigurations = (70E000000000000000000013, 70E000000000000000000014,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		70E000000000000000000018 /* cAppList */ = { isa = XCConfigurationList; buildConfigurations = (70E000000000000000000016, 70E000000000000000000017,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		70E00000000000000000001B /* cTestsList */ = { isa = XCConfigurationList; buildConfigurations = (70E000000000000000000019, 70E00000000000000000001A,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = 70E00000000000000000001C;
+}
