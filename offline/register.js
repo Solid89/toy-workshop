@@ -17,7 +17,7 @@
         await Promise.all([0,1,2].map(async () => { while (todo.length) { const path = todo.shift(); try { const r = await fetch('./' + path); if (r.ok) { await r.arrayBuffer(); left--; tell(); } } catch { /* tried again below */ } } }));
         if (left) await new Promise(ok => setTimeout(ok, 4000));
       }
-      const have = await ask(); if (have && !have.missing.length) done(); else say('Not all of the game is on this phone yet. Reconnect to finish.');
+      const have = await ask(); if (have && !have.missing.length) done(); else say('Not all of the game is on this device yet. Reconnect to finish.');
     } finally { busy = false; }
   }
   navigator.storage?.persist?.().catch(() => {});

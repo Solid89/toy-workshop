@@ -12,7 +12,8 @@ const workshopArcade = (() => {
       const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', word:'Love', ready:s.hearts < 1}], right = [];
       if (save().spins()) left.push({id:'wheel', label:'Prize wheel', word:'Spin!', n:save().spins(), hot:true}); if (save().giftReady()) left.push({id:'gift', label:'Daily gift', word:'Gift', hot:true});
       if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, word:event && !retired ? workshopEvents.short(event.end-Date.now()) + ' left' : 'Complete!', events}); right.push({id:'hunt', label:'Toy hunt', word:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', word:toys > 1 ? 'New toys!' : toys ? 'New toy!' : 'Bookcase', n:toys, hot:toys > 0}); const day = save().puzzle(); if (day) right.push({id:'daily', label:day.done ? 'Daily puzzle, solved' : 'Daily puzzle', word:day.done ? 'Solved!' : 'Puzzle', done:day.done, ready:!day.done});
-      left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); return [...left, ...right];
+      left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); const out = env.apart(), all = [...left, ...right];
+      if (out) { left.forEach((c, i) => { c.x = 94-out; c.y = 460+i*270; }); right.forEach((c, i) => { c.x = 930+out; c.y = 300+i*270; }); } for (const c of all) c.k = out ? 1.3 : 1; return all;   // a wide screen: out beside the track, and larger
     };
     // Everything that is on lies fanned out like a hand of cards: what ends first on top, the rest peeking out behind it. `retired` is the card
     // of an event just finished: it is stamped, lifts off and spins away, and what lay behind it moves up.
@@ -23,7 +24,7 @@ const workshopArcade = (() => {
     function drawIcons() {
       const t = now(), list = ICONS(), bump = {}; for (const q of guests) if (t > q.t0+820 && t < q.t0+1150) bump[HOME[q.p.kind]] = Math.sin((t-q.t0-820)/330*Math.PI);
       for (const [i, c] of list.entries()) {
-        const live = c.hot || c.ready || c.n > 0, beat = calm() || !live ? 0 : Math.max(0, Math.sin(((t+i*900)%3600)/3600*TAU*3))*((t+i*900)%3600 < 1200 ? 1 : 0); g.save(); g.translate(c.x, c.y); const up = 1+.22*(bump[c.id] ?? 0); g.scale(up, up);
+        const live = c.hot || c.ready || c.n > 0, beat = calm() || !live ? 0 : Math.max(0, Math.sin(((t+i*900)%3600)/3600*TAU*3))*((t+i*900)%3600 < 1200 ? 1 : 0); g.save(); g.translate(c.x, c.y); const up = c.k*(1+.22*(bump[c.id] ?? 0)); g.scale(up, up);
         if (c.hot && !calm()) rays(0, 0, 150, .5); shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45));
         if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') eventIcon(c.events); else if (c.id === 'daily') dailyIcon(c.done); else card(g, img, 118);
@@ -31,7 +32,7 @@ const workshopArcade = (() => {
         D.baked(g, 'word'+c.word, [-100,62,200,48], q => { q.font = `800 27px ${D.FONT}`; const w = Math.min(196, q.measureText(c.word).width+30); q.fillStyle = 'rgba(3,24,28,.9)'; D.round(q, -w/2, 68, w, 36, 18); q.fill(); fitText(c.word, 0, 87, 27, 176, undefined, undefined, q); });
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
       }
-      guests = guests.filter(q => { const k = (t-q.t0)/820; if (k < 0) return true; if (k >= 1) { if (!q.home) { q.home = true; sfx('sticker'); } return k < 1.5; } const to = HOME[q.p.kind], icon = list.find(c => c.id === to), [x1, y1] = icon ? [icon.x, icon.y] : to === 'purse' ? [820, 64+extra()*.2] : [122, 150+extra()*.2], e = soft(k), x = q.from[0]+(x1-q.from[0])*e, y = q.from[1]+(y1-q.from[1])*e-190*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.4); g.scale(1-.45*e, 1-.45*e); g.drawImage(workshopStickers.make(q.p, save()), -85, -85, 170, 170); g.restore(); return true; });
+      guests = guests.filter(q => { const k = (t-q.t0)/820; if (k < 0) return true; if (k >= 1) { if (!q.home) { q.home = true; sfx('sticker'); } return k < 1.5; } const to = HOME[q.p.kind], icon = list.find(c => c.id === to), [x1, y1] = icon ? [icon.x, icon.y] : to === 'purse' ? [820, 64+extra()*.2] : env.portrait.spot(), e = soft(k), x = q.from[0]+(x1-q.from[0])*e, y = q.from[1]+(y1-q.from[1])*e-190*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.4); g.scale(1-.45*e, 1-.45*e); g.drawImage(workshopStickers.make(q.p, save()), -85, -85, 170, 170); g.restore(); return true; });
     }
     // A page of the calendar with a block on it.
     function dailyIcon(done) { D.baked(g, 'dailyicon', [-62,-64,124,130], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#fffaf0'; D.round(q, -50, -52, 100, 104, 14); q.fill(); q.shadowColor = 'transparent'; q.save(); D.round(q, -50, -52, 100, 104, 14); q.clip(); q.fillStyle = '#d8342b'; q.fillRect(-50, -52, 100, 26); q.restore(); q.strokeStyle = '#d9e2e6'; q.lineWidth = 6; q.lineCap = 'round'; for (const x of [-26, 26]) { q.beginPath(); q.moveTo(x, -60); q.lineTo(x, -44); q.stroke(); } const b = D.block([[0,0],[0,1],[1,1]], 'purple', 34); q.drawImage(b.c, -34-b.M, -20-b.M); }); if (done) F.tick(34, 36, 20); }
@@ -45,7 +46,7 @@ const workshopArcade = (() => {
         else { const a = spot(i, n), b = retired ? spot(i-1, n-1) : a, [x, y, turn, z] = a.map((v, k) => v+(b[k]-v)*up); g.translate(x, y); g.rotate(turn); g.scale(z, z); eventCard(e); } g.restore(); }
     }
     function stamp(x, y, r, on) { if (on) workshopStars.star(g, x, y, r*1.05); else { g.save(); g.fillStyle = 'rgba(3,24,28,.85)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,214,130,.65)'; g.setLineDash([5, 4]); g.stroke(); g.restore(); } }
-    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : ''), c.x-84, c.y-86, 168, 194, () => { sfx('open'); c.id === 'daily' ? env.daily() : go(c.id); }); };
+    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : ''), c.x-84*c.k, c.y-86*c.k, 168*c.k, 194*c.k, () => { sfx('open'); c.id === 'daily' ? env.daily() : go(c.id); }); };
 
     // ----- daily gift: the map stays behind it -----
     let gift = {};

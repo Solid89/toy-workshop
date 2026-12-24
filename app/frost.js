@@ -17,10 +17,10 @@ const workshopFrost = (() => {
         for (let i = 0; i < order.length; i++) { const e = (order[i]-line)/.12; d[i*4] = red; d[i*4+1] = green; d[i*4+2] = blue; d[i*4+3] = c === mask ? 255*clamp(e) : 150*Math.exp(-(((e-.55)/.42)**2)); } q.putImageData(im, 0, 0); }
     }
     // Paints a frozen part of the scene, less whatever has melted. `top` is where the part's own origin sits on the stage.
-    function icy(name, [x, y, w, h], top, paint, sharp = 1, damp = 1) {
+    function icy(name, [x, y, w, h], top, paint, sharp = 1, damp = 1, over = 0) {
       const {scale, dpr, offX} = view(), k = Math.min(1, dpr*scale)*sharp, c = sheets[name] ??= D.canvas(8, 8), q = c.getContext('2d'), cw = Math.ceil(w*k), ch = Math.ceil(h*k);
       if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } else { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cw, ch); }
-      q.globalCompositeOperation = 'source-over'; q.setTransform(k, 0, 0, k, -x*k, -y*k); paint(q); const left = -offX/scale, wide = innerWidth/scale;
+      q.globalCompositeOperation = 'source-over'; q.setTransform(k, 0, 0, k, -x*k, -y*k); paint(q); const left = -offX/scale-over, wide = innerWidth/scale;
       q.globalCompositeOperation = 'destination-in'; q.drawImage(mask, left, -top, wide, H()); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = damp; q.drawImage(wet, left, -top, wide, H()); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; g.drawImage(c, x, y, cw/k, ch/k);
     }
     // Meltwater: runnels down the board, and drops falling from the clock and the frame.

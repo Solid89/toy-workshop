@@ -5,7 +5,7 @@ const workshopSettings = (() => {
   function create(env) {
     const {g, D, C, now, calm, sfx, save, button, H, refresh, F, go, map, info} = env, img = D.images; let back = 'map', flips = {}, drag = null, act = null, word = null, lifted = 0, t0 = 0;
     const set = () => save().peek().settings, e = () => F.extra(), top = () => e()*.2+148, Y = v => top()+v*(H()-top()-26)/1362;
-    const SW = [['sound','Sounds',158],['music','Music',388],['haptics','Buzz',618],['symbols','Symbols',848]], RAIL = [['loud','Sounds',420],['tune','Music',548]], X0 = 330, X1 = 880, LEVER = [['reduced','Gentle'],['system','Like my phone'],['full','Lively']], LINKS = [['How to play',186,'guide'],['Every world',448,'atlas'],['Back up',710]], backup = workshopBackup.create(env), PAGES = [['birthday','My birthday',188],['anniversary','Our anniversary',468]];
+    const SW = [['sound','Sounds',158],['music','Music',388],['haptics','Buzz',618],['symbols','Symbols',848]], RAIL = [['loud','Sounds',420],['tune','Music',548]], X0 = 330, X1 = 880, LEVER = [['reduced','Gentle'],['system','Like my device'],['full','Lively']], LINKS = [['How to play',186,'guide'],['Every world',448,'atlas'],['Back up',710]], backup = workshopBackup.create(env), PAGES = [['birthday','My birthday',188],['anniversary','Our anniversary',468]];
     // What he says and does.
     const react = (name, text, voice) => { act = {name, t0:now()}; word = {text, t0:now()}; if (voice) sfx(voice); };
     function enter(_, from) { if (from) back = from; t0 = now(); flips = {}; act = word = null; lifted = 0; F.clear(); }
@@ -14,7 +14,7 @@ const workshopSettings = (() => {
     const LINES = {0:'Shhh… quiet as a sock.', 3:'Nice and gentle.', 6:'Just right.', 9:'Now we’re talking!', 10:'WHAT? I CAN’T HEAR YOU!'};
     function volume(name, v) { v = Math.round(clamp(v, 0, 10)); if (v === set()[name]) return; change(name, v); sfx('tick', {rate:.8+.05*v}); }
     const said = name => { const v = set()[name], line = LINES[v] ?? LINES[v < 3 ? 3 : v < 9 ? 6 : 9]; react(v > 8 ? 'dance' : 'giggle', line, v ? 'bot_hey' : null); if (name === 'loud') sfx('note'); };
-    function motion(v) { change('motion', v); flips.motion = now(); sfx('press'); react(v === 'full' ? 'dance' : 'giggle', {reduced:'Easy does it.', system:'Whatever your phone likes.', full:'Wheeee!'}[v], 'bot_go'); refresh(); }
+    function motion(v) { change('motion', v); flips.motion = now(); sfx('press'); react(v === 'full' ? 'dance' : 'giggle', {reduced:'Easy does it.', system:'Whatever your device likes.', full:'Wheeee!'}[v], 'bot_go'); refresh(); }
     // ----- drawing -----
     function board() {
       const y = top()-10, h = H()-y+40; F.shadowed('console'+Math.round(h), [26,0,972,h], q => { const i = img.ui_board, k = i.width/972; q.drawImage(i, 0, 0, i.width, Math.min(i.height, h*k), 26, 0, 972, Math.min(i.height/k, h)); }, 24, 12, 0, y);

@@ -17,6 +17,7 @@ node tests/browser/extras.js SHOTS_DIR|-    tokens on the blocks, daily puzzle, 
 node tests/browser/quarters.js             the toy hunt's quarters
 node tests/browser/holidays.js             greetings on the day, midnight on New Year's Eve, notes kept for a day, plain tokens
 node tests/browser/stations.js             the change of cars after levels 10-40: a real win, hurried, less motion, missing pictures
+node tests/browser/ipad.js                 iPads and iPhones upright and sideways: buttons, board, real wins sideways, turning in the middle of a drag
 node tests/browser/page.js                 the page inside Claude: it stores itself, then the network goes away
 node tests/browser/unpack.js               new toys and clothes dragged into place, event prizes held up, the robot's kind words
 python3 tools/export-smoke.py dist/index.html
@@ -115,3 +116,10 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 - After levels 10, 20, 30 and 40 `map.travel` plays the change (`PLAN`, `CUES`, `changing`, about 13 s): old car into the dead end, across the platform, off with the new one. The Play button hurries it; reduced motion skips it. The car of a station ahead is only a dark shape with a question mark.
 - The robot is stored once without a car (`art/bot_ride|into|out|cross|seat`); a car is one sheet of 28 pictures. Cars 2 and up and all stations are in `app/cars` and load on demand; the red car stands in until then.
 - Another car: a class in `tools/render3d/cars.py` and its line in `CARS`, a function in `stations.py`, then `frames`, `pack`, `render`, `pack`, `CARS` one higher in `app/map.js`, a line in `WOW`, and `python3 tools/build.py`. A seam between two big worlds (after level 50, 100, ...) has the tunnel and needs its own place for a station.
+
+## iPad and screens held sideways (round 24)
+
+- Same web version, same address, same saves. Upright, every screen is the 1024-wide column as before.
+- Sideways (wider than 1.15 times the height) a level has its own arrangement: `measure` in `app/main.js` sets a lower, wider stage and `seats` in `app/game.js` places its three parts (header, board, tools). Anything new drawn in a level goes inside one of these parts.
+- On the map `env.apart()` moves the portrait and the icons out beside the track and enlarges them. The other screens keep their column.
+- `cost.js` takes a screen size: `node tests/browser/cost.js 1180,820,2`.

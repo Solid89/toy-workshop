@@ -1,8 +1,8 @@
 // What the game asks of a phone on every screen, counted so that the answer is the same on any computer: how many times a frame paints the whole
 // screen over, how many things it draws, how many of those have live shadows (slow on phones), the script time with the processor slowed four
-// times, the memory all pictures take together, and whether a screen that stands still keeps asking for new ones. Screen as sharp as an iPhone's.   node tests/browser/cost.js
-const kit=require('./kit.js'),MOST={over:9,draws:320,shadows:16,script:7,memory:330,asked:0};
-(async()=>{let bad=0;const o=await kit.open({w:390,h:844,dpr:3,save:kit.saved(420,s=>{s.settings.sound=false;s.wheel.spins=1;s.hearts=3;s.love.day='2026-08-20';kit.C.SHOP.slice(0,30).forEach(q=>q.items.forEach(([k])=>{s.shelf[k]=1;}));}),init:()=>{
+// times, the memory all pictures take together, and whether a screen that stands still keeps asking for new ones. Screen as sharp as an iPhone's.   node tests/browser/cost.js [1180,820,2 for an iPad sideways]
+const kit=require('./kit.js'),MOST={over:9,draws:320,shadows:16,script:7,memory:330,asked:0},[W,HI,DPR]=(process.argv[2]||'390,844,3').split(',').map(Number);
+(async()=>{let bad=0;const o=await kit.open({w:W,h:HI,dpr:DPR,save:kit.saved(420,s=>{s.settings.sound=false;s.wheel.spins=1;s.hearts=3;s.love.day='2026-08-20';kit.C.SHOP.slice(0,30).forEach(q=>q.items.forEach(([k])=>{s.shelf[k]=1;}));}),init:()=>{
     const all=new Set(),make=document.createElement.bind(document),P=CanvasRenderingContext2D.prototype,real={};document.createElement=(t,...a)=>{const e=make(t,...a);if(String(t).toLowerCase()==='canvas')all.add(new WeakRef(e));return e;};
     const pictures=new Map(),seen=i=>{if(i instanceof HTMLImageElement&&!pictures.has(i.src))pictures.set(i.src,[new WeakRef(i),i.naturalWidth*i.naturalHeight*4]);};let mode='',tally=null,asked=0;const I=Image;globalThis.Image=function(...a){asked++;return new I(...a);};
     const area=(g,x,y,w,h)=>{const m=g.getTransform(),c=g.canvas,X=[],Y=[];for(const [a,b] of [[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){X.push(m.a*a+m.c*b+m.e);Y.push(m.b*a+m.d*b+m.f);}const cut=(l,t)=>Math.max(0,Math.min(t,Math.max(...l))-Math.max(0,Math.min(...l)));return cut(X,c.width)*cut(Y,c.height);};

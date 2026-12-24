@@ -8,7 +8,7 @@ const workshopPortrait = (() => {
     const look = () => save().look(), extra = () => F.extra();
 
     // ----- on the map -----
-    const SPOT = () => [122, 150+extra()*.2, 150];
+    const SPOT = () => env.apart() ? [122-env.apart(), 180, 200] : [122, 150+extra()*.2, 150];   // further out and larger where there is room beside the track
     function badge() { const [x, y, w] = SPOT(), l = look(), t = now(), fresh = save().waiting().items.length; g.save(); A.draw(g, l, x, y, w, {now:t, calm:calm(), mood:t-cheer < 1600 ? 1 : .45, cache:'map'}); if (fresh) D.badge(g, x+w*.56, y-w*.62, fresh); g.restore(); }
     const placeBadge = () => { const [x, y, w] = SPOT(), h = w*A.ratio; button('Your portrait: dress up' + (save().waiting().items.length ? ', ' + save().waiting().items.length + ' new' : ''), x-w/2-14, y-h/2-14, w+28, h+28, () => { sfx('curtain'); go('portrait'); }); };
 

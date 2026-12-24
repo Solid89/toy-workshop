@@ -14,7 +14,11 @@ const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'), calm 
 
 // ---------- layout ----------
 let H = 1536, scale = 1, offX = 0, dpr = 1, screen = 'map', strips = [];
-function layout() { const w = innerWidth, h = innerHeight; dpr = Math.min(3, devicePixelRatio || 1); canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr); scale = Math.min(w/1024, h/1536); H = Math.max(1536, h/scale); offX = (w-1024*scale)/2; refresh(); }
+// Every screen is a column of 1024 by at least 1536. A level on a screen held sideways is the exception: there it is lower and wider, so that the
+// board can be as tall as the screen, with the clock and the tools beside it (game.js, `seats`).
+const sideways = () => screen === 'game' && innerWidth > innerHeight*1.15;
+function measure() { const w = innerWidth, h = innerHeight; if (sideways()) { scale = Math.min(h/980, w/1400); H = h/scale; } else { scale = Math.min(w/1024, h/1536); H = Math.max(1536, h/scale); } offX = (w-1024*scale)/2; }
+function layout() { dpr = Math.min(3, devicePixelRatio || 1); canvas.width = Math.round(innerWidth*dpr); canvas.height = Math.round(innerHeight*dpr); refresh(); }
 const toStage = e => [(e.clientX-offX)/scale, e.clientY/scale];
 // Every thing on the canvas that can be tapped is also a real button, so keyboards and screen readers work too.
 function box(tag, label, x, y, w, h) { const b = document.createElement(tag); b.setAttribute('aria-label', label); Object.assign(b.style, {left:(offX+x*scale)+'px', top:y*scale+'px', width:w*scale+'px', height:h*scale+'px'}); hits.append(b); return b; }
@@ -22,14 +26,14 @@ function button(label, x, y, w, h, act) { const b = box('button', label, x, y, w
 function range(label, value, min, max, x, y, w, h) { const r = box('input', label, x, y, w, h); Object.assign(r, {type:'range', min, max, step:1}); r.value = value; return r; }
 // A window from height y0 down, whose buttons move with the current screen's scrolling.
 function strip(y0) { const clip = document.createElement('div'), inner = document.createElement('div'); clip.className = 'clip'; clip.style.top = y0*scale+'px'; inner.style.top = -y0*scale+'px'; clip.append(inner); clip.addEventListener('scroll', () => { clip.scrollTop = 0; }); hits.append(clip); strips.push(inner); return inner; }
-function refresh() { const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
+function refresh() { measure(); const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
 
 // ---------- what every screen shares ----------
-const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(),
+const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, wide:sideways, apart:() => offX/scale > 180 ? Math.min(300, offX/scale*.5) : 0, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(),
   frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
-const map = env.map = workshopMap.create(env), game = workshopGame.create(env), party = workshopParty.create(env), arcade = workshopArcade.create(env), bookcase = workshopBookcase.create(env), love = workshopLove.create(env), calendar = workshopCalendar.create(env), portrait = workshopPortrait.create(env), shop = workshopShop.create(env), letters = env.letters = workshopLetters.create(env), settings = workshopSettings.create(env), guide = workshopGuide.create(env), atlas = workshopAtlas.create(env);
+const map = env.map = workshopMap.create(env), game = workshopGame.create(env), party = workshopParty.create(env), arcade = workshopArcade.create(env), bookcase = workshopBookcase.create(env), love = workshopLove.create(env), calendar = workshopCalendar.create(env), portrait = env.portrait = workshopPortrait.create(env), shop = workshopShop.create(env), letters = env.letters = workshopLetters.create(env), settings = workshopSettings.create(env), guide = workshopGuide.create(env), atlas = workshopAtlas.create(env);
 const roads = {place:placeMap, draw:drawMap, down:(x, y, e) => party.busy || map.down(e.pointerId, y), move:(x, y, e) => map.drag(e.pointerId, y), up:e => map.release(e.pointerId), wheel:d => party.busy || map.nudge(-d), scroll:{justScrolled:map.justScrolled}};
 const screens = {map:roads, game, gift:arcade, wheel:arcade, hunt:arcade, shelf:bookcase, love, letters, event:calendar, shop, portrait, settings, guide, atlas};
 const NAMES = {game:'Puzzle', gift:'Daily gift', wheel:'Prize wheel', hunt:'Toy hunt', shelf:'Bookcase', shop:'Outfit shop', love:'Love notes: what you did for him, and what he did for you', letters:'Notes and photos from him', event:'Events', portrait:'Dress up your portrait', settings:'Settings', guide:'How to play', atlas:'Every world'};
@@ -44,14 +48,14 @@ function score() { if (!party.busy) sound.music(W.track(save.current())); }
 // ---------- getting about ----------
 function go(to, arg) {
   if (to === 'map') { if (game.play) return openMap(); show('map'); return say('World map'); } if (screen === 'map' && (map.moving || party.busy)) return; const from = screen;
-  if (from === 'game') game.hold(true); screen = to; if (to === 'game') game.hold(false); else screens[to].enter(to, arg); if (screen !== to) return; show(to); say(NAMES[to]);
+  if (from === 'game') game.hold(true); screen = to; measure(); if (to === 'game') game.hold(false); else screens[to].enter(to, arg); if (screen !== to) return; show(to); say(NAMES[to]);
 }
 function show(to) { screen = to; refresh(); score(); }
 // Back to the map. A level just won for the first time is ridden up from: first its prizes fly to where they belong, then he sets off.
 // What an event paid is held up on its own before that, whichever level won it.
 let owed = null, begun = false, festive = [], letter = false;
 function openMap() {
-  const played = game.play?.n, here = save.current(), first = !begun, due = owed, at = workshopMap.height, treats = festive; owed = null; festive = []; begun = true; game.leave(); F.clear(); party.stop(); map.stop(); screen = 'map'; selected = here;
+  const played = game.play?.n, here = save.current(), first = !begun, due = owed, at = workshopMap.height, treats = festive; owed = null; festive = []; begun = true; game.leave(); F.clear(); party.stop(); map.stop(); screen = 'map'; measure(); selected = here;
   // A finished event gets a party of its own, one after another; then its card leaves the map and the next one moves up.
   let gone = null; const fete = () => { const e = save.unfeted()[0]; if (!e) { const today = save.holiday(); if (today) { save.greet(today.key); map.look(at(due?.from ?? here), 1); say(today.title + '. ' + today.hello + ' ' + today.line); return party.day(today, fete); } if (letters.due(() => { go('map'); fete(); })) return; if (gone && !save.running().some(q => q.key === gone.key)) { arcade.retire(gone); score(); } return onward(); } save.fete(e.key); gone = e; map.look(at(due?.from ?? here), 1); party.event(e, save.running().find(q => q.key !== e.key) ?? null, fete); say(e.name + ' complete! Every prize is yours.'); };
   const onward = () => {
