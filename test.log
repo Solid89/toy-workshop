@@ -1,0 +1,726 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -project ToyWorkshop.xcodeproj -scheme ToyWorkshop -derivedDataPath /Users/runner/work/_temp/dt -destination id=30C6870E-AA68-44A7-B12E-03E531DF4DD1 CODE_SIGNING_ALLOWED=NO test-without-building
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+2026-12-24 18:47:36.904116+0000 ToyWorkshopTests-Runner[3911:17281] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-24 18:48:06.528.
+Test Suite 'ToyWorkshopTests.xctest' started at 2026-12-24 18:48:06.529.
+Test Suite 'Play' started at 2026-12-24 18:48:06.530.
+Test Case '-[ToyWorkshopTests.Play testPlay]' started.
+    t =     0.00s Start Test at 2026-12-24 18:48:06.530
+    t =     0.79s Set Up
+    t =     0.79s Open app.toyworkshop.game
+    t =     0.79s     Launch app.toyworkshop.game
+    t =    48.99s         Setting up automation session
+    t =    49.20s         Wait for app.toyworkshop.game to idle
+    t =    50.24s Waiting 60.0s for Button (First Match) to exist
+    t =    51.26s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    51.26s         Checking existence of `Button (First Match)`
+    t =    54.04s Tap Button (First Match)
+    t =    54.04s     Wait for app.toyworkshop.game to idle
+    t =    54.07s     Find the Button (First Match)
+    t =    54.61s     Check for interrupting elements affecting "Woman" Button
+    t =    54.85s     Synthesize event
+    t =    55.35s     Wait for app.toyworkshop.game to idle
+    t =    55.96s Waiting 40.0s for Button (First Match) to exist
+    t =    57.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    57.25s         Checking existence of `Button (First Match)`
+    t =    61.76s Tap Button (First Match)
+    t =    61.76s     Wait for app.toyworkshop.game to idle
+    t =    61.76s     Find the Button (First Match)
+    t =    62.41s     Check for interrupting elements affecting "Play level 1" Button
+    t =    62.98s     Synthesize event
+    t =    63.35s     Wait for app.toyworkshop.game to idle
+    t =    63.37s Waiting 40.0s for Button (First Match) to exist
+    t =    64.39s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    64.39s         Checking existence of `Button (First Match)`
+    t =    66.39s Tap Button (First Match)
+    t =    66.39s     Wait for app.toyworkshop.game to idle
+    t =    66.39s     Find the Button (First Match)
+    t =    66.80s     Check for interrupting elements affecting "Start" Button
+    t =    67.69s     Synthesize event
+    t =    68.12s     Wait for app.toyworkshop.game to idle
+    t =    69.59s Find the Window (First Match)
+    t =    69.71s Press Window (First Match)[0.00, 0.00] -> (269.3, 548.3) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (269.3, 457.2) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    69.71s     Wait for app.toyworkshop.game to idle
+    t =    69.73s     Find the Window (First Match)
+    t =    70.20s     Check for interrupting elements affecting Window
+    t =    71.62s     Synthesize event
+    t =    71.62s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    72.47s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    73.05s         Find the Window (First Match)
+    t =    73.46s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    74.36s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    75.64s     Wait for app.toyworkshop.game to idle
+    t =    75.65s Tap Button (First Match)
+    t =    75.65s     Wait for app.toyworkshop.game to idle
+    t =    75.70s     Find the Button (First Match)
+    t =    77.08s     Check for interrupting elements affecting "Freeze timer" Button
+    t =    78.06s     Synthesize event
+    t =    78.44s     Wait for app.toyworkshop.game to idle
+    t =    78.46s Tap Button (First Match)
+    t =    78.46s     Wait for app.toyworkshop.game to idle
+    t =    78.55s     Find the Button (First Match)
+    t =    80.46s     Check for interrupting elements affecting "Hourglass: add time" Button
+    t =    81.25s     Synthesize event
+    t =    81.93s     Wait for app.toyworkshop.game to idle
+    t =    81.94s Press Window (First Match)[0.00, 0.00] -> (178.2, 548.3) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (269.3, 548.3) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    81.94s     Wait for app.toyworkshop.game to idle
+    t =    82.05s     Find the Window (First Match)
+    t =    82.74s     Check for interrupting elements affecting Window
+    t =    83.31s     Synthesize event
+    t =    83.31s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    84.42s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    85.28s         Find the Window (First Match)
+    t =    85.59s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    85.79s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    86.34s     Wait for app.toyworkshop.game to idle
+    t =    86.34s Press Window (First Match)[0.00, 0.00] -> (87.2, 502.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (178.2, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    86.34s     Wait for app.toyworkshop.game to idle
+    t =    86.39s     Find the Window (First Match)
+    t =    86.58s     Check for interrupting elements affecting Window
+    t =    87.08s     Synthesize event
+    t =    87.08s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    87.19s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    87.24s         Find the Window (First Match)
+    t =    87.41s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    87.69s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    88.47s     Wait for app.toyworkshop.game to idle
+    t =    88.47s Press Window (First Match)[0.00, 0.00] -> (178.2, 502.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (178.2, 548.3) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    88.47s     Wait for app.toyworkshop.game to idle
+    t =    88.49s     Find the Window (First Match)
+    t =    88.54s     Check for interrupting elements affecting Window
+    t =    88.93s     Synthesize event
+    t =    88.94s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    89.15s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    89.29s         Find the Window (First Match)
+    t =    89.48s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    89.67s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    90.09s     Wait for app.toyworkshop.game to idle
+    t =    90.10s Press Window (First Match)[0.00, 0.00] -> (178.2, 548.3) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (269.3, 548.3) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    90.10s     Wait for app.toyworkshop.game to idle
+    t =    90.25s     Find the Window (First Match)
+    t =    90.91s     Check for interrupting elements affecting Window
+    t =    91.35s     Synthesize event
+    t =    91.36s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    91.55s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    91.58s         Find the Window (First Match)
+    t =    91.73s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    93.06s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    93.65s     Wait for app.toyworkshop.game to idle
+    t =    93.67s Press Window (First Match)[0.00, 0.00] -> (178.2, 366.1) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (132.7, 366.1) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    93.67s     Wait for app.toyworkshop.game to idle
+    t =    93.71s     Find the Window (First Match)
+    t =    93.79s     Check for interrupting elements affecting Window
+    t =    94.22s     Synthesize event
+    t =    94.23s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    94.62s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    94.72s         Find the Window (First Match)
+    t =    95.01s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    95.45s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    95.91s     Wait for app.toyworkshop.game to idle
+    t =    95.93s Press Window (First Match)[0.00, 0.00] -> (132.7, 366.1) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (132.7, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    95.93s     Wait for app.toyworkshop.game to idle
+    t =    95.99s     Find the Window (First Match)
+    t =    96.06s     Check for interrupting elements affecting Window
+    t =    96.46s     Synthesize event
+    t =    96.46s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    96.88s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    96.95s         Find the Window (First Match)
+    t =    97.39s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    97.73s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    98.43s     Wait for app.toyworkshop.game to idle
+    t =    98.44s Tap Button (First Match)
+    t =    98.44s     Wait for app.toyworkshop.game to idle
+    t =    99.59s     Find the Button (First Match)
+    t =   100.10s     Check for interrupting elements affecting "Freeze timer" Button
+    t =   100.53s     Synthesize event
+    t =   100.93s     Wait for app.toyworkshop.game to idle
+    t =   100.94s Tap Button (First Match)
+    t =   100.94s     Wait for app.toyworkshop.game to idle
+    t =   100.99s     Find the Button (First Match)
+    t =   101.69s     Check for interrupting elements affecting "Hourglass: add time" Button
+    t =   101.98s     Synthesize event
+    t =   102.40s     Wait for app.toyworkshop.game to idle
+    t =   102.48s Press Window (First Match)[0.00, 0.00] -> (132.7, 502.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (-3.9, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   102.48s     Wait for app.toyworkshop.game to idle
+    t =   102.58s     Find the Window (First Match)
+    t =   103.03s     Check for interrupting elements affecting Window
+    t =   104.26s     Synthesize event
+    t =   104.26s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.08s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.81s         Find the Window (First Match)
+    t =   106.27s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   107.31s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   107.96s     Wait for app.toyworkshop.game to idle
+    t =   107.98s Press Window (First Match)[0.00, 0.00] -> (223.8, 411.7) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (87.2, 411.7) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   107.98s     Wait for app.toyworkshop.game to idle
+    t =   108.05s     Find the Window (First Match)
+    t =   108.49s     Check for interrupting elements affecting Window
+    t =   108.80s     Synthesize event
+    t =   108.80s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   109.27s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   109.55s         Find the Window (First Match)
+    t =   110.81s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   111.35s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   112.09s     Wait for app.toyworkshop.game to idle
+    t =   112.10s Press Window (First Match)[0.00, 0.00] -> (87.2, 411.7) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (87.2, 639.4) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   112.11s     Wait for app.toyworkshop.game to idle
+    t =   112.16s     Find the Window (First Match)
+    t =   112.45s     Check for interrupting elements affecting Window
+    t =   112.75s     Synthesize event
+    t =   112.75s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   112.97s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   113.13s         Find the Window (First Match)
+    t =   113.39s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   113.85s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   114.78s     Wait for app.toyworkshop.game to idle
+    t =   114.79s Press Window (First Match)[0.00, 0.00] -> (269.3, 366.1) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (178.2, 366.1) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   114.79s     Wait for app.toyworkshop.game to idle
+    t =   114.82s     Find the Window (First Match)
+    t =   114.88s     Check for interrupting elements affecting Window
+    t =   114.98s     Synthesize event
+    t =   114.98s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   115.14s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   115.18s         Find the Window (First Match)
+    t =   115.55s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   115.70s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   116.23s     Wait for app.toyworkshop.game to idle
+    t =   116.24s Press Window (First Match)[0.00, 0.00] -> (178.2, 366.1) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (178.2, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   116.24s     Wait for app.toyworkshop.game to idle
+    t =   116.29s     Find the Window (First Match)
+    t =   116.59s     Check for interrupting elements affecting Window
+    t =   116.77s     Synthesize event
+    t =   116.77s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   117.09s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   117.17s         Find the Window (First Match)
+    t =   117.47s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   117.71s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   118.49s     Wait for app.toyworkshop.game to idle
+    t =   118.50s Press Window (First Match)[0.00, 0.00] -> (178.2, 502.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (-3.9, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   118.50s     Wait for app.toyworkshop.game to idle
+    t =   118.56s     Find the Window (First Match)
+    t =   118.76s     Check for interrupting elements affecting Window
+    t =   119.01s     Synthesize event
+    t =   119.01s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   119.18s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   119.25s         Find the Window (First Match)
+    t =   119.54s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   119.72s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   120.45s     Wait for app.toyworkshop.game to idle
+    t =   120.48s Tap Button (First Match)
+    t =   120.48s     Wait for app.toyworkshop.game to idle
+    t =   120.60s     Find the Button (First Match)
+    t =   121.49s     Check for interrupting elements affecting "Freeze timer" Button
+    t =   121.86s     Synthesize event
+    t =   122.38s     Wait for app.toyworkshop.game to idle
+    t =   122.39s Tap Button (First Match)
+    t =   122.39s     Wait for app.toyworkshop.game to idle
+    t =   122.43s     Find the Button (First Match)
+    t =   123.44s     Check for interrupting elements affecting "Hourglass: add time" Button
+    t =   124.00s     Synthesize event
+    t =   124.35s     Wait for app.toyworkshop.game to idle
+    t =   124.37s Press Window (First Match)[0.00, 0.00] -> (314.8, 457.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (314.8, 411.7) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   124.37s     Wait for app.toyworkshop.game to idle
+    t =   124.43s     Find the Window (First Match)
+    t =   124.76s     Check for interrupting elements affecting Window
+    t =   125.29s     Synthesize event
+    t =   125.29s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   125.84s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   126.49s         Find the Window (First Match)
+    t =   127.41s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   128.04s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   129.13s     Wait for app.toyworkshop.game to idle
+    t =   129.14s Press Window (First Match)[0.00, 0.00] -> (314.8, 411.7) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (223.8, 411.7) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   129.14s     Wait for app.toyworkshop.game to idle
+    t =   129.24s     Find the Window (First Match)
+    t =   129.90s     Check for interrupting elements affecting Window
+    t =   130.38s     Synthesize event
+    t =   130.39s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   131.27s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   131.45s         Find the Window (First Match)
+    t =   132.07s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   132.44s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   133.12s     Wait for app.toyworkshop.game to idle
+    t =   133.12s Press Window (First Match)[0.00, 0.00] -> (223.8, 411.7) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (223.8, 548.3) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   133.12s     Wait for app.toyworkshop.game to idle
+    t =   133.17s     Find the Window (First Match)
+    t =   133.30s     Check for interrupting elements affecting Window
+    t =   134.01s     Synthesize event
+    t =   134.01s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   134.77s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   135.20s         Find the Window (First Match)
+    t =   135.67s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   136.99s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   137.92s     Wait for app.toyworkshop.game to idle
+    t =   137.94s Press Window (First Match)[0.00, 0.00] -> (223.8, 548.3) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (269.3, 548.3) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   137.94s     Wait for app.toyworkshop.game to idle
+    t =   137.98s     Find the Window (First Match)
+    t =   138.63s     Check for interrupting elements affecting Window
+    t =   138.97s     Synthesize event
+    t =   138.97s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   139.31s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   139.43s         Find the Window (First Match)
+    t =   139.95s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   140.72s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   141.88s     Wait for app.toyworkshop.game to idle
+    t =   141.89s Press Window (First Match)[0.00, 0.00] -> (269.3, 548.3) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (269.3, 639.4) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   141.89s     Wait for app.toyworkshop.game to idle
+    t =   142.21s     Find the Window (First Match)
+    t =   143.23s     Check for interrupting elements affecting Window
+    t =   143.42s     Synthesize event
+    t =   143.42s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   143.87s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   143.98s         Find the Window (First Match)
+    t =   144.36s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   145.47s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   146.63s     Wait for app.toyworkshop.game to idle
+    t =   146.64s Press Window (First Match)[0.00, 0.00] -> (269.3, 457.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (269.3, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   146.64s     Wait for app.toyworkshop.game to idle
+    t =   146.81s     Find the Window (First Match)
+    t =   148.44s     Check for interrupting elements affecting Window
+    t =   150.20s     Synthesize event
+    t =   150.20s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   152.26s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   152.72s         Find the Window (First Match)
+    t =   153.45s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   154.34s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   154.94s     Wait for app.toyworkshop.game to idle
+    t =   154.95s Press Window (First Match)[0.00, 0.00] -> (269.3, 502.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (-3.9, 502.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   154.95s     Wait for app.toyworkshop.game to idle
+    t =   155.06s     Find the Window (First Match)
+    t =   156.55s     Check for interrupting elements affecting Window
+    t =   157.91s     Synthesize event
+    t =   157.92s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   159.85s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   159.91s         Find the Window (First Match)
+    t =   161.69s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   162.01s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   163.67s     Wait for app.toyworkshop.game to idle
+    t =   164.05s Waiting 15.0s for Button (First Match) to exist
+    t =   165.18s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   165.23s         Checking existence of `Button (First Match)`
+    t =   168.85s Tap Button (First Match)
+    t =   168.86s     Wait for app.toyworkshop.game to idle
+    t =   168.86s     Find the Button (First Match)
+    t =   169.06s     Check for interrupting elements affecting "Next level" Button
+    t =   169.24s     Synthesize event
+    t =   169.66s     Wait for app.toyworkshop.game to idle
+    t =   169.67s Waiting 20.0s for Button (First Match) to exist
+    t =   170.71s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   170.74s         Checking existence of `Button (First Match)`
+    t =   179.37s Terminate app.toyworkshop.game:4410
+    t =   181.47s Open app.toyworkshop.game
+    t =   181.47s     Launch app.toyworkshop.game
+    t =   206.87s         Setting up automation session
+    t =   209.82s         Wait for app.toyworkshop.game to idle
+    t =   211.84s Waiting 60.0s for Button (First Match) to exist
+    t =   212.94s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   212.94s         Checking existence of `Button (First Match)`
+    t =   213.77s         Capturing element debug description
+    t =   213.87s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   213.87s         Checking existence of `Button (First Match)`
+    t =   215.48s Checking existence of `Button (First Match)`
+    t =   215.64s Tap Button (First Match)
+    t =   215.64s     Wait for app.toyworkshop.game to idle
+    t =   215.65s     Find the Button (First Match)
+    t =   216.11s     Check for interrupting elements affecting "Settings" Button
+    t =   217.29s     Synthesize event
+    t =   217.93s     Wait for app.toyworkshop.game to idle
+    t =   229.75s Tear Down
+Test Case '-[ToyWorkshopTests.Play testPlay]' passed (230.849 seconds).
+Test Suite 'Play' passed at 2026-12-24 18:51:57.389.
+	 Executed 1 test, with 0 failures (0 unexpected) in 230.849 (230.859) seconds
+Test Suite 'ToyWorkshopTests.xctest' passed at 2026-12-24 18:51:57.390.
+	 Executed 1 test, with 0 failures (0 unexpected) in 230.849 (230.861) seconds
+Test Suite 'All tests' passed at 2026-12-24 18:51:57.391.
+	 Executed 1 test, with 0 failures (0 unexpected) in 230.849 (230.863) seconds
+2026-12-24 18:52:04.307 xcodebuild[2633:11937] [MT] IDETestOperationsObserverDebug: 370.767 elapsed -- Testing started completed.
+2026-12-24 18:52:04.307 xcodebuild[2633:11937] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-24 18:52:04.307 xcodebuild[2633:11937] [MT] IDETestOperationsObserverDebug: 370.767 sec, +370.767 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dt/Logs/Test/Test-ToyWorkshop-2026.12.24_18-45-53-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -project ToyWorkshop.xcodeproj -scheme ToyWorkshop -derivedDataPath /Users/runner/work/_temp/dt -destination id=15AEE760-FBC0-4640-95D2-C1270520F699 CODE_SIGNING_ALLOWED=NO test-without-building
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:15AEE760-FBC0-4640-95D2-C1270520F699, OS:18.5, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:15AEE760-FBC0-4640-95D2-C1270520F699, OS:18.5, name:iPad Pro 11-inch (M4) }
+2026-12-24 18:54:00.859306+0000 ToyWorkshopTests-Runner[9474:37294] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-24 18:54:39.504.
+Test Suite 'ToyWorkshopTests.xctest' started at 2026-12-24 18:54:39.505.
+Test Suite 'Play' started at 2026-12-24 18:54:39.505.
+Test Case '-[ToyWorkshopTests.Play testPlay]' started.
+    t =     0.00s Start Test at 2026-12-24 18:54:39.506
+    t =     0.90s Set Up
+    t =     0.90s Open app.toyworkshop.game
+    t =     0.90s     Launch app.toyworkshop.game
+    t =    53.05s         Setting up automation session
+    t =    53.25s         Wait for app.toyworkshop.game to idle
+    t =    54.28s Waiting 60.0s for Button (First Match) to exist
+    t =    55.29s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    55.29s         Checking existence of `Button (First Match)`
+    t =    58.22s Tap Button (First Match)
+    t =    58.22s     Wait for app.toyworkshop.game to idle
+    t =    58.28s     Find the Button (First Match)
+    t =    58.49s     Check for interrupting elements affecting "Woman" Button
+    t =    58.90s     Synthesize event
+    t =    59.65s     Wait for app.toyworkshop.game to idle
+    t =    60.46s Waiting 40.0s for Button (First Match) to exist
+    t =    61.48s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    61.48s         Checking existence of `Button (First Match)`
+    t =    66.60s Tap Button (First Match)
+    t =    66.60s     Wait for app.toyworkshop.game to idle
+    t =    66.60s     Find the Button (First Match)
+    t =    67.08s     Check for interrupting elements affecting "Play level 1" Button
+    t =    67.28s     Synthesize event
+    t =    67.64s     Wait for app.toyworkshop.game to idle
+    t =    67.65s Waiting 40.0s for Button (First Match) to exist
+    t =    68.75s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    68.75s         Checking existence of `Button (First Match)`
+    t =    71.94s Tap Button (First Match)
+    t =    71.94s     Wait for app.toyworkshop.game to idle
+    t =    71.95s     Find the Button (First Match)
+    t =    72.55s     Check for interrupting elements affecting "Start" Button
+    t =    73.79s     Synthesize event
+    t =    74.20s     Wait for app.toyworkshop.game to idle
+    t =    75.65s Find the Window (First Match)
+    t =    75.72s Press Window (First Match)[0.00, 0.00] -> (554.1, 801.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (554.1, 618.4) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    75.72s     Wait for app.toyworkshop.game to idle
+    t =    75.72s     Find the Window (First Match)
+    t =    75.81s     Check for interrupting elements affecting Window
+    t =    75.99s     Synthesize event
+    t =    75.99s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    76.04s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    76.08s         Find the Window (First Match)
+    t =    76.55s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    76.62s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    77.19s     Wait for app.toyworkshop.game to idle
+    t =    77.22s Tap Button (First Match)
+    t =    77.22s     Wait for app.toyworkshop.game to idle
+    t =    77.27s     Find the Button (First Match)
+    t =    77.59s     Check for interrupting elements affecting "Freeze timer" Button
+    t =    78.01s     Synthesize event
+    t =    78.35s     Wait for app.toyworkshop.game to idle
+    t =    78.38s Tap Button (First Match)
+    t =    78.38s     Wait for app.toyworkshop.game to idle
+    t =    78.38s     Find the Button (First Match)
+    t =    81.36s     Check for interrupting elements affecting "Hourglass: add time" Button
+    t =    82.58s     Synthesize event
+    t =    83.19s     Wait for app.toyworkshop.game to idle
+    t =    83.20s Press Window (First Match)[0.00, 0.00] -> (371.3, 801.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (554.1, 801.2) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    83.20s     Wait for app.toyworkshop.game to idle
+    t =    83.25s     Find the Window (First Match)
+    t =    83.55s     Check for interrupting elements affecting Window
+    t =    83.97s     Synthesize event
+    t =    83.97s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    84.40s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    84.71s         Find the Window (First Match)
+    t =    85.16s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    85.46s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    86.56s     Wait for app.toyworkshop.game to idle
+    t =    86.57s Press Window (First Match)[0.00, 0.00] -> (188.5, 709.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (371.3, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    86.57s     Wait for app.toyworkshop.game to idle
+    t =    86.61s     Find the Window (First Match)
+    t =    86.89s     Check for interrupting elements affecting Window
+    t =    87.04s     Synthesize event
+    t =    87.04s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    87.23s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    87.30s         Find the Window (First Match)
+    t =    87.58s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    87.88s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    88.56s     Wait for app.toyworkshop.game to idle
+    t =    88.57s Press Window (First Match)[0.00, 0.00] -> (371.3, 709.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (371.3, 801.2) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    88.57s     Wait for app.toyworkshop.game to idle
+    t =    88.70s     Find the Window (First Match)
+    t =    88.89s     Check for interrupting elements affecting Window
+    t =    89.36s     Synthesize event
+    t =    89.36s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    89.63s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    89.71s         Find the Window (First Match)
+    t =    89.95s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    90.21s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    90.74s     Wait for app.toyworkshop.game to idle
+    t =    90.76s Press Window (First Match)[0.00, 0.00] -> (371.3, 801.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (554.1, 801.2) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    90.76s     Wait for app.toyworkshop.game to idle
+    t =    90.78s     Find the Window (First Match)
+    t =    91.01s     Check for interrupting elements affecting Window
+    t =    91.14s     Synthesize event
+    t =    91.14s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    91.21s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    91.35s         Find the Window (First Match)
+    t =    91.42s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    91.54s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    92.09s     Wait for app.toyworkshop.game to idle
+    t =    92.13s Press Window (First Match)[0.00, 0.00] -> (371.3, 435.6) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (279.9, 435.6) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    92.13s     Wait for app.toyworkshop.game to idle
+    t =    92.14s     Find the Window (First Match)
+    t =    92.23s     Check for interrupting elements affecting Window
+    t =    92.34s     Synthesize event
+    t =    92.34s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    92.50s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    92.54s         Find the Window (First Match)
+    t =    92.64s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    92.69s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    93.20s     Wait for app.toyworkshop.game to idle
+    t =    93.21s Press Window (First Match)[0.00, 0.00] -> (279.9, 435.6) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (279.9, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    93.21s     Wait for app.toyworkshop.game to idle
+    t =    93.22s     Find the Window (First Match)
+    t =    93.30s     Check for interrupting elements affecting Window
+    t =    93.38s     Synthesize event
+    t =    93.38s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    93.50s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    93.54s         Find the Window (First Match)
+    t =    93.68s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    94.05s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    94.73s     Wait for app.toyworkshop.game to idle
+    t =    94.73s Tap Button (First Match)
+    t =    94.73s     Wait for app.toyworkshop.game to idle
+    t =    94.77s     Find the Button (First Match)
+    t =    95.14s     Check for interrupting elements affecting "Freeze timer" Button
+    t =    95.39s     Synthesize event
+    t =    95.74s     Wait for app.toyworkshop.game to idle
+    t =    95.75s Tap Button (First Match)
+    t =    95.75s     Wait for app.toyworkshop.game to idle
+    t =    95.77s     Find the Button (First Match)
+    t =    96.28s     Check for interrupting elements affecting "Hourglass: add time" Button
+    t =    96.51s     Synthesize event
+    t =    96.83s     Wait for app.toyworkshop.game to idle
+    t =    96.85s Press Window (First Match)[0.00, 0.00] -> (279.9, 709.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (5.8, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    96.85s     Wait for app.toyworkshop.game to idle
+    t =    96.89s     Find the Window (First Match)
+    t =    96.93s     Check for interrupting elements affecting Window
+    t =    97.00s     Synthesize event
+    t =    97.00s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    97.13s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    97.20s         Find the Window (First Match)
+    t =    97.40s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    97.68s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    98.32s     Wait for app.toyworkshop.game to idle
+    t =    98.32s Press Window (First Match)[0.00, 0.00] -> (462.7, 527.0) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (188.5, 527.0) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    98.32s     Wait for app.toyworkshop.game to idle
+    t =    98.33s     Find the Window (First Match)
+    t =    98.40s     Check for interrupting elements affecting Window
+    t =    98.53s     Synthesize event
+    t =    98.53s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    98.59s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    98.67s         Find the Window (First Match)
+    t =    98.83s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    98.91s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    99.56s     Wait for app.toyworkshop.game to idle
+    t =    99.57s Press Window (First Match)[0.00, 0.00] -> (188.5, 527.0) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (188.5, 983.9) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =    99.57s     Wait for app.toyworkshop.game to idle
+    t =    99.58s     Find the Window (First Match)
+    t =    99.64s     Check for interrupting elements affecting Window
+    t =    99.75s     Synthesize event
+    t =    99.75s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    99.80s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =    99.84s         Find the Window (First Match)
+    t =    99.94s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   100.03s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   101.01s     Wait for app.toyworkshop.game to idle
+    t =   101.03s Press Window (First Match)[0.00, 0.00] -> (554.1, 435.6) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (371.3, 435.6) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   101.03s     Wait for app.toyworkshop.game to idle
+    t =   101.10s     Find the Window (First Match)
+    t =   101.67s     Check for interrupting elements affecting Window
+    t =   101.90s     Synthesize event
+    t =   101.90s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   101.93s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   101.98s         Find the Window (First Match)
+    t =   102.11s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   104.95s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   106.15s     Wait for app.toyworkshop.game to idle
+    t =   106.20s Press Window (First Match)[0.00, 0.00] -> (371.3, 435.6) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (371.3, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   106.20s     Wait for app.toyworkshop.game to idle
+    t =   106.34s     Find the Window (First Match)
+    t =   107.10s     Check for interrupting elements affecting Window
+    t =   107.60s     Synthesize event
+    t =   107.60s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   107.82s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   107.88s         Find the Window (First Match)
+    t =   108.17s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   108.24s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   109.03s     Wait for app.toyworkshop.game to idle
+    t =   109.04s Press Window (First Match)[0.00, 0.00] -> (371.3, 709.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (5.8, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   109.04s     Wait for app.toyworkshop.game to idle
+    t =   109.09s     Find the Window (First Match)
+    t =   109.31s     Check for interrupting elements affecting Window
+    t =   109.40s     Synthesize event
+    t =   109.40s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   109.68s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   109.78s         Find the Window (First Match)
+    t =   110.34s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   110.76s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   111.64s     Wait for app.toyworkshop.game to idle
+    t =   111.66s Tap Button (First Match)
+    t =   111.66s     Wait for app.toyworkshop.game to idle
+    t =   111.79s     Find the Button (First Match)
+    t =   112.28s     Check for interrupting elements affecting "Freeze timer" Button
+    t =   112.50s     Synthesize event
+    t =   112.87s     Wait for app.toyworkshop.game to idle
+    t =   112.88s Tap Button (First Match)
+    t =   112.88s     Wait for app.toyworkshop.game to idle
+    t =   112.94s     Find the Button (First Match)
+    t =   113.28s     Check for interrupting elements affecting "Hourglass: add time" Button
+    t =   113.55s     Synthesize event
+    t =   113.86s     Wait for app.toyworkshop.game to idle
+    t =   113.88s Press Window (First Match)[0.00, 0.00] -> (645.5, 618.4) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (645.5, 527.0) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   113.88s     Wait for app.toyworkshop.game to idle
+    t =   113.92s     Find the Window (First Match)
+    t =   114.06s     Check for interrupting elements affecting Window
+    t =   114.37s     Synthesize event
+    t =   114.37s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   114.69s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   114.83s         Find the Window (First Match)
+    t =   115.30s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   115.48s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   116.00s     Wait for app.toyworkshop.game to idle
+    t =   116.01s Press Window (First Match)[0.00, 0.00] -> (645.5, 527.0) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (462.7, 527.0) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   116.01s     Wait for app.toyworkshop.game to idle
+    t =   116.05s     Find the Window (First Match)
+    t =   116.26s     Check for interrupting elements affecting Window
+    t =   116.43s     Synthesize event
+    t =   116.43s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   116.53s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   116.64s         Find the Window (First Match)
+    t =   116.72s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   116.89s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   117.45s     Wait for app.toyworkshop.game to idle
+    t =   117.46s Press Window (First Match)[0.00, 0.00] -> (462.7, 527.0) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (462.7, 801.2) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   117.47s     Wait for app.toyworkshop.game to idle
+    t =   117.49s     Find the Window (First Match)
+    t =   117.56s     Check for interrupting elements affecting Window
+    t =   117.69s     Synthesize event
+    t =   117.69s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   117.83s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   117.99s         Find the Window (First Match)
+    t =   118.10s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   118.20s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   118.86s     Wait for app.toyworkshop.game to idle
+    t =   118.88s Press Window (First Match)[0.00, 0.00] -> (462.7, 801.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (554.1, 801.2) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   118.88s     Wait for app.toyworkshop.game to idle
+    t =   118.95s     Find the Window (First Match)
+    t =   119.09s     Check for interrupting elements affecting Window
+    t =   119.30s     Synthesize event
+    t =   119.30s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   119.44s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   119.50s         Find the Window (First Match)
+    t =   119.65s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   119.90s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   120.41s     Wait for app.toyworkshop.game to idle
+    t =   120.42s Press Window (First Match)[0.00, 0.00] -> (554.1, 801.2) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (554.1, 983.9) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   120.42s     Wait for app.toyworkshop.game to idle
+    t =   120.45s     Find the Window (First Match)
+    t =   120.52s     Check for interrupting elements affecting Window
+    t =   120.72s     Synthesize event
+    t =   120.73s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   120.85s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   121.04s         Find the Window (First Match)
+    t =   121.20s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   121.33s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   121.93s     Wait for app.toyworkshop.game to idle
+    t =   121.93s Press Window (First Match)[0.00, 0.00] -> (554.1, 618.4) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (554.1, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   121.93s     Wait for app.toyworkshop.game to idle
+    t =   121.93s     Find the Window (First Match)
+    t =   122.08s     Check for interrupting elements affecting Window
+    t =   122.20s     Synthesize event
+    t =   122.20s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   122.31s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   122.36s         Find the Window (First Match)
+    t =   122.44s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   122.52s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   122.98s     Wait for app.toyworkshop.game to idle
+    t =   122.98s Press Window (First Match)[0.00, 0.00] -> (554.1, 709.8) for 0.0 seconds, then drag to Window (First Match)[0.00, 0.00] -> (5.8, 709.8) with velocity of 900.00 pixels per second, and then hold for 0.0 seconds 
+    t =   122.98s     Wait for app.toyworkshop.game to idle
+    t =   123.05s     Find the Window (First Match)
+    t =   123.14s     Check for interrupting elements affecting Window
+    t =   123.42s     Synthesize event
+    t =   123.42s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   123.65s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   123.70s         Find the Window (First Match)
+    t =   123.82s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   124.24s         Find the Window at {{0.0, 0.0}, {834.0, 1210.0}}
+    t =   125.20s     Wait for app.toyworkshop.game to idle
+    t =   125.62s Waiting 15.0s for Button (First Match) to exist
+    t =   126.68s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   126.68s         Checking existence of `Button (First Match)`
+    t =   130.26s Tap Button (First Match)
+    t =   130.26s     Wait for app.toyworkshop.game to idle
+    t =   130.27s     Find the Button (First Match)
+    t =   130.35s     Check for interrupting elements affecting "Next level" Button
+    t =   130.45s     Synthesize event
+    t =   130.77s     Wait for app.toyworkshop.game to idle
+    t =   130.78s Waiting 20.0s for Button (First Match) to exist
+    t =   131.83s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   131.83s         Checking existence of `Button (First Match)`
+    t =   140.75s Terminate app.toyworkshop.game:10357
+    t =   142.78s Open app.toyworkshop.game
+    t =   142.79s     Launch app.toyworkshop.game
+    t =   144.78s         Setting up automation session
+    t =   147.19s         Wait for app.toyworkshop.game to idle
+    t =   148.78s Waiting 60.0s for Button (First Match) to exist
+    t =   149.81s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   149.81s         Checking existence of `Button (First Match)`
+    t =   150.41s         Capturing element debug description
+    t =   150.89s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   150.89s         Checking existence of `Button (First Match)`
+    t =   151.67s Checking existence of `Button (First Match)`
+    t =   154.97s Tap Button (First Match)
+    t =   154.97s     Wait for app.toyworkshop.game to idle
+    t =   155.01s     Find the Button (First Match)
+    t =   155.49s     Check for interrupting elements affecting "Settings" Button
+    t =   155.81s     Synthesize event
+    t =   156.21s     Wait for app.toyworkshop.game to idle
+    t =   159.22s Tap Button (First Match)
+    t =   159.22s     Wait for app.toyworkshop.game to idle
+    t =   159.23s     Find the Button (First Match)
+    t =   159.93s     Check for interrupting elements affecting "Back" Button
+    t =   160.05s     Synthesize event
+    t =   160.40s     Wait for app.toyworkshop.game to idle
+    t =   160.42s Setting device orientation to Landscape Left
+    t =   160.51s     Device orientation changed to Landscape Left
+    t =   160.78s     Interface orientation changed to Landscape Right
+    t =   160.81s     Wait for app.toyworkshop.game to idle
+    t =   164.82s Tap Button (First Match)
+    t =   164.83s     Wait for app.toyworkshop.game to idle
+    t =   164.84s     Find the Button (First Match)
+    t =   165.15s     Check for interrupting elements affecting "Play level 2" Button
+    t =   165.45s     Synthesize event
+    t =   165.89s     Wait for app.toyworkshop.game to idle
+    t =   168.44s Setting device orientation to Portrait
+    t =   168.49s     Device orientation changed to Portrait
+    t =   168.83s     Interface orientation changed to Portrait
+    t =   168.84s     Wait for app.toyworkshop.game to idle
+    t =   169.49s Tear Down
+Test Case '-[ToyWorkshopTests.Play testPlay]' passed (175.322 seconds).
+Test Suite 'Play' passed at 2026-12-24 18:57:34.838.
+	 Executed 1 test, with 0 failures (0 unexpected) in 175.322 (175.333) seconds
+Test Suite 'ToyWorkshopTests.xctest' passed at 2026-12-24 18:57:34.842.
+	 Executed 1 test, with 0 failures (0 unexpected) in 175.322 (175.337) seconds
+Test Suite 'All tests' passed at 2026-12-24 18:57:34.843.
+	 Executed 1 test, with 0 failures (0 unexpected) in 175.322 (175.339) seconds
+2026-12-24 18:57:38.594 xcodebuild[7804:31578] [MT] IDETestOperationsObserverDebug: 322.548 elapsed -- Testing started completed.
+2026-12-24 18:57:38.594 xcodebuild[7804:31578] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-24 18:57:38.594 xcodebuild[7804:31578] [MT] IDETestOperationsObserverDebug: 322.548 sec, +322.548 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dt/Logs/Test/Test-ToyWorkshop-2026.12.24_18-52-15-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
