@@ -7,9 +7,11 @@ installed without losing her progress."""
 import os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
+from build import FOLDERS
+
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID, DIST = ROOT / "android", ROOT / "dist"
-VERSION, NAME = 17, "1.17"                                          # raise both with every release
+VERSION, NAME = 18, "1.18"                                          # raise both with every release
 ENV = {**os.environ, "JAVA_TOOL_OPTIONS": "", "_JAVA_OPTIONS": ""}
 STORED = ("mp3", "webp", "png")                                   # already compressed
 
@@ -26,9 +28,9 @@ def main(framework, dx):
     game = work / "assets/game"
     game.mkdir(parents=True)
     page = (DIST / "index.html").read_text(encoding="utf-8")
-    note = "<script>globalThis.workshopOffline={text:'The whole game is on this phone. No internet needed.',ready:true}</script>"
+    note = "<script>globalThis.workshopOffline={text:'The whole game is on this device. No internet needed.',ready:true}</script>"
     (game / "index.html").write_text(page.replace("</head>", note + "</head>", 1), encoding="utf-8")
-    for folder in ("art", "audio", "toys", "avatar", "scenes", "cars"):
+    for folder in FOLDERS:
         shutil.copytree(DIST / folder, game / folder)
 
     run("aapt2", "compile", "--dir", ANDROID / "res", "-o", work / "res.zip")
