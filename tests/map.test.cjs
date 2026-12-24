@@ -36,3 +36,8 @@ test('gears rest, then turn whole teeth, and no two start together',()=>{
 test('gears hold still while the clock is frozen or motion is reduced',()=>{
   const c=G.create([15,16]);c.update(0);const at=c.list.map(g=>g.angle);for(let t=0;t<60000;t+=16)c.update(t,true);a.deepEqual(c.list.map(g=>g.angle),at);
 });
+test('a station between two neighbourhoods: the old car ends before the buffer, the new one starts from the platform and arrives where every cart does',()=>{
+  const seen=[];for(let n=1;n<M.LAST;n++)if(M.station(n))seen.push(n);a.deepEqual(seen,Array.from({length:M.CARS-1},(_,i)=>(i+1)*10));for(const n of seen){const y=M.yard(n);a.equal(M.carOf(n)+1,M.carOf(n+1));a.deepEqual(y.last.from,[M.across(n)-M.STOP,0]);a.deepEqual(y.last.to,[480,230]);a.deepEqual(y.first.from,[480,400]);a.deepEqual(y.first.to,[M.across(n+1)-M.STOP,M.height(n+1)-M.height(n)]);
+    for(const l of Object.values(y))for(let i=1;i<=400;i++){const d=Math.hypot(l.poly[i][0]-l.poly[i-1][0],l.poly[i][1]-l.poly[i-1][1]);a.ok(d>0&&d<l.len/400*1.05+.01,`${n} ${i} ${d}`);a.ok(l.poly[i][0]>176&&l.poly[i][0]<848);}}
+  a.equal(M.carOf(1),1);a.equal(M.carOf(1000),M.CARS);for(let k=2;k<=M.CARS;k++)for(const f of ['car','station'])a.ok(require('node:fs').existsSync(`${__dirname}/../app/cars/${f}${k}.webp`));const F=require('../app/art/frames.json');for(let k=1;k<=M.CARS;k++)a.equal(F['car'+k].length,28);
+});

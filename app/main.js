@@ -67,7 +67,7 @@ function home(then = () => {}) {
   info('Leave this puzzle?', 'The clock has started, so leaving costs a heart.' + (stock().stamps ? '\nOne star would come off your toy hunt card, too.' : ''), [['Keep playing', () => {}, 'go'], ['Leave and lose a heart', () => { save.lose(); openMap(); map.hurt(); sfx('heartbreak'); then(); }, 'leave']]);
 }
 function play(n) {
-  if (map.moving || party.busy) return; if (!save.unlocked(n)) { sfx('bump'); return say('Level ' + n + ' is locked'); } if (stock().hearts < 1) return noHearts(); selected = n; owed = null; map.stop(); party.stop(); sfx('open'); const kind = game.start(n); show('game'); const k = kind && workshopGuide.kind(kind);
+  if (map.changing) return map.hurry(); if (map.moving || party.busy) return; if (!save.unlocked(n)) { sfx('bump'); return say('Level ' + n + ' is locked'); } if (stock().hearts < 1) return noHearts(); selected = n; owed = null; map.stop(); party.stop(); sfx('open'); const kind = game.start(n); show('game'); const k = kind && workshopGuide.kind(kind);
   if (k && n > stock().completedThrough) info(n === 1 ? 'Welcome!' : k.name, k.text, [[n === 1 ? 'Start' : 'Got it', () => {}, 'go']], false, {scene:k.id});
 }
 

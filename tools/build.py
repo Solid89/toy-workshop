@@ -1,5 +1,5 @@
 """Build the game. dist/index.html holds the program and the levels; the folders beside it hold the art that is always on screen and what is
-only fetched when it is needed: music and sounds, toys, avatar parts and scenes. dist/offline is the same game as an installable web app."""
+only fetched when it is needed: music and sounds, toys, avatar parts, scenes, cars and stations. dist/offline is the same game as an installable web app."""
 import hashlib, json, re, shutil, subprocess, base64
 from pathlib import Path
 
@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP, DIST = ROOT / "app", ROOT / "dist"
 SCRIPTS = ["geometry.js", "session.js", "saves.js", *(f"app/{n}.js" for n in (
     "files levels events deeds campaign sound draw fittings robot stars hearts glide gears worlds sheets avatar stage land map arcade unpack toyplay bookcase love letters calendar portrait shop party guide backup settings frost game main").split())]
-FOLDERS = {"art": "*.webp", "audio": "*.mp3", "toys": "*.webp", "avatar": "*.webp", "scenes": "*.webp"}
+FOLDERS = {"art": "*.webp", "audio": "*.mp3", "toys": "*.webp", "avatar": "*.webp", "scenes": "*.webp", "cars": "*.webp"}
 
 
 def uri(path, mime):

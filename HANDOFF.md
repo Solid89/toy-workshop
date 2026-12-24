@@ -16,6 +16,7 @@ node tests/browser/events.js               two events at once, the party for a f
 node tests/browser/extras.js SHOTS_DIR|-    tokens on the blocks, daily puzzle, shop, symbols, toys that move, notes and photos
 node tests/browser/quarters.js             the toy hunt's quarters
 node tests/browser/holidays.js             greetings on the day, midnight on New Year's Eve, notes kept for a day, plain tokens
+node tests/browser/stations.js             the change of cars after levels 10-40: a real win, hurried, less motion, missing pictures
 node tests/browser/page.js                 the page inside Claude: it stores itself, then the network goes away
 node tests/browser/unpack.js               new toys and clothes dragged into place, event prizes held up, the robot's kind words
 python3 tools/export-smoke.py dist/index.html
@@ -107,3 +108,10 @@ python3 tools/android.py ANDROID_JAR DX_JAR   dist/toy-workshop.apk, after build
 5. Heat and battery after half an hour.
 6. How hard the levels feel. The winner screen shows the time left.
 7. Choosing photos for the notes box inside the Home Screen version, and whether they are still there after a few weeks.
+
+## Cars and stations (round 23)
+
+- Each neighbourhood of ten levels gets its own car. Ready: the five of world 1 (red cart, streetcar, brick car, gear engine, parade coach). From level 51 on he keeps the parade coach until more are made. `CARS` in `app/map.js` says how many exist; stations, extra height and the show follow from it.
+- After levels 10, 20, 30 and 40 `map.travel` plays the change (`PLAN`, `CUES`, `changing`, about 13 s): old car into the dead end, across the platform, off with the new one. The Play button hurries it; reduced motion skips it. The car of a station ahead is only a dark shape with a question mark.
+- The robot is stored once without a car (`art/bot_ride|into|out|cross|seat`); a car is one sheet of 28 pictures. Cars 2 and up and all stations are in `app/cars` and load on demand; the red car stands in until then.
+- Another car: a class in `tools/render3d/cars.py` and its line in `CARS`, a function in `stations.py`, then `frames`, `pack`, `render`, `pack`, `CARS` one higher in `app/map.js`, a line in `WOW`, and `python3 tools/build.py`. A seam between two big worlds (after level 50, 100, ...) has the tunnel and needs its own place for a station.
