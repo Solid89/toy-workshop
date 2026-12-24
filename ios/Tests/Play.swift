@@ -15,7 +15,7 @@ final class Play: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-fresh"]
         app.launch()
-        wait("Woman", 60); shot("1-who"); button("Woman").tap()
+        wait("Woman", 60); sleep(2); shot("1-who"); button("Woman").tap()
         wait("Play level 1"); sleep(3); shot("2-map"); button("Play level 1").tap()
         wait("Start"); sleep(1); shot("3-welcome"); button("Start").tap(); sleep(1); shot("4-level")
         // the stored solution of level 1, one line a drag: from square to square
@@ -23,7 +23,7 @@ final class Play: XCTestCase {
         let columns = 6.0, rows = 6.0, s = 116.0, drags: [[Double]] = [[4.5, 4.5, 4.5, 2.5], [2.5, 4.5, 4.5, 4.5], [0.5, 3.5, 2.5, 3.5], [2.5, 3.5, 2.5, 4.5], [2.5, 4.5, 4.5, 4.5], [2.5, 0.5, 1.5, 0.5], [1.5, 0.5, 1.5, 3.5], [1.5, 3.5, -1.5, 3.5], [3.5, 1.5, 0.5, 1.5], [0.5, 1.5, 0.5, 6.5], [4.5, 0.5, 2.5, 0.5], [2.5, 0.5, 2.5, 3.5], [2.5, 3.5, -1.5, 3.5], [5.5, 2.5, 5.5, 1.5], [5.5, 1.5, 3.5, 1.5], [3.5, 1.5, 3.5, 4.5], [3.5, 4.5, 4.5, 4.5], [4.5, 4.5, 4.5, 6.5], [4.5, 2.5, 4.5, 3.5], [4.5, 3.5, -1.5, 3.5]]
         func at(_ c: Double, _ r: Double) -> XCUICoordinate { app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: side+(512+(c-columns/2)*s)*scale, dy: (843+(r-rows/2)*s+(high-1536)*0.55)*scale)) }
         for (i, d) in drags.enumerated() {
-            if i == 1 { button("Freeze timer").tap(); button("Hourglass").tap() }            // the simulator's fingers are slow
+            if [1, 7, 13].contains(i) { button("Freeze timer").tap(); button("Hourglass").tap() }            // the simulator's fingers are slow
             at(d[0], d[1]).press(forDuration: 0.02, thenDragTo: at(d[2], d[3]), withVelocity: 900, thenHoldForDuration: 0.02)
         }
         shot("4-played")
