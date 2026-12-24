@@ -20,12 +20,12 @@ const workshopStickers = (() => {
     list.forEach((p, i) => { const b = document.createElement('button'), c = document.createElement('canvas'), name = workshopStage.label(p); b.type = 'button'; b.className = 'sticker'; b.setAttribute('aria-label', name); b.style.setProperty('--r', ((i*37%17)-8)*.9 + 'deg'); c.width = c.height = SIZE; b.append(c); row.append(b); b.onclick = () => { tag.textContent = name; b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle'); sfx('tap'); };
       const paint = () => { if (mine !== run || !b.isConnected) return; const s = make(p); if (s === BLANK) return setTimeout(paint, 90); const q = c.getContext('2d'); q.clearRect(0, 0, SIZE, SIZE); q.drawImage(s, 0, 0); }; paint(); setTimeout(() => { if (mine !== run || !b.isConnected) return; b.classList.add('on'); sfx('sticker', {rate:1+.04*i}); }, calm ? 0 : wait+i*240); });
   }
-  // Three wins in a row with every star make a square of the toy hunt.
+  // Three wins in a row with every star make a quarter for the toy hunt.
   function stampCard(canvas, n, {calm = false, sfx = () => {}, wait = 0} = {}) {
     const mine = run, q = canvas.getContext('2d'), t0 = performance.now(); canvas.width = 660; canvas.height = 156; let struck = false;
     const step = () => { if (mine !== run || !canvas.isConnected) return; const t = performance.now()-t0-wait, k = calm ? 1 : Math.max(0, Math.min(1, t/260)); q.clearRect(0, 0, 660, 156); q.save(); q.shadowColor = 'rgba(0,0,0,.4)'; q.shadowBlur = 10; q.shadowOffsetY = 6; const v = q.createLinearGradient(0, 6, 0, 146); v.addColorStop(0, '#fff6e2'); v.addColorStop(1, '#efd9b0'); q.fillStyle = v; D.round(q, 12, 8, 636, 134, 26); q.fill(); q.restore();
       for (let i = 0; i < 3; i++) { const x = 92+i*122; q.save(); q.strokeStyle = 'rgba(140,90,40,.5)'; q.lineWidth = 4; q.setLineDash([9, 7]); q.beginPath(); q.arc(x, 75, 46, 0, 7); q.stroke(); q.restore(); if (i < n-1 || (i === n-1 && k >= 1)) workshopStars.star(q, x, 77, 44, {tilt:(i-1)*.14}); else if (i === n-1 && t > 0) { q.save(); q.globalAlpha = k; workshopStars.star(q, x, 77, 44*(2.4-1.4*k), {tilt:(i-1)*.14}); q.restore(); } }
-      q.strokeStyle = '#8a5a2a'; q.lineWidth = 9; q.lineCap = 'round'; q.beginPath(); q.moveTo(420, 64); q.lineTo(452, 64); q.moveTo(420, 86); q.lineTo(452, 86); q.stroke(); q.save(); q.translate(556, 76); workshopStage.card(q, D.images, 108); q.restore(); if (k >= 1 && !struck) { struck = true; if (!calm) sfx('stamp'); } if (k < 1) requestAnimationFrame(step); }; step();
+      q.strokeStyle = '#8a5a2a'; q.lineWidth = 9; q.lineCap = 'round'; q.beginPath(); q.moveTo(420, 64); q.lineTo(452, 64); q.moveTo(420, 86); q.lineTo(452, 86); q.stroke(); q.drawImage(D.images.quarters, 0, 0, 256, 256, 556-60, 76-60, 120, 120); if (k >= 1 && !struck) { struck = true; if (!calm) sfx('stamp'); } if (k < 1) requestAnimationFrame(step); }; step();
   }
   // How far this level's stars took her in an event: its next prize, and a track that fills up to it.
   function eventBar(canvas, e, points, amount, {calm = false, wait = 0} = {}) {
@@ -35,9 +35,10 @@ const workshopStickers = (() => {
       if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
   }
   // What came off the blocks: this month's tokens, on their way to the next prize.
-  function tokenBar(canvas, e, points, amount, {calm = false, wait = 0} = {}) {
-    const mine = run, q = canvas.getContext('2d'), t0 = performance.now(), was = points-amount, lot = workshopEvents.LOT, need = (Math.floor(was/lot)+1)*lot, from = need-lot, [dark, light] = e.colors; canvas.width = 660; canvas.height = 112;
-    const step = () => { if (mine !== run || !canvas.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now()-t0-wait)/700)), k = calm ? 1 : 1-(1-u)**3, n = was+amount*k; q.clearRect(0, 0, 660, 112); q.fillStyle = D.mix(dark, '#000000', .35); D.round(q, 12, 10, 636, 92, 46); q.fill(); q.lineWidth = 3; q.strokeStyle = D.mix(dark, '#ffffff', .35); q.stroke();
+  function tokenBar(canvas, e, points, amount, {calm = false, wait = 0, finds = [], twice = false} = {}) {
+    const sum = finds.length && finds.reduce((a, b) => a+b, 0) === amount && (finds.length > 1 || twice) ? finds.join(' + ') + (twice ? ', all counting double' : '') : '', tall = sum ? 154 : 112;   // how the number comes about
+    const mine = run, q = canvas.getContext('2d'), t0 = performance.now(), was = points-amount, lot = workshopEvents.LOT, need = (Math.floor(was/lot)+1)*lot, from = need-lot, [dark, light] = e.colors; canvas.width = 660; canvas.height = tall; canvas.style.height = tall*264/660 + 'px';
+    const step = () => { if (mine !== run || !canvas.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now()-t0-wait)/700)), k = calm ? 1 : 1-(1-u)**3, n = was+amount*k; q.clearRect(0, 0, 660, tall); if (sum) F.fitText(sum, 330, 130, 29, 620, light, 'center', q); q.fillStyle = D.mix(dark, '#000000', .35); D.round(q, 12, 10, 636, 92, 46); q.fill(); q.lineWidth = 3; q.strokeStyle = D.mix(dark, '#ffffff', .35); q.stroke();
       F.token(e.token.i, 74, 56, 78, q); q.fillStyle = 'rgba(0,0,0,.45)'; D.round(q, 138, 62, 330, 24, 12); q.fill(); q.fillStyle = light; D.round(q, 140, 64, Math.max(20, 326*Math.min(1, (n-from)/lot)), 20, 10); q.fill(); F.fitText('+' + Math.round(amount*k) + ' ' + (amount === 1 ? e.token.one : e.token.many), 140, 40, 31, 330, light, 'left', q); D.text(q, Math.round(n) + '/' + need, 494, 59, 31, '#fffdf2', 800, 'left');
       if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
   }

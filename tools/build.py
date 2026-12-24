@@ -94,6 +94,9 @@ def build_offline(standalone):
 
 if __name__ == "__main__":
     DIST.mkdir(exist_ok=True)
+    if shutil.which("node"):                                     # a slip of the pen must not reach anyone
+        for path in sorted(APP.glob("*.js")):
+            subprocess.run(["node", "--check", str(path)], check=True)
     content = game_html()
     (DIST / "index.html").write_text(content, encoding="utf-8")
     files = copy_folders(DIST)

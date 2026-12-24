@@ -3,7 +3,7 @@ const workshopArcade = (() => {
   const T = workshopStage, S = workshopSheets, {clamp, out, soft, spring, TAU, card, foil} = T;
   function create(env) {
     const {g, D, C, now, calm, sfx, save, button, H, refresh, go, F} = env, img = D.images, {fit, extra, plate, header, backdrop, sprinkle, dim, rays, shadowed, pulse, fitText} = F;
-    let name = null, t0 = 0, spin = null, angle = 0, scratch = null, flying = [], chest = null, covers = new Map(), faces = null, stale = false, popped = -1e9;
+    let name = null, t0 = 0, spin = null, angle = 0, scratch = null, flying = [], chest = null, covers = new Map(), faces = null, stale = false, popped = -1e9, quarter = null, hold = null, slide = [], lastT = 0, shook = -1e9, lifted = -1e9;
     const age = () => now()-t0;
 
     // ----- icons on the map -----
@@ -76,33 +76,59 @@ const workshopArcade = (() => {
       const done = save().peek().completedThrough, step = done%C.SECTION, end = (Math.floor(done/C.SECTION)+1)*C.SECTION, y = by+152; if (done < C.LAST) { F.fitText('Finish level ' + end + ' to win a spin', 512, y-14, 40, 900, '#ffd65c'); for (let i = 0; i < C.SECTION; i++) { const x = 512+(i-4.5)*82; g.fillStyle = 'rgba(2,20,24,.8)'; g.beginPath(); g.arc(x, y+58, 30, 0, 7); g.fill(); if (i < step) F.tick(x, y+58, 26); else if (i === 9) fit('wheel', x, y+58, 62); else D.text(g, String(end-9+i), x, y+59, 25, '#8fb4ae'); } }
     }
 
-    // ----- toy hunt: one square at a time -----
-    const Z = 172, BY = () => extra()*.5+868, cellXY = i => [512-2*Z+(i%4)*Z, BY()-2*Z+(i>>2)*Z];
+    // ----- toy hunt: a quarter for every square -----
+    // The quarters lie below the board as one smeared stack, the top one leftmost. She drags the top one to a square, or starts right on the square and
+    // the quarter comes to her finger. A square is hers, and the quarter spent, once she scratches there; carrying a quarter across the board opens nothing.
+    const Z = 172, BY = () => extra()*.5+868-78*Math.max(0, 1-extra()/300), cellXY = i => [512-2*Z+(i%4)*Z, BY()-2*Z+(i>>2)*Z], cellAt = (x, y) => { const [x0, y0] = cellXY(0), a = Math.floor((x-x0)/Z), b = Math.floor((y-y0)/Z); return a < 0 || b < 0 || a > 3 || b > 3 ? -1 : b*4+a; };
     const cover = i => { let c = covers.get(i); if (!c) { c = D.canvas(Z*2, Z*2); const q = c.getContext('2d'); q.scale(2, 2); foil(q, 7, 7, Z-14, 18, i+1); covers.set(i, c); } return c; };
-    // The square is committed the moment it is touched, then rubbed away by the finger or, for a tap, by itself.
-    function begin(i, x, y) { const r = save().scratch(i); if (!r) return false; scratch = {i, toy:r.toy, ready:r.ready, done:new Set(), at:[x, y], moved:0, auto:null, end:null, noise:0}; cover(i); refresh(); return true; }
-    function rub(x, y) { const s = scratch, [cx, cy] = cellXY(s.i), q = cover(s.i).getContext('2d'); q.save(); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; q.lineWidth = 50; q.beginPath(); q.moveTo(s.at[0]-cx, s.at[1]-cy); q.lineTo(x-cx, y-cy); q.stroke(); q.restore();
-      const d = Math.hypot(x-s.at[0], y-s.at[1]); s.moved += d; const n = Math.max(1, Math.ceil(d/14)); for (let k = 1; k <= n; k++) { const X = s.at[0]+(x-s.at[0])*k/n-cx, Y = s.at[1]+(y-s.at[1])*k/n-cy; for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) if (Math.hypot((a+.5)*Z/8-X, (b+.5)*Z/8-Y) < 28) s.done.add(a*8+b); }
-      if (d > 3 && x > cx && x < cx+Z && y > cy && y < cy+Z) sprinkle(x, y, 2, 190, ['#f6d083','#b87a28']);
-      if (d > 2 && now()-s.noise > 330) { s.noise = now(); sfx('scrape', {rate:.92+Math.random()*.16}); } s.at = [x, y]; if (s.done.size >= 40 && !s.end) uncover(); }
-    function uncover() { const s = scratch; if (s.end) return; s.end = now(); s.auto = null; const [x, y] = cellXY(s.i); sfx(s.toy ? 'found' : 'nothing'); if (s.toy) sprinkle(x+Z/2, y+Z/2, 22, 620); }
+    const QUARTER = 152, AIR = () => Math.min(40, extra()*.08), FACES = 12, EDGE = 29, GRID = 16, ENOUGH = .8, PY = () => BY()+2*Z+126+AIR(), HAND = [30, -44];   // HAND: where the quarter's middle is, seen from the fingertip that scratches with its edge
+    const shut = i => i >= 0 && !(save().hunt().open >> i & 1);
+    // How many lie in the stack: the one in her hand is out of it, also before it is spent.
+    const pile = () => Math.max(0, save().hunt().plays-(quarter && !quarter.spent ? 1 : 0)), room = n => n > 1 ? Math.min(74, 620/(n-1)) : 0, spot = (k, n) => 467+(n-1)*room(n)/2-k*room(n);
+    function face(q, f, x, y, size, turn = 0, lift = 0) { q.save(); q.translate(x, y); q.rotate(turn); const k = size/QUARTER; q.scale(k, k); F.shadowed('quarter'+f+(lift ? 'up' : ''), [-QUARTER/2,-QUARTER/2,QUARTER,QUARTER], p => p.drawImage(img.quarters, f%4*256, Math.floor(f/4)*256, 256, 256, -QUARTER/2, -QUARTER/2, QUARTER, QUARTER), lift ? 26 : 9, lift ? 20 : 4); q.restore(); }
+    function take(x, y) { const k = save().hunt().plays-1; quarter = {k, x:slide[k] ?? spot(k, k+1), y:PY(), size:QUARTER, turn:0, spent:false, to:[x, y]}; sfx('coin', {rate:.94+Math.random()*.12}); }
+    // The square is committed with the first scratch, so nothing is lost if she leaves halfway.
+    function begin(i, x, y) { if (!quarter) { if (!save().hunt().plays) return false; take(x, y); } const r = save().scratch(i); if (!r) { quarter = null; return false; } quarter.spent = true; scratch = {i, toy:r.toy, ready:r.ready, done:new Set(), at:[x, y], moved:0, auto:null, end:null, noise:0}; cover(i); refresh(); return true; }
+    function rub(x, y) { const s = scratch, [cx, cy] = cellXY(s.i), q = cover(s.i).getContext('2d'); q.save(); q.globalCompositeOperation = 'destination-out'; q.lineCap = 'round'; q.lineWidth = EDGE*2; q.beginPath(); q.moveTo(s.at[0]-cx, s.at[1]-cy); q.lineTo(x-cx, y-cy); q.stroke(); q.restore();
+      const d = Math.hypot(x-s.at[0], y-s.at[1]), cell = (Z-14)/GRID; s.moved += d; const n = Math.max(1, Math.ceil(d/12)); for (let k = 1; k <= n; k++) { const X = s.at[0]+(x-s.at[0])*k/n-cx, Y = s.at[1]+(y-s.at[1])*k/n-cy; for (let a = 0; a < GRID; a++) for (let b = 0; b < GRID; b++) if (Math.hypot(7+(a+.5)*cell-X, 7+(b+.5)*cell-Y) < EDGE) s.done.add(a*GRID+b); }
+      if (d > 3 && cellAt(x, y) === s.i) sprinkle(x, y, 2, 190, ['#f6d083','#b87a28']);
+      if (d > 2 && now()-s.noise > 330) { s.noise = now(); sfx('scrape', {rate:.92+Math.random()*.16}); } s.at = [x, y]; if (s.done.size >= ENOUGH*GRID*GRID && !s.end) uncover(); }
+    // Enough of it is off: the rest fades by itself.
+    function uncover() { const s = scratch; if (s.end) return; s.end = now(); s.auto = null; const [x, y] = cellXY(s.i); sfx(s.toy ? 'found' : 'nothing'); if (s.toy) sprinkle(x+Z/2, y+Z/2, 22, 620); quarter.gone = now(); }
+    function drawQuarters(h, t) {
+      const n = pile(), dt = Math.min(60, t-lastT), ease = calm() ? 1 : 1-Math.exp(-dt/95); lastT = t; slide.length = Math.min(slide.length, n); const y = PY();
+      if (!n) D.baked(g, 'noquarter', [-76,-76,152,152], q => { q.strokeStyle = 'rgba(214,226,224,.4)'; q.lineWidth = 5; q.setLineDash([13, 11]); q.beginPath(); q.arc(0, 0, 66, 0, 7); q.stroke(); }, 467, y);
+      const lift = calm() || !n || quarter || h.ready ? 0 : Math.max(0, Math.sin((t%3400)/3400*TAU*2.5))*((t%3400) < 680 ? 9 : 0);
+      for (let k = 0; k < n; k++) { slide[k] = slide[k] === undefined ? spot(k ? k-1 : 0, n) : slide[k]+(spot(k, n)-slide[k])*ease; face(g, k%FACES, slide[k], y+Math.sin(k*2.4)*3-(k === n-1 ? lift : 0), QUARTER); }
+      D.text(g, String(n), (n ? slide[0] : 467)+130, y+4, 92, n ? '#fbefd2' : '#ffb25c');
+    }
+    // The quarter out of the stack: in her hand, resting on a square that is half done, on its way back, or used up.
+    function drawQuarter(t, dt) {
+      const q = quarter; if (!q) return; const ease = k => calm() ? 1 : 1-Math.exp(-dt/k);
+      if (q.gone) { const u = (t-q.gone)/340; if (u >= 1) { quarter = null; return; } g.save(); g.globalAlpha = 1-u; face(g, q.k%FACES, q.x+26*u, q.y-70*u, q.size*(1-.25*u), q.turn+.5*u, 1); g.restore(); return; }
+      const s = scratch, home = q.back; if (s && !hold) q.to = s.auto ? [...s.at] : [clamp(s.at[0], cellXY(s.i)[0]+34, cellXY(s.i)[0]+Z-34), clamp(s.at[1], cellXY(s.i)[1]+44, cellXY(s.i)[1]+Z-20)]; const [tx, ty] = home ? [spot(q.k, q.k+1), PY()] : [q.to[0]+HAND[0], q.to[1]+HAND[1]], x0 = q.x; q.x += (tx-q.x)*ease(home ? 70 : 38); q.y += (ty-q.y)*ease(home ? 70 : 38); q.size += ((home ? QUARTER : 130)-q.size)*ease(70);
+      q.turn += (clamp((q.x-x0)*.022, -.32, .32)-q.turn)*ease(60); if (home && Math.hypot(tx-q.x, ty-q.y) < 5) { slide[q.k] = q.x; quarter = null; sfx('coin'); refresh(); return face(g, q.k%FACES, tx, ty, QUARTER); }
+      const wag = t-shook < 420 && !calm() ? Math.sin((t-shook)/28)*.16*(1-(t-shook)/420) : 0; face(g, q.k%FACES, q.x, q.y, q.size, q.turn+wag, hold || home ? 1 : 0);
+    }
     function drawHunt() {
       backdrop('#125a86'); header('Toy Hunt'); const h = save().hunt(), board = {s:Z, w:4*Z, h:4*Z, x:512-2*Z, y:BY()-2*Z, columns:4, rows:4}, s = scratch, t = now(); D.frame(g, board, false);
-      if (s?.auto) { const k = clamp((t-s.auto)/560), [cx, cy] = cellXY(s.i), zig = k*7, row = Math.floor(zig), f = zig-row; rub(cx+18+(Z-36)*(row%2 ? 1-f : f), cy+16+(Z-32)*k); if (k >= 1 && !s.end) uncover(); }
+      if (s?.auto) { const k = clamp((t-s.auto)/560), [cx, cy] = cellXY(s.i), zig = k*7, row = Math.floor(zig), f = zig-row; rub(cx+22+(Z-44)*(row%2 ? 1-f : f), cy+22+(Z-44)*k); if (k >= 1 && !s.end) uncover(); }
       for (let i = 0; i < 16; i++) { const [x, y] = cellXY(i), open = h.open >> i & 1, live = s?.i === i;
         D.baked(g, 'well', [0,0,Z,Z], q => { q.fillStyle = '#03191c'; D.round(q, 6, 6, Z-12, Z-12, 20); q.fill(); const v = q.createLinearGradient(0, 0, 0, Z); v.addColorStop(0, '#0a3436'); v.addColorStop(1, '#125054'); q.fillStyle = v; D.round(q, 10, 13, Z-20, Z-21, 17); q.fill(); }, x, y);
         if (open) { const toy = h.cells[i], pop = live && s.end ? spring((t-s.end)/480) : 1; if (toy) { g.save(); g.translate(x+Z/2, y+Z/2+2); g.scale(live && !s.end ? 1 : .85+.15*pop, live && !s.end ? 1 : .85+.15*pop); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6; fit('toy_'+toy, 0, 0, 136); g.restore(); }
           else D.baked(g, 'bare', [0,0,Z,Z], q => { q.strokeStyle = 'rgba(143,217,182,.22)'; q.lineWidth = 7; q.lineCap = 'round'; q.beginPath(); for (let k = 0; k < 40; k++) { const a = k*.33, r = 3+k*.95; q.lineTo(Z/2+Math.cos(a)*r, Z/2+Math.sin(a)*r); } q.stroke(); }, x, y); }
-        if (!open || live) { g.save(); if (live && s.end) g.globalAlpha = 1-clamp((t-s.end)/300); if (!open && h.plays && !h.ready && !calm()) { const w = Math.max(0, Math.sin(t/420-(i%4+(i>>2))*.7)-.86)*22; g.translate(0, -w); } g.drawImage(open ? cover(i) : D.memo('foil'+i%5, () => { const c = D.canvas(Z*2, Z*2), q = c.getContext('2d'); q.scale(2, 2); foil(q, 7, 7, Z-14, 18, i%5+1); return c; }), x, y, Z, Z); g.restore(); } }
-      if (s?.end && t-s.end > 420) { const [x, y] = cellXY(s.i); if (s.toy) flying.push({toy:s.toy, from:[x+Z/2, y+Z/2], n:h.found[s.toy]-1, t0:t}); covers.delete(s.i); scratch = null; refresh(); }
+        if (!open || live) { g.save(); if (live && s.end) g.globalAlpha = 1-clamp((t-s.end)/420); if (!open && h.plays && !h.ready && !calm()) { const w = Math.max(0, Math.sin(t/420-(i%4+(i>>2))*.7)-.86)*22; g.translate(0, -w); } g.drawImage(open ? cover(i) : D.memo('foil'+i%5, () => { const c = D.canvas(Z*2, Z*2), q = c.getContext('2d'); q.scale(2, 2); foil(q, 7, 7, Z-14, 18, i%5+1); return c; }), x, y, Z, Z); g.restore(); } }
+      if (hold?.carry && shut(hold.over)) { const [x, y] = cellXY(hold.over); g.save(); g.strokeStyle = '#ffe49a'; g.lineWidth = 7; g.shadowColor = 'rgba(255,214,110,.9)'; g.shadowBlur = 18; D.round(g, x+5, y+5, Z-10, Z-10, 20); g.stroke(); g.restore(); }
+      if (s?.end && t-s.end > 460) { const [x, y] = cellXY(s.i); if (s.toy) flying.push({toy:s.toy, from:[x+Z/2, y+Z/2], n:h.found[s.toy]-1, t0:t}); covers.delete(s.i); scratch = null; hold = null; refresh(); }
       tray(h, t); const was = flying.length; flying = flying.filter(f => { const k = clamp((t-f.t0)/640), [x1, y1] = slot(f.toy, f.n), e = soft(k), x = f.from[0]+(x1-f.from[0])*e, y = f.from[1]+(y1-f.from[1])*e-170*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.5); fit('toy_'+f.toy, 0, 0, 136-52*e); g.restore(); if (k >= 1) { sfx('shelve'); sprinkle(x1, y1, 12, 380); } return k < 1; }); if (was && !flying.length) refresh();
-      const y = BY()+2*Z+138, full = h.ready && !scratch && !flying.length;
+      const y = BY()+2*Z+138, dt = Math.min(60, t-lastT), full = h.ready && !scratch && !flying.length;
       if (full) plate('Open the chest!', 512, y+12, 560, true, pulse()); else {
-        D.text(g, h.plays ? h.plays === 1 ? 'One square to scratch' : h.plays + ' squares to scratch' : 'No squares to scratch', 512, y-22, 52, h.plays ? '#fbefd2' : '#ffb25c');
+        drawQuarters(h, t); const down = 46+2*AIR(); g.save(); g.translate(0, down);
         // the stamp card: three new levels in a row with every star
         shadowed('stampcard', [232,y+24,560,158], q => { q.fillStyle = '#8c5a34'; D.round(q, 232, y+24, 560, 158, 26); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, y+24, 0, y+182); v.addColorStop(0, '#fff6e2'); v.addColorStop(1, '#efd9b0'); q.fillStyle = v; D.round(q, 235, y+26, 554, 150, 24); q.fill(); for (let i = 0; i < 3; i++) { q.strokeStyle = 'rgba(140,90,40,.55)'; q.lineWidth = 4; q.setLineDash([9, 7]); q.beginPath(); q.arc(316+i*104, y+101, 40, 0, 7); q.stroke(); } }, 14, 8);
-        for (let i = 0; i < C.STAMPS; i++) if (i < h.stamps) workshopStars.star(g, 316+i*104, y+101, 40, {tilt:(i-1)*.14}); g.save(); g.translate(690, y+101); card(g, img, 122); g.restore(); F.ink('=', 602, y+98, 60);
-        F.fitText('Three new levels with all three stars win a scratch', 512, y+222, 34, 900, '#ffd65c'); D.text(g, 'A lost star or a lost level takes one off the card.', 512, y+264, 28, '#a9c9c4'); }
+        for (let i = 0; i < C.STAMPS; i++) if (i < h.stamps) workshopStars.star(g, 316+i*104, y+101, 40, {tilt:(i-1)*.14}); face(g, 0, 690, y+101, 122); F.ink('=', 602, y+98, 60);
+        if (y+246+down < H()) F.fitText('Three new levels with all three stars win a quarter', 512, y+222, 34, 900, '#ffd65c'); if (y+284+down < H()) D.text(g, 'A lost star or a lost level takes one off the card.', 512, y+264, 28, '#a9c9c4'); g.restore(); }
+      drawQuarter(t, dt);
     }
     // The tray counts toward the chest: three cars, three more, and two buttons. The chest on it is the one that opens.
     const TY = () => extra()*.36+268, slot = (toy, n) => toy === 'car' ? [108+n*80+(n > 2 ? 30 : 0), TY()] : [640+n*80, TY()], SEAT = () => [874, TY()-6, 172];
@@ -128,20 +154,36 @@ const workshopArcade = (() => {
     }
 
     // ----- switching, buttons and fingers -----
-    function enter(to) { name = to; t0 = now(); chest = spin = scratch = faces = null; stale = false; popped = -1e9; flying = []; F.clear(); if (to === 'gift') { gift = {got:save().claimGift()}; if (!gift.got) return go('map'); } if (to === 'hunt') { covers.clear(); save().hunt(); } }
+    function enter(to) { name = to; t0 = now(); chest = spin = scratch = faces = null; stale = false; popped = -1e9; flying = []; quarter = hold = null; F.clear(); if (to === 'gift') { gift = {got:save().claimGift()}; if (!gift.got) return go('map'); } if (to === 'hunt') { covers.clear(); const n = save().hunt().plays; slide = Array(n).fill(spot(0, n)); } }
     function place() {
       if (chest || name === 'gift') return; const y = extra()*.2; button('Back to world map', 64, 16+y, 108, 108, () => { sfx('close'); go('map'); });
       if (name === 'wheel' && !spin) { const n = save().spins(); button(n ? 'Spin the wheel, ' + n + ' left' : 'No spins left', 262, WY()+450, 500, 152, startSpin); }
-      if (name === 'hunt') { const h = save().hunt(), full = h.ready && !scratch && !flying.length, [x, yy] = SEAT(); button(full ? 'Open the treasure chest' : 'Treasure chest, still locked', x-94, yy-96, 188, 176, openChest); if (full) button('Open the chest', 232, BY()+2*Z+66, 560, 168, openChest); else for (let i = 0; i < 16; i++) { const [cx, cy] = cellXY(i), open = h.open >> i & 1; button('Square ' + (i+1) + (open ? h.cells[i] ? ': ' + h.cells[i] : ': empty' : ''), cx+4, cy+4, Z-8, Z-8, () => tap(i)); } }
+      if (name === 'hunt') { const h = save().hunt(), full = h.ready && !scratch && !flying.length, [x, yy] = SEAT(); button(full ? 'Open the treasure chest' : 'Treasure chest, still locked', x-94, yy-96, 188, 176, openChest); if (full) button('Open the chest', 232, BY()+2*Z+66, 560, 168, openChest); else { const n = pile(), left = spot(n-1, n); if (n) button('Quarters: ' + n, left-QUARTER/2, PY()-QUARTER/2, spot(0, n)-left+QUARTER, QUARTER, () => { if (now()-lifted > 400) { shook = now(); sfx('coin'); } }); for (let i = 0; i < 16; i++) { const [cx, cy] = cellXY(i), open = h.open >> i & 1; button('Square ' + (i+1) + (open ? h.cells[i] ? ': ' + h.cells[i] : ': empty' : ''), cx+4, cy+4, Z-8, Z-8, () => { if (now()-lifted > 400) tap(i); }); } } }
     }
-    // A click with no scratching before it: a keyboard, a screen reader, or a plain tap.
-    function tap(i) { if (scratch || flying.length) return; const [x, y] = cellXY(i); if (begin(i, x+18, y+16)) auto(); else if (!(save().hunt().open >> i & 1)) sfx('bump'); }
-    const auto = () => { const s = scratch, [x, y] = cellXY(s.i); s.at = [x+18, y+16]; if (calm()) uncover(); else s.auto = now(); };
-    function down(x, y) { if (name !== 'hunt' || F.prize || chest || scratch) return; const [x0, y0] = cellXY(0), a = Math.floor((x-x0)/Z), b = Math.floor((y-y0)/Z); if (a < 0 || b < 0 || a > 3 || b > 3) return; if (begin(b*4+a, x, y)) scratch.held = true; }
-    const move = (x, y) => { if (scratch?.held && !scratch.end) rub(x, y); };
-    const up = () => { const s = scratch; if (!s?.held) return; s.held = false; if (s.end) return; if (s.moved < 30) auto(); else uncover(); };
+    // A click with no finger before it: a keyboard or a screen reader. The quarter does the scratching by itself, as it does for a plain tap.
+    function tap(i) { if (scratch ? scratch.i !== i || scratch.auto || scratch.end : flying.length || quarter) return; const [x, y] = cellXY(i); if (scratch || begin(i, x+22, y+22)) auto(); else if (shut(i)) sfx('bump'); }
+    const auto = () => { const s = scratch, [x, y] = cellXY(s.i); s.at = [x+22, y+22]; if (calm()) uncover(); else s.auto = now(); };
+    function down(x, y, e) {
+      if (name !== 'hunt' || F.prize || chest || hold || scratch?.auto || scratch?.end) return; const i = cellAt(x, y), n = pile(), id = e?.pointerId, onPile = n && Math.abs(y-PY()) < QUARTER*.62 && x > spot(n-1, n)-QUARTER*.62 && x < spot(0, n)+QUARTER*.62;
+      if (scratch) { if (i === scratch.i || Math.hypot(x-quarter.x, y-quarter.y) < quarter.size/2) { hold = {id, x, y, far:0}; quarter.to = [x, y]; scratch.at = [x, y]; } else if (onPile || shut(i)) { shook = now(); sfx('bump'); } return; }   // one square at a time: the quarter on it shakes
+      if (quarter && !quarter.back) return; if (save().hunt().ready) return;
+      if (onPile) { quarter = null; take(x, y); hold = {id, x, y, far:0, carry:true, over:-1, path:[]}; return; }
+      if (!shut(i)) return; quarter = null; if (begin(i, x, y)) { hold = {id, x, y, far:0}; rub(x, y); } else sfx('bump');
+    }
+    // Carried over a square, the quarter starts on it when she rubs: back and forth, or a good way around. Passing straight over is only passing.
+    function carry(x, y) {
+      const c = hold, i = cellAt(x, y); if (i !== c.over) { c.over = i; c.path = []; c.len = 0; c.top = 0; } if (!shut(i)) return; const p = c.path, last = p.at(-1), from = p[0]; p.push([x, y]); if (!last) return; c.len += Math.hypot(x-last[0], y-last[1]);
+      const off = Math.hypot(x-from[0], y-from[1]); c.top = Math.max(c.top, off); if (c.top-off > 20 || c.len > Z*1.5) start(i, p);
+    }
+    function start(i, path) { const [x, y] = path[0]; if (!begin(i, x, y)) return; hold.carry = false; for (const [a, b] of path) if (!scratch.end) rub(a, b); }
+    function move(x, y, e) { if (!hold || e?.pointerId !== hold.id || !quarter) return; hold.far += Math.hypot(x-hold.x, y-hold.y); hold.x = x; hold.y = y; quarter.to = [x, y]; if (hold.carry) carry(x, y); else if (scratch && !scratch.end) rub(x, y); }
+    function up(e) {
+      const c = hold; lifted = now(); if (!c || e && e.pointerId !== c.id) return; hold = null; if (e?.type === 'pointercancel' && c.carry) c.over = -1;
+      if (!c.carry) { if (scratch && !scratch.end && c.far < 14 && e?.type !== 'pointercancel') auto(); return; }   // lifted halfway: the square waits as it is
+      if (shut(c.over) && c.far > 14 && c.path.length) { hold = c; start(c.over, c.path); hold = null; } else if (quarter) quarter.back = true;      // laid down on a square, or let go beside the board
+    }
     function draw() { if (name === 'gift') drawGift(); else if (name === 'wheel') drawWheel(); else drawHunt(); if (chest) drawChest(); }
-    return {enter, place, draw, drawIcons, placeIcons, fly, retire, icons:ICONS, down, move, up, get state() { return {name, spinning:Boolean(spin), faces, scratching:scratch?.i ?? null, flying:flying.length, chest:Boolean(chest), guests:guests.length, retired:retired?.e.id ?? null}; }, cell:cellXY, S:Z};
+    return {enter, place, draw, drawIcons, placeIcons, fly, retire, icons:ICONS, down, move, up, get state() { return {name, spinning:Boolean(spin), faces, scratching:scratch?.i ?? null, off:scratch ? scratch.done.size/GRID/GRID : null, quarter:quarter && {k:quarter.k, x:quarter.x, y:quarter.y}, pile:name === 'hunt' ? pile() : null, stack:[spot(pile()-1, pile()), PY()], flying:flying.length, chest:Boolean(chest), guests:guests.length, retired:retired?.e.id ?? null}; }, cell:cellXY, S:Z};
   }
   return {create};
 })();

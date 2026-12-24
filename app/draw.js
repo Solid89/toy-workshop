@@ -9,12 +9,14 @@ const workshopDraw = (() => {
     return Promise.all(all.map(([k,src])=>one(k,src)));}
   // Let go of what is over the limit, now and then, also when nothing new is made.
   const trim=()=>{if(kept>LIMIT)tidy(performance.now());};
+  // A while after a change of screens: what only the one before needed goes, down to a small stock for the way back.
+  const settle=()=>tidy(performance.now(),STOCK);
   function canvas(w,h){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;}
   // Pictures made once and kept. A phone gives a page only so much picture memory, so when they fill LIMIT bytes, those that have not been
   // drawn for a while are let go, oldest first; they are simply made again if they are needed.
-  const LIMIT=80e6,REST=1500;let kept=0;
+  const LIMIT=80e6,STOCK=40e6,REST=1500;let kept=0;
   function memo(key,make){let e=cache.get(key);const t=performance.now();if(!e){const v=make(),c=v.c??v;e={v,c,t,size:c.getContext?c.width*c.height*4:0};cache.set(key,e);kept+=e.size;if(kept>LIMIT)tidy(t);}e.t=t;return e.v;}
-  function tidy(t){for(const [k,e] of [...cache].filter(([,e])=>e.size&&t-e.t>REST).sort((a,b)=>a[1].t-b[1].t)){if(kept<LIMIT*.7)break;cache.delete(k);kept-=e.size;e.c.width=e.c.height=0;}}
+  function tidy(t,to=LIMIT*.7){for(const [k,e] of [...cache].filter(([,e])=>e.size&&t-e.t>REST).sort((a,b)=>a[1].t-b[1].t)){if(kept<to)break;cache.delete(k);kept-=e.size;e.c.width=e.c.height=0;}}
   // Draw once into a stage rectangle, then reuse: glows and shadows are costly every frame. Double size stays sharp on every phone; large
   // panels make do with one and a half, which is still more than a phone's screen shows.
   function baked(g,key,[x,y,w,h],draw,ox=0,oy=0){const c=memo('z'+key,()=>{const k=w*h>6e5?1.5:2,c=canvas(w*k,h*k),q=c.getContext('2d');q.scale(k,k);q.translate(-x,-y);draw(q,k);return c;});g.drawImage(c,x+ox,y+oy,w,h);}
@@ -347,5 +349,5 @@ const workshopDraw = (() => {
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
   const kit={sunken,raised,carved,lettering,plate,HALF,layer,onBlock,stud,gateFrame,dial,plank,spin:turn};
-  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas,trim};
+  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas,trim,settle};
 })();
