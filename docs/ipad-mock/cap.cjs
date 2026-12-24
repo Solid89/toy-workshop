@@ -1,0 +1,6 @@
+const kit=require('/home/user/tw35/repo/tests/browser/kit.js'),D=__dirname+'/';(async()=>{
+const ed=s=>{s.love.day='2026-12-24';s.coins=1250;};
+const a=kit.open({save:kit.saved(8,ed,'2026-12-24T12:00:00'),date:'2026-12-24T12:00:00',w:402,h:874,dpr:4,motion:'reduce'}).then(async o=>{const p=o.p;await p.waitForTimeout(2500);await p.screenshot({path:D+'phone.png'});
+ console.log(await p.evaluate(()=>JSON.stringify([workshopDebug.arcade.icons().map(c=>[c.id,c.x,c.y,c.w,c.h]),workshopDebug.at(0,0),workshopDebug.at(1024,1000),[...document.querySelectorAll('#hits button')].filter(b=>/portrait|Love|Settings|Every world/.test(b.getAttribute('aria-label'))).map(b=>[b.getAttribute('aria-label'),b.getBoundingClientRect().toJSON()])])));await o.close();});
+const b=kit.open({save:kit.saved(36,s=>{ed(s);s.events={'christmas-2026':90};s.feted={'christmas-2026':1};},'2026-12-24T12:00:00'),date:'2026-12-24T12:00:00',w:1376,h:1032,dpr:2.6,motion:'reduce'}).then(async o=>{const p=o.p;await o.start().catch(()=>{});await p.waitForTimeout(1500);await p.screenshot({path:D+'level.png'});console.log(await p.evaluate(()=>{const L=workshopDebug.play.level;return JSON.stringify([L.number,L.columns,L.rows,workshopDebug.toClient(0,0),workshopDebug.toClient(L.columns,L.rows)]);}));await o.close();});
+await Promise.all([a,b]);process.exit();})();
