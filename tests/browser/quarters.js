@@ -1,7 +1,6 @@
-// The toy hunt's quarters by finger: carried from the stack, started right on a square, put back, left halfway, tapped. Then the tokens on the
-// blocks: what the board says, what flies out of the exits and what is counted are the same number.
+// The toy hunt's quarters by finger: carried from the stack, started right on a square, put back, left halfway, tapped.
 const kit=require('./kit.js');
-(async()=>{let bad=0;const check=(name,ok)=>{if(!ok)bad++;console.log(ok?'ok   ':'FAIL ',name);},look=s=>{s.look={sex:'woman'};s.daily.day='2026-12-24';},DATE='2026-12-24T10:00:00';
+(async()=>{let bad=0;const check=(name,ok)=>{if(!ok)bad++;console.log(ok?'ok   ':'FAIL ',name);},look=s=>{s.look={sex:'woman'};s.daily.day='2026-12-24';};
   const hunt=async()=>{const seed=4242,cells=kit.C.layout(seed),empty=cells.map((t,i)=>t?-1:i).filter(i=>i>=0),o=await kit.open({save:kit.saved(3,s=>{look(s);s.hunt.seed=seed;s.hunt.plays=6;})}),p=o.p;await o.press('Toy hunt');await p.waitForTimeout(700);
     const st=()=>p.evaluate(()=>({...workshopDebug.arcade.state,plays:workshopDebug.save().hunt.plays,open:workshopDebug.save().hunt.open})),go=([x,y],steps=5)=>p.evaluate(([x,y])=>{const k=Math.min(innerWidth/1024,innerHeight/1536);return [x*k+(innerWidth-1024*k)/2,y*k];},[x,y]).then(q=>p.mouse.move(...q,{steps})),sq=i=>p.evaluate(i=>{const [x,y]=workshopDebug.arcade.cell(i);return [x+86,y+86];},i);
     let s=await st();check('six quarters lie in the stack',s.pile===6&&s.plays===6);const far=empty.find(i=>i<4)??empty[0],[x,y]=await sq(far);
@@ -16,6 +15,4 @@ const kit=require('./kit.js');
     await o.press('Square '+(empty.filter(i=>![far,next,third].includes(i))[0]+1)+'');await p.waitForFunction(()=>workshopDebug.arcade.state.scratching===null&&workshopDebug.save().hunt.plays===2,null,{timeout:5000});check('and so does a button press without a finger',true);
     const toy=cells.findIndex(Boolean),[a,b]=await sq(toy);await go((await st()).stack);await p.mouse.down();await go([a,b],12);await p.mouse.up();await p.waitForTimeout(200);s=await st();check('laid down on a square it starts there',s.scratching===toy&&s.plays===1);await o.press('Back to world map');await o.press('Toy hunt');await p.waitForTimeout(300);s=await st();check('leaving halfway loses nothing: the square is open',s.open>>toy&1&&s.scratching===null&&s.pile===1);
     check('no errors '+(o.errors[0]??''),!o.errors.length);await o.close();};
-  const tokens=async(date,n,want)=>{const o=await kit.open({date,save:kit.saved(n-1,look)}),p=o.p;await o.start();const t=await p.evaluate(()=>{const P=workshopDebug.play;return {n:P.tokens.size,early:[...P.tokens.values()].reduce((a,v)=>a+v[0],0)*P.twice};});const why=await o.solve(n);await p.waitForSelector('dialog[open]',{timeout:15000});const g=await p.evaluate(()=>({finds:workshopDebug.play?.finds,all:Object.values(workshopDebug.save().tokens).reduce((a,b)=>a+b,0)}));
-    check(`level ${n} on ${date.slice(0,10)}: ${t.n} on the blocks, ${g.finds?.join(' + ')} = ${g.all} ${why??''}`,!why&&t.n===want[0]&&g.all===want[1]&&t.early===want[1]&&g.finds.reduce((a,b)=>a+b,0)===g.all);check('no errors '+(o.errors[0]??''),!o.errors.length);await o.close();};
-  await Promise.all([hunt(),tokens('2026-12-24T10:00:00',4,[3,10]),tokens('2026-12-10T10:00:00',5,[3,5]),tokens('2026-12-24T10:00:00',217,[1,10])]);console.log(bad?bad+' problems':'all right');process.exit(bad?1:0);})();
+  await hunt();console.log(bad?bad+' problems':'all right');process.exit(bad?1:0);})();

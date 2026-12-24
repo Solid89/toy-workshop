@@ -35,10 +35,9 @@ const workshopStickers = (() => {
       if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
   }
   // What came off the blocks: this month's tokens, on their way to the next prize.
-  function tokenBar(canvas, e, points, amount, {calm = false, wait = 0, finds = [], twice = false} = {}) {
-    const sum = finds.length && finds.reduce((a, b) => a+b, 0) === amount && (finds.length > 1 || twice) ? finds.join(' + ') + (twice ? ', all counting double' : '') : '', tall = sum ? 154 : 112;   // how the number comes about
-    const mine = run, q = canvas.getContext('2d'), t0 = performance.now(), was = points-amount, lot = workshopEvents.LOT, need = (Math.floor(was/lot)+1)*lot, from = need-lot, [dark, light] = e.colors; canvas.width = 660; canvas.height = tall; canvas.style.height = tall*264/660 + 'px';
-    const step = () => { if (mine !== run || !canvas.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now()-t0-wait)/700)), k = calm ? 1 : 1-(1-u)**3, n = was+amount*k; q.clearRect(0, 0, 660, tall); if (sum) F.fitText(sum, 330, 130, 29, 620, light, 'center', q); q.fillStyle = D.mix(dark, '#000000', .35); D.round(q, 12, 10, 636, 92, 46); q.fill(); q.lineWidth = 3; q.strokeStyle = D.mix(dark, '#ffffff', .35); q.stroke();
+  function tokenBar(canvas, e, points, amount, {calm = false, wait = 0} = {}) {
+    const mine = run, q = canvas.getContext('2d'), t0 = performance.now(), was = points-amount, lot = workshopEvents.LOT, need = (Math.floor(was/lot)+1)*lot, from = need-lot, [dark, light] = e.colors; canvas.width = 660; canvas.height = 112;
+    const step = () => { if (mine !== run || !canvas.isConnected) return; const u = Math.max(0, Math.min(1, (performance.now()-t0-wait)/700)), k = calm ? 1 : 1-(1-u)**3, n = was+amount*k; q.clearRect(0, 0, 660, 112); q.fillStyle = D.mix(dark, '#000000', .35); D.round(q, 12, 10, 636, 92, 46); q.fill(); q.lineWidth = 3; q.strokeStyle = D.mix(dark, '#ffffff', .35); q.stroke();
       F.token(e.token.i, 74, 56, 78, q); q.fillStyle = 'rgba(0,0,0,.45)'; D.round(q, 138, 62, 330, 24, 12); q.fill(); q.fillStyle = light; D.round(q, 140, 64, Math.max(20, 326*Math.min(1, (n-from)/lot)), 20, 10); q.fill(); F.fitText('+' + Math.round(amount*k) + ' ' + (amount === 1 ? e.token.one : e.token.many), 140, 40, 31, 330, light, 'left', q); D.text(q, Math.round(n) + '/' + need, 494, 59, 31, '#fffdf2', 800, 'left');
       if (u < 1 || performance.now()-t0 < wait+4000) requestAnimationFrame(step); }; step();
   }
@@ -84,6 +83,30 @@ const workshopParty = (() => {
       map.bot(t < 700 ? 'joy' : 'dance', t < 700 ? clamp(t/700)*.5 : calm() ? .2 : (t%2300)/2300, 230, by, false, 1.15); if (t > 1100) F.bubble('You won every single prize!', 240, by-230, calm() ? 1 : spring(Math.min(1, (t-1100)/520)), {size:34, wide:430, side:1});
       if (s.still) F.fitText(s.still.name + ' is still on!', 512, h-204, 34, 900, light); if (t > 1500) F.plate('Hooray!', 512, h-100, 520, true, F.pulse()); g.restore();
     }
+    // ----- a holiday, on the day itself -----
+    // The toy of the day in its colors, a greeting, and the air full of what belongs to it, until she taps. A quiet day is only looked at.
+    function day(e, done) { show = {n:0, e, day:true, done, step:'event', t0:now()}; ribbon = null; rockets = []; sparks = []; S.pic('toys/' + S.where(heroOf(e))[0] + '.webp'); if (e.quiet) sfx('note'); else { sfx('world'); sfx('cheer', {wait:.9}); if (!calm()) for (const [x, a] of [[0, -.36], [1024, -.64]]) F.sprinkle(x, H()*.8, 40, 1700, PARTY, .7, Math.PI*a); } refresh(); }
+    const heroOf = e => e.prizes.find(p => p[1] === 'toy')[2], part = v => v-Math.floor(v);
+    function air(e, h) {                                       // slow things falling through the picture, each on a path of its own
+      const t = calm() ? 0 : now()/1000, petals = e.air === 'petals', n = petals ? 26 : e.quiet ? 18 : 30; g.save();
+      for (let i = 0; i < n; i++) { const a = part(Math.sin(i*127.1+3)*43758.5), b = part(Math.sin(i*311.7+7)*43758.5), z = 40+44*part(a*7.3), y = part(b+t*(e.quiet ? .035 : .06)*(.7+a*.6))*(h+160)-80, x = a*1124-50+Math.sin(t*.8+i)*34; g.save(); g.globalAlpha *= .30+.55*part(b*5.1); g.translate(x, y); g.rotate(Math.sin(t*.7+i*1.7)*.6+i); if (petals) { g.fillStyle = i%3 ? '#d8392f' : '#f0685a'; g.beginPath(); g.moveTo(0, z*.34); g.bezierCurveTo(-z*.5, z*.05, -z*.34, -z*.4, 0, -z*.28); g.bezierCurveTo(z*.34, -z*.4, z*.5, z*.05, 0, z*.34); g.fill(); } else F.token(e.air[i%e.air.length], 0, 0, z); g.restore(); } g.restore();
+    }
+    function drawDay() {
+      const s = show, e = s.e, t = now()-s.t0, h = H(), [dark, light] = e.colors, top = 215+F.extra()*.22, mid = h*.455, by = h-250-F.extra()*.08; if (s.step === 'bye' && t > (calm() ? 0 : 420)) { show = null; rockets = []; sparks = []; s.done?.(); refresh(); return; }
+      g.save(); if (s.step === 'bye') g.globalAlpha = 1-soft(t/420); const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, D.mix(dark, '#000000', .66)); v.addColorStop(.55, dark); v.addColorStop(1, D.mix(dark, '#000000', .5)); g.fillStyle = v; g.fillRect(-2600, 0, 6224, h); if (s.step === 'bye') { g.restore(); return; }
+      F.rays(512, mid, 760, e.quiet ? .25 : .5); if (e.air === 'fireworks') fireworks(t > 300); else air(e, h);
+      const k = calm() ? 1 : soft(t/520), pop = calm() ? 1 : e.quiet ? soft(t/900) : spring(Math.min(1, t/700)); g.save(); g.globalAlpha = k; D.text(g, new Date(e.on).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'}), 512, top-92, 32, light, 800, 'center', 3); F.fitText(e.hello, 512, top, 92, 930, '#fff8e6'); g.restore();
+      g.save(); g.translate(512, mid); g.scale(Math.max(.001, pop), Math.max(.001, pop)); S.toy(g, heroOf(e), 0, calm() || e.quiet ? 0 : Math.sin(now()/600)*8, 520); g.restore();
+      g.save(); g.globalAlpha = calm() ? 1 : clamp((t-500)/400); F.wrap(e.line, 42, 780).forEach((l, i) => D.text(g, l, 512, mid+322+i*52, 42, '#fff6e6', 800)); g.restore();
+      if (!e.quiet) map.bot(t < 700 ? 'joy' : 'dance', t < 700 ? clamp(t/700)*.5 : calm() ? .2 : (t%2300)/2300, 200, by, false, 1.2); if (t > 1000 || calm()) F.plate(e.quiet ? 'Continue' : 'Hooray!', 512, h-120, 480, true, F.pulse()); g.restore();
+    }
+    // New Year's Eve: a clock over the map counts down to midnight, and the last ten seconds fill the screen.
+    let beat = -1;
+    function countdown() {
+      const d = new Date(); if (d.getMonth() !== 11 || d.getDate() !== 31) return; const left = Math.ceil((new Date(d.getFullYear()+1, 0, 1)-d)/1000), two = n => String(n).padStart(2, '0'), y = F.extra()*.2+222;
+      if (left > 10) { D.baked(g, 'midnight', [-230,-46,460,92], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 14; q.shadowOffsetY = 7; q.fillStyle = '#ffd98a'; D.round(q, -212, -34, 424, 66, 33); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, -30, 0, 28); v.addColorStop(0, '#2c4196'); v.addColorStop(1, '#141d4d'); q.fillStyle = v; D.round(q, -207, -29, 414, 56, 28); q.fill(); D.text(q, 'Midnight in', -186, 1, 29, '#ffe08a', 800, 'left'); }, 512, y); D.text(g, Math.floor(left/3600) + ':' + two(Math.floor(left/60)%60) + ':' + two(left%60), 612, y+1, 36, '#ffffff', 800, 'center'); return; }
+      const u = calm() ? 1 : 1-part((new Date(d.getFullYear()+1, 0, 1)-d)/1000); if (beat !== left) { beat = left; sfx('tick', {gain:1.2}); } g.fillStyle = 'rgba(10,14,48,.6)'; g.fillRect(-2600, 0, 6224, H()); F.rays(512, H()*.45, 700, .6); g.save(); g.translate(512, H()*.45); const z = 1.35-.35*spring(Math.min(1, u*2)); g.scale(z, z); D.text(g, String(left), 0, 0, 420, '#ffe08a', 900); g.restore();
+    }
     const offscreen = () => env.side?.() ?? 0;
     // The scalloped valance along the top, and the sign with running lights.
     const valance = () => D.baked1(g, 'valance', [-20,-20,1064,190], q => { for (let i = 0; i < 8; i++) { const x = i*128+64, v = q.createLinearGradient(x-70, 0, x+70, 0); v.addColorStop(0, '#6d0d22'); v.addColorStop(.5, '#cf2745'); v.addColorStop(1, '#6d0d22'); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 18; q.shadowOffsetY = 8; q.fillStyle = v; q.beginPath(); q.moveTo(x-68, -20); q.lineTo(x+68, -20); q.lineTo(x+68, 58); q.quadraticCurveTo(x, 172, x-68, 58); q.fill(); q.shadowColor = 'transparent'; q.strokeStyle = '#f0c55c'; q.lineWidth = 9; q.beginPath(); q.moveTo(x-66, 58); q.quadraticCurveTo(x, 170, x+66, 58); q.stroke(); } });
@@ -107,7 +130,7 @@ const workshopParty = (() => {
     const floor = (y, h) => D.baked1(g, 'stagefloor'+Math.round(h-y), [-20,y,1064,h-y], q => { for (let i = 0; i < 9; i++) { const y0 = y+(h-y)*(i/9)**1.25, y1 = y+(h-y)*((i+1)/9)**1.25; q.fillStyle = D.mix('#b0713a', '#3a1c08', .18+.5*(i/9)*(i%2 ? 1 : .86)); q.fillRect(-20, y0, 1064, y1-y0+1); q.fillStyle = 'rgba(30,12,2,.6)'; q.fillRect(-20, y1-3, 1064, 3); q.fillStyle = 'rgba(255,220,170,.22)'; q.fillRect(-20, y0, 1064, 2); for (let k = 0; k < 4; k++) { const x = ((i*193+k*311)%1064)-20; q.fillStyle = 'rgba(30,12,2,.45)'; q.fillRect(x, y0, 3, y1-y0); } } q.fillStyle = '#f0c55c'; q.fillRect(-20, y-5, 1064, 9); q.fillStyle = '#7a4c14'; q.fillRect(-20, y+4, 1064, 5); });
     const spot = (x, y, R) => D.baked(g, 'limelight'+R, [-R,-R,2*R,2*R], q => { const v = q.createRadialGradient(0, 0, R*.1, 0, 0, R); v.addColorStop(0, 'rgba(255,240,200,.55)'); v.addColorStop(.6, 'rgba(255,230,170,.18)'); v.addColorStop(1, 'rgba(255,220,150,0)'); q.fillStyle = v; q.fillRect(-R, -R, 2*R, 2*R); }, x, y);
     function drawWorld() {
-      if (show.e) return drawEvent();
+      if (show.day) return drawDay(); if (show.e) return drawEvent();
       const s = show, t = now()-s.t0, h = H(), name = s.last ? '' : W.WORLDS[s.n-1].name;
       if (s.step === 'close') { velvet(calm() ? 1 : soft(t/CLOSE)); if (t >= CLOSE) { go('trophy'); sfx('drumroll', {gain:.8}); } return; }
       if (s.step === 'trophy') {
@@ -120,9 +143,9 @@ const workshopParty = (() => {
       // the curtain falls, and rises again on the map
       if (t < 560) { scenery(s); velvet(calm() ? 1 : soft(t/540)); return; } if (!s.gone) { s.gone = true; sparks = []; rockets = []; s.done?.(); } const k = calm() ? 0 : 1-soft((t-620)/700); velvet(k); if (k <= 0) { show = null; refresh(); }
     }
-    function draw() { if (show) drawWorld(); else if (ribbon) drawRibbon(); }
-    function place() { if (show && show.step !== 'leave' && show.step !== 'bye') env.button(show.e ? 'Hooray!' : show.step === 'open' ? 'Let’s go!' : 'Continue', -20, 0, 1064, H(), next); }
-    return {section, world, event, draw, place, next, stop:() => { ribbon = null; if (show) { const d = show.e ? null : show.done; show = null; d?.(); } }, get busy() { return Boolean(show); }, get state() { return show ? {world:show.n, step:show.step, event:show.e?.id ?? null} : ribbon ? {section:ribbon.d.name} : null; }};
+    function draw() { if (show) drawWorld(); else { if (ribbon) drawRibbon(); countdown(); } }
+    function place() { if (show && show.step !== 'leave' && show.step !== 'bye') env.button(show.e?.quiet ? 'Continue' : show.e ? 'Hooray!' : show.step === 'open' ? 'Let’s go!' : 'Continue', -20, 0, 1064, H(), next); }
+    return {section, world, event, day, draw, place, next, stop:() => { ribbon = null; if (show) { const d = show.e ? null : show.done; show = null; d?.(); } }, get busy() { return Boolean(show); }, get state() { return show ? {world:show.n, step:show.step, event:show.e?.id ?? null} : ribbon ? {section:ribbon.d.name} : null; }};
   }
   return {create};
 })();

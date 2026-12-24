@@ -87,12 +87,13 @@ const workshopCampaign = (() => {
       unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
     const fete = key => { const s = state(); s.feted = {...s.feted, [key]:1}; commit(s); };
     function cheer(s, stars) { return events.active(clock(), s.days, isMan(s)).flatMap(e => { const was = s.events[e.key] ?? 0, now = was+stars; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:stars, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
-    // The month's tokens carried home on the blocks. While a big day falls in the month each one counts double.
-    const double = () => live().some(e => !e.token);
+    // What the workshop greets her with today, once: on the day of a holiday itself, her birthday or the anniversary.
+    const holiday = () => events.greetings(clock(), peek().days, isMan(peek())).find(e => !peek().feted['day-'+e.key]) ?? null, greet = key => fete('day-'+key);
+    // The month's tokens carried home on the blocks, one for one.
     function gather(s, n) {
-      const on = events.active(clock(), s.days, isMan(s)), e = on.find(q => q.token); if (!e || n < 1) return []; const amount = n*(on.length > 1 ? 2 : 1), was = s.tokens[e.key] ?? 0, now = was+amount, got = [{kind:'token', id:e.id, key:e.key, amount, points:now}]; s.tokens = {...s.tokens, [e.key]:now};
+      const on = events.active(clock(), s.days, isMan(s)), e = on.find(q => q.token); if (!e || n < 1) return []; const was = s.tokens[e.key] ?? 0, now = was+n, got = [{kind:'token', id:e.id, key:e.key, amount:n, points:now}]; s.tokens = {...s.tokens, [e.key]:now};
       for (let k = Math.floor(was/events.LOT); k < Math.floor(now/events.LOT); k++) { const [kind, many] = LOTS[k%LOTS.length]; got.push(...plain(s, kind === 'tool' ? TOOLS[Math.floor(k/LOTS.length)%3] : kind, many)); }
-      if (was < events.GOLDEN && now >= events.GOLDEN) got.push(...giveToy(s, e.token.toy).map(p => ({...p, event:e.id}))); return got;
+      if (now >= events.GOLDEN && !s.shelf[e.token.toy]) got.push(...giveToy(s, e.token.toy).map(p => ({...p, event:e.id}))); return got;
     }
     // Squares won in different ways at once are shown as one prize.
     const heap = list => { const all = list.filter(p => p.kind === 'scratch'), n = all.reduce((sum, p) => sum+p.amount, 0); return all.length < 2 ? list : list.filter(p => p.kind !== 'scratch' || p === all[0]).map(p => p === all[0] ? {...p, amount:n} : p); };
@@ -218,7 +219,7 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, goods, buyItem, double};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, goods, buyItem, holiday, greet};
   }
   // The seventh level of every section is a hard one, from the second world's second section on: marked on the map, and it pays double.
   const hard = n => n > 60 && n % SECTION === 7;

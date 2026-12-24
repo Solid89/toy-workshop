@@ -14,16 +14,17 @@ test('a lost star or a lost level takes one off the card, and three make a scrat
   const {g}=at(QUIET,70);g.win(71,9);g.win(72,9);a.equal(g.peek().stamps,2);a.equal(g.lose(73).stamps,2);a.equal(g.peek().stamps,1);g.win(73,9,1);a.equal(g.peek().stamps,0);g.lose(74);a.equal(g.peek().stamps,0);
   g.win(74,9);g.win(75,9);const was=g.peek().hunt.plays;g.win(76,9);a.equal(g.peek().stamps,0);a.ok(g.peek().hunt.plays>was);
 });
-test('tokens carried home add up, pay every thirty, and the golden toy comes at six hundred',()=>{
-  const {g}=at(QUIET,100);let got=[],gold=0;for(let n=101;n<=220;n++){const r=g.win(n,9,1,0,5);got.push(...r.prizes);const t=r.prizes.find(p=>p.kind==='token');a.equal(t.amount,5);a.equal(t.points,(n-100)*5);gold+=r.prizes.some(p=>p.id==='gold-oct');}
-  a.equal(g.peek().tokens['oct-2026'],600);a.equal(gold,1);a.equal(g.peek().shelf['gold-oct'],1);a.equal(g.win(5,9,0,0,5).prizes.find(p=>p.kind==='token').amount,1,'a replay gives one at most');a.ok(g.live().some(e=>e.token),'the month goes on');
+test('tokens carried home add up, pay every twenty, and the golden toy comes at three hundred and sixty',()=>{
+  const {g}=at(QUIET,100);let got=[],gold=0;for(let n=101;n<=220;n++){const r=g.win(n,9,1,0,3);got.push(...r.prizes);const t=r.prizes.find(p=>p.kind==='token');a.equal(t.amount,3);a.equal(t.points,(n-100)*3);gold+=r.prizes.some(p=>p.id==='gold-oct');}
+  a.equal(g.peek().tokens['oct-2026'],360);a.equal(gold,1);a.equal(g.peek().shelf['gold-oct'],1);a.equal(g.win(5,9,0,0,5).prizes.find(p=>p.kind==='token').amount,1,'a replay gives one at most');a.ok(g.live().some(e=>e.token),'the month goes on');
 });
-test('tokens count double while a big day is on, and there are none without a month event to carry them',()=>{
-  const {g}=at('2026-10-30T12:00:00',100);a.ok(g.double());a.equal(g.win(101,9,0,0,3).prizes.find(p=>p.kind==='token').amount,6);
+test('every token counts as one, also while a big day is on',()=>{
+  const {g}=at('2026-10-30T12:00:00',100);a.ok(g.live().some(e=>e.id==='halloween'));a.equal(g.win(101,9,0,0,3).prizes.find(p=>p.kind==='token').amount,3);
+  const {g:late}=at('2026-10-07T12:00:00',100,s=>{s.tokens={'oct-2026':450};});a.ok(late.win(101,9,0,0,1).prizes.some(p=>p.id==='gold-oct'),'who already has more than the new goal gets the golden toy with the next one');
   for(const [k,[one,many]] of Object.entries(E.TOKENS))a.ok(one&&many&&C.toy('gold-'+k),k);
 });
 test('one puzzle a day from level 31 on: it pays once, costs nothing, and every fifth brings two scratches',()=>{
-  a.equal(at(QUIET,29).g.puzzle(),null);const {g,to}=at(QUIET,40);const ids=[];for(let d=0;d<10;d++){to('2026-11-'+String(2+d).padStart(2,'0')+'T12:00:00');const q=g.puzzle();a.equal(q.done,0);ids.push(q.id);a.equal(g.puzzle().id,q.id);const r=g.winPuzzle(9,0,2);a.equal(r.coins,C.PUZZLE);a.ok(!r.prizes.some(p=>p.kind==='toy'));a.equal(r.prizes.find(p=>p.kind==='scratch').amount,(d+1)%5===0?2:1,'day '+d);a.equal(g.puzzle().done,1);const again=g.winPuzzle(9,0,5);a.equal(again.coins,0);a.deepEqual(again.prizes,[]);}
+  a.equal(at(QUIET,29).g.puzzle(),null);const {g,to}=at(QUIET,40);const ids=[];for(let d=0;d<10;d++){to('2026-11-'+String(2+d).padStart(2,'0')+'T12:00:00');const q=g.puzzle();a.equal(q.done,0);ids.push(q.id);a.equal(g.puzzle().id,q.id);const r=g.winPuzzle(9,0,1);a.equal(r.coins,C.PUZZLE);a.ok(!r.prizes.some(p=>p.kind==='toy'));a.equal(r.prizes.find(p=>p.kind==='scratch').amount,(d+1)%5===0?2:1,'day '+d);a.equal(g.puzzle().done,1);const again=g.winPuzzle(9,0,5);a.equal(again.coins,0);a.deepEqual(again.prizes,[]);}
   a.equal(new Set(ids.slice(0,8)).size,8,'each is seen once before one returns');a.equal(g.peek().completedThrough,40);
   const few=at(QUIET,40,null,{puzzles:[900,900,1]}).g;a.equal(few.puzzle().id,2,'one with blocks she has not met waits');
 });
@@ -37,4 +38,15 @@ test('every toy has a sound that exists and ends its move where it began',()=>{
 });
 test('saves from before keep working, and odd values are put right',()=>{
   const {store}=at(QUIET,20),s=JSON.parse(store.getItem('toy-workshop.save'));for(const k of ['stuck','tokens','shop','puzzle'])delete s[k];delete s.settings.symbols;s.revision=2;const m=mem();m.setItem('toy-workshop.save',JSON.stringify(s));const g=C.open(m,{clock:()=>new Date(QUIET),puzzles:[1]});a.equal(g.peek().completedThrough,20);a.equal(g.peek().settings.symbols,false);a.equal(g.help(21),0);
+});
+test('every big day falls where the calendar says, and is greeted on that day, once',()=>{
+  const days={mlk:['2027-01-18','2030-01-21'],presidents:['2027-02-15','2028-02-21'],memorial:['2026-05-25','2027-05-31'],juneteenth:['2026-06-19'],fathers:['2026-06-21','2027-06-20'],labor:['2026-09-07','2027-09-06'],columbus:['2026-10-12','2027-10-11'],veterans:['2026-11-11'],thanksgiving:['2026-11-26','2027-11-25'],
+    hanukkah:['2026-12-04','2027-12-24','2028-12-12','2029-12-01'],easter:['2026-04-05','2027-03-28'],mothers:['2026-05-10'],newyear:['2027-01-01'],christmas:['2026-12-25'],july4:['2026-07-04'],halloween:['2026-10-31'],valentine:['2027-02-14'],patrick:['2027-03-17']};
+  for(const id of E.DAYS.map(d=>d[0]))a.ok(days[id]&&E.GREET[id],id);
+  for(const [id,list] of Object.entries(days))for(const d of list){const now=new Date(d+'T09:00:00');a.ok(E.greetings(now).some(e=>e.id===id),id+' '+d);for(const by of [-1,1]){const next=new Date(now);next.setDate(next.getDate()+by);a.ok(!E.greetings(next).some(e=>e.id===id),id+' near '+d);}}
+  const {g,to}=at('2026-12-31T23:59:59',40);a.equal(g.holiday(),null);to('2027-01-01T00:00:00');const e=g.holiday();a.equal(e.id,'newyear');g.greet(e.key);a.equal(g.holiday(),null);to('2028-01-01T08:00:00');a.equal(g.holiday().id,'newyear','and again the next year');
+});
+test('her birthday is greeted when it is set, and a note can wait for any day that exists',()=>{
+  const now=new Date('2026-12-24T10:00:00'),days={birthday:'12-24',anniversary:''};a.deepEqual(E.greetings(now,days).map(e=>e.id),['birthday']);a.deepEqual(E.greetings(now,{}),[]);
+  const list=E.upcoming(now,days).map(q=>q[0]);a.deepEqual(list.slice(0,3),['birthday','christmas','newyear']);a.ok(!list.includes('anniversary'));a.equal(E.nextTime('christmas',new Date('2026-12-25T23:00:00'),{}).getFullYear(),2026,'still today');a.equal(E.nextTime('christmas',new Date('2026-12-26T00:00:00'),{}).getFullYear(),2027);a.equal(E.nextTime('nothing',now,{}),null);
 });

@@ -118,7 +118,7 @@ test('a save from before the harder goals keeps what it won, stands as far along
   for(const [was,now] of [[0,0],[4,20],[8,40],[19,95],[20,100],[36,180],[70,350],[79,395],[80,400],[86,406]])a.equal(E.climbed('dec-2026',was),now,'month '+was);
   for(const [id,was,now] of [['christmas',12,45],['christmas',30,96],['birthday',6,30],['anniversary',23,101],['anniversary',36,150]])a.equal(E.climbed(id+'-2026',was),now,id);
   for(let n=0;n<100;n++)for(const id of ['dec','christmas','birthday']){const [,old]={dec:[0,E.EASY.STEPS],christmas:[0,E.EASY.SHORT],birthday:[0,E.EASY.OURS]}[id],to={dec:E.STEPS,christmas:E.SHORT,birthday:E.OURS}[id];a.equal(to.filter(v=>v<=E.climbed(id+'-2026',n)).length,old.filter(v=>v<=n).length,id+' '+n);}
-  const [g,m]=open({'dec-2026':60,'christmas-2026':30},{'dec-2026':200},{santa:1,xmastree:1,nutcracker:1,santasleigh:1,stockingkitten:1,'gold-dec':1},{'christmas-2026':1});a.deepEqual(g.peek().events,{'dec-2026':300,'christmas-2026':96});a.equal(g.peek().tokens['dec-2026'],600);a.equal(g.running().map(e=>e.id).join(),'dec');a.equal(g.unfeted().length,0,'no second party');
+  const [g,m]=open({'dec-2026':60,'christmas-2026':30},{'dec-2026':200},{santa:1,xmastree:1,nutcracker:1,santasleigh:1,stockingkitten:1,'gold-dec':1},{'christmas-2026':1});a.deepEqual(g.peek().events,{'dec-2026':300,'christmas-2026':96});a.equal(g.peek().tokens['dec-2026'],360);a.equal(g.running().map(e=>e.id).join(),'dec');a.equal(g.unfeted().length,0,'no second party');
   const r=climb(g,1,3);a.ok(!r.some(q=>q.prizes.some(p=>p.event)),'nothing is won twice');a.equal(C.open(m,{clock}).peek().events['dec-2026'],309,'only once');
   const old=JSON.parse(g.copy());delete old.marks[C.RULES];old.events={'dec-2026':20};const there=game(clock);there.paste(JSON.stringify(old));a.equal(there.peek().events['dec-2026'],100,'an older code too');there.paste(there.copy());a.equal(there.peek().events['dec-2026'],100);there.paste(there.visit(50));a.equal(there.peek().events['dec-2026'],100);there.reset();climb(there,1,1);a.equal(there.state().events['dec-2026'],3);
 });
@@ -128,7 +128,7 @@ test('her birthday and the anniversary each bring a week of their own once the d
 });
 test('every event prize exists, limited toys are never handed out elsewhere, and every month has exactly one event',()=>{
   for(const e of E.all(new Date(2026,0,1),{birthday:'03-04',anniversary:'05-06'}).concat(...Array.from({length:12},(_,m)=>E.all(new Date(2026,m,15)))))for(const [,kind,k] of e.prizes){a.ok(kind==='toy'?C.toy(k):k in C.NAMES,k);if(kind==='toy')a.equal(C.SHELVES[C.toy(k).shelf].id,e.shelf);else a.ok(!C.PRIZES.includes(k),k);}
-  a.equal(C.FESTIVE.length,35);a.equal(new Set(C.FESTIVE).size,35);for(let i=0;i<800;i++)a.equal(E.active(new Date(2026,0,1+i,12)).filter(e=>e.kind==='month').length,1);
+  a.equal(C.FESTIVE.length,44);a.equal(new Set(C.FESTIVE).size,44);for(let i=0;i<800;i++)a.equal(E.active(new Date(2026,0,1+i,12)).filter(e=>e.kind==='month').length,1);
   a.ok(C.SHELVES.flatMap(q=>q.items).length>=680&&C.SHOP.length===49&&C.SHOP.every(q=>q.items.length===12));
 });
 test('older saves gain the new fields, scratches count over into single squares, and damaged saves are refused',()=>{

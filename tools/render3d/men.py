@@ -141,8 +141,8 @@ MEARS = {
 # What the two of them share: her costumes in his cut, and the hats, glasses and pendants that suit anyone. Everything else of hers is hers.
 BOTH = {
  'body': 'tee-stripe sweater dungarees apron chefcoat raincoat peacoat sailor hero denim leather hawaiian doctor pirate astronaut jersey pajamas xmas witch dino bee royal knight vest tux',
- 'hat':  'crown beret beanie party tophat santahat chefhat pirate wizard gradcap propeller headphones viking sailorhat lucky samhat antennae gears toadstool strawhat halo dinohood',
- 'face': 'round reading shades aviators stars monocle movie snorkel goggles eyepatch', 'neck': 'star scarf bowtie medal lei bell key', 'ears': 'studs bolts'}
+ 'hat':  'crown beret beanie party tophat santahat chefhat pirate wizard gradcap propeller headphones viking sailorhat lucky samhat antennae gears toadstool strawhat halo dinohood tricorn service',
+ 'face': 'round reading shades aviators stars monocle movie snorkel goggles eyepatch', 'neck': 'star scarf bowtie medal lei bell key dove poppy jubilee rosette spyglass dreidel tape', 'ears': 'studs bolts'}
 BOTH = {k: v.split() for k, v in BOTH.items()}
 HERS = [f'{kind}-{n}' for kind, table in (('body',BODY),('hat',HAT),('face',FACE),('neck',NECK),('ears',EARS)) for n in table if n not in BOTH[kind]]
 def jobs_man():
