@@ -16,22 +16,21 @@ const workshopLook = (() => {
   }
   function floorArt(cols, rows, s) {
     const key = cols+'x'+rows+':'+s; if (made.has(key)) return made.get(key);
-    const c = document.createElement('canvas'); c.width = cols*s; c.height = rows*s; const g = c.getContext('2d'), R = rnd(cols*977+rows*131+7), taken = new Set();
-    g.fillStyle = '#04191a'; g.fillRect(0, 0, c.width, c.height);
+    const c = document.createElement('canvas'); c.width = cols*s; c.height = rows*s; const g = c.getContext('2d'), R = rnd(cols*977+rows*131+7);
+    g.fillStyle = '#061c1e'; g.fillRect(0, 0, c.width, c.height);
+    const disc = (cx, cy, r, ink) => { g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); };
+    // an even grid of matte square tiles, one to a square, each a shade of its own
     for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
-      if (taken.has(q+','+r)) continue; let w = 1, h = 1; const k = R(); if (k < .2 && q+1 < cols && !taken.has((q+1)+','+r)) w = 2; else if (k < .34 && r+1 < rows) h = 2;
-      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) taken.add((q+i)+','+(r+j));
-      const x = q*s, y = r*s, W = w*s, H = h*s, l = 13+R()*9, hue = 172+R()*14, tilt = R()-.5;
-      const v = g.createLinearGradient(x, y, x+W*(.4+tilt), y+H); v.addColorStop(0, `hsl(${hue},52%,${l+4}%)`); v.addColorStop(.55, `hsl(${hue},55%,${l}%)`); v.addColorStop(1, `hsl(${hue},58%,${l-4}%)`);
-      g.fillStyle = v; g.beginPath(); g.roundRect(x+2, y+2, W-4, H-4, s*.1); g.fill();
-      g.strokeStyle = 'rgba(190,240,225,.14)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x+6, y+H-8); g.lineTo(x+6, y+6); g.lineTo(x+W-8, y+6); g.stroke();
-      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x+W-3, y+6); g.lineTo(x+W-3, y+H-3); g.lineTo(x+6, y+H-3); g.stroke();
-      for (let i = 0; i < w*2; i++) for (let j = 0; j < h*2; j++) { const cx = x+s*(.27+i*.46+(i > 1 ? .08 : 0)), cy = y+s*(.27+j*.46+(j > 1 ? .08 : 0)), rr = s*.105;
-        const sh = g.createRadialGradient(cx+3, cy+4, rr*.5, cx+3, cy+4, rr*1.5); sh.addColorStop(0, 'rgba(0,0,0,.4)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.beginPath(); g.arc(cx+3, cy+4, rr*1.5, 0, 7); g.fill();
-        const u = g.createLinearGradient(cx-rr, cy-rr, cx+rr, cy+rr); u.addColorStop(0, `hsl(${hue},42%,${l+7}%)`); u.addColorStop(1, `hsl(${hue},55%,${l-2}%)`); g.fillStyle = u; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); }
-      g.save(); g.beginPath(); g.roundRect(x+2, y+2, W-4, H-4, s*.1); g.clip(); g.translate(x+W/2, y+H/2); g.rotate((R()*4|0)*Math.PI/2); g.scale(R() < .5 ? -1 : 1, 1);
-      // a window of the sheet that no other piece is likely to share, never wrapping round inside one piece
-      const span = Math.ceil(Math.max(W, H)), room = Math.max(1, 512-span); g.drawImage(leather(), R()*room|0, R()*room|0, span, span, -span/2, -span/2, span, span); g.restore();
+      const x = q*s, y = r*s, l = 14.5+R()*3, hue = 178+R()*5;
+      const v = g.createLinearGradient(x, y, x+s, y+s); v.addColorStop(0, `hsl(${hue},38%,${l+1.5}%)`); v.addColorStop(1, `hsl(${hue},40%,${l-1.5}%)`);
+      g.fillStyle = v; g.beginPath(); g.roundRect(x+1.5, y+1.5, s-3, s-3, s*.06); g.fill();
+      // its own cut of grain, very faint, kept inside its edges
+      g.save(); g.clip(); g.globalAlpha = .28; const span = Math.ceil(s); g.drawImage(leather(), R()*(512-span)|0, R()*(512-span)|0, span, span, x, y, s, s); g.restore();
+      g.strokeStyle = 'rgba(170,225,215,.1)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x+3, y+s-6); g.lineTo(x+3, y+3); g.lineTo(x+s-6, y+3); g.stroke();
+      for (const i of [.28, .72]) for (const j of [.28, .72]) { const cx = x+s*i, cy = y+s*j, rr = s*.13;
+        const sh = g.createRadialGradient(cx+4, cy+6, rr*.7, cx+4, cy+6, rr*1.45); sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); disc(cx+4, cy+6, rr*1.45, sh);
+        disc(cx+1, cy+2.5, rr, `hsl(${hue},42%,${l-5}%)`);
+        const u = g.createLinearGradient(cx-rr, cy-rr, cx+rr, cy+rr); u.addColorStop(0, `hsl(${hue},30%,${l+13}%)`); u.addColorStop(.5, `hsl(${hue},36%,${l+5}%)`); u.addColorStop(1, `hsl(${hue},40%,${l+1}%)`); disc(cx-.5, cy-1, rr*.93, u); }
     }
     made.set(key, c); return c;
   }
@@ -90,7 +89,7 @@ const workshopLook = (() => {
     const b = workshopDraw.block(cells, q.color, s); let c = stacks[lift ? 1 : 0].get(b.c);
     if (!c) {
       const d = s*.13; c = document.createElement('canvas'); c.width = b.c.width+PAD*2; c.height = b.c.height+PAD*2; const to = c.getContext('2d');
-      to.save(); to.shadowColor = 'rgba(0,0,0,.75)'; to.shadowBlur = lift ? 30 : 18; to.shadowOffsetX = lift ? 18 : 10; to.shadowOffsetY = lift ? 30 : 17; to.drawImage(side(b.c), PAD, PAD+d); to.restore();
+      to.save(); to.shadowColor = 'rgba(0,0,0,.92)'; to.shadowBlur = lift ? 32 : 24; to.shadowOffsetX = lift ? 18 : 12; to.shadowOffsetY = lift ? 30 : 22; to.drawImage(side(b.c), PAD, PAD+d); to.restore();
       for (let k = d; k > 2; k -= 3) to.drawImage(side(b.c), PAD, PAD+k);
       stacks[lift ? 1 : 0].set(b.c, c);
     }
@@ -98,7 +97,7 @@ const workshopLook = (() => {
   }
   // the same grain for anything else, only where something is already drawn
   function grime(g, w, h, seed, s, soft = 1) {
-    const R = rnd(seed*7919+13), ox = R()*512|0, oy = R()*512|0; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .6*soft; g.translate(-ox, -oy); g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(ox, oy, w, h); g.restore();
+    const R = rnd(seed*7919+13), ox = R()*512|0, oy = R()*512|0; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .3*soft; g.translate(-ox, -oy); g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(ox, oy, w, h); g.restore();
   }
   const cloth = () => leather();
   let calm;

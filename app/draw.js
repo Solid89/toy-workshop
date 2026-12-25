@@ -55,9 +55,10 @@ const workshopDraw = (() => {
   }
   function stud(g,x,y,r,color){
     const soft=(cx,cy,r0,r1,c0,c1)=>{const v=g.createRadialGradient(cx,cy,r0,cx,cy,r1);v.addColorStop(0,c0);v.addColorStop(1,c1);g.fillStyle=v;g.beginPath();g.arc(cx,cy,r1,0,7);g.fill();};
-    soft(x+r*.28,y+r*.42,r*.6,r*1.45,'rgba(0,0,0,.36)','rgba(0,0,0,0)');
+    soft(x+r*.34,y+r*.5,r*.7,r*1.45,'rgba(0,0,0,.42)','rgba(0,0,0,0)');
+    g.fillStyle=mix(color,'#000000',.24);g.beginPath();g.arc(x+r*.08,y+r*.2,r,0,7);g.fill();   // the side of the peg
     const gr=g.createLinearGradient(x-r*.7,y-r*.7,x+r*.7,y+r*.8);gr.addColorStop(0,mix(color,'#ffffff',.24));gr.addColorStop(.5,mix(color,'#ffffff',.05));gr.addColorStop(1,mix(color,'#000000',.14));
-    g.fillStyle=gr;g.beginPath();g.arc(x,y,r*.96,0,7);g.fill();
+    g.fillStyle=gr;g.beginPath();g.arc(x-r*.03,y-r*.06,r*.93,0,7);g.fill();
     soft(x-r*.32,y-r*.36,0,r*.6,'rgba(255,255,255,.34)','rgba(255,255,255,0)');
   }
   // Glossy raised block: shadow, side wall, lit top face, rim light and four studs per cell.
@@ -71,7 +72,7 @@ const workshopDraw = (() => {
       const face=shape(q=>{const gr=q.createLinearGradient(M,M,M+w*.3,M+h);gr.addColorStop(0,mix(p,'#ffffff',.14));gr.addColorStop(.5,p);gr.addColorStop(1,mix(p,'#000000',.08));return gr;});
       const fg=face.getContext('2d');
       const rim=(dy,dx,style)=>{const r=shape(()=>style),q=r.getContext('2d');q.globalCompositeOperation='destination-out';q.drawImage(face,dx,dy);return r;};
-      const shade=[1.9,1.55,1.2,.9,.6,.35].map(k=>rim(-depth*k,-depth*k*.6,mix(p,'#000000',.62))),glow=[1.7,1.25,.85,.5,.25].map(k=>rim(depth*k,depth*k*.75,'#ffffff'));
+      const shade=[1.5,1.2,.9,.65,.45,.25].map(k=>rim(-depth*k,-depth*k*.6,mix(p,'#000000',.62))),glow=[1.1,.85,.6,.4,.2].map(k=>rim(depth*k,depth*k*.75,'#ffffff'));
       fg.globalCompositeOperation='source-atop';for(const r of shade){fg.globalAlpha=.2;fg.drawImage(r,0,0);}for(const r of glow){fg.globalAlpha=.15;fg.drawImage(r,0,0);}fg.globalAlpha=1;
       g.drawImage(face,0,0);
       for(const [x,y] of cells)for(const dx of [.28,.72])for(const dy of [.27,.69])if(!bare.some(b=>x+dx>b[0]&&x+dx<b[2]&&y+dy>b[1]&&y+dy<b[3]))stud(g,M+(x+dx)*s,M+(y+dy)*s,s*.135,p);
