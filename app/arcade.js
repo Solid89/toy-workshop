@@ -39,20 +39,25 @@ const workshopArcade = (() => {
     // The time an event has left, pressed into its square: a groove cut in the leather, with a bright bar lying in it that runs down.
     // The empty part of the groove is the same leather, only deeper. The groove goes under the cards, the figure over them.
     const RIM = 65, TURN = 28, ROUND = 8*(RIM-TURN)+TAU*TURN;   // the groove starts at the bottom, under the oval with the time left
-    const timeOf = e => { const left = Math.max(0, e.end-Date.now()); return {word:workshopEvents.short(left), soon:left < 864e5, step:Math.round(clamp(left/(e.end-e.start))*200)/200}; };
+    const timeOf = e => { const left = Math.max(0, e.end-Date.now()); return {word:workshopEvents.short(left), soon:left < 864e5}; };
+    // The one that ends soonest: its time is what the oval says.
+    const soonest = events => events.reduce((a, b) => b.end < a.end ? b : a);
+    // One line for each event that is on, all measured by the same length, so more time left is always a longer line. The longest lies
+    // underneath and the shorter ones over it. With two or more they start beside the oval, where even a short one shows: gold for the month, pink for a big day.
     function groove(events) {
-      const e = events[0]; if (retired || !e) return; const {step, soon} = timeOf(e);
-      // drawn once for each step it runs down, not on every frame
-      D.baked(g, ['rim', step, soon].join(), [-82, -82, 164, 164], q => {
+      if (retired || !events[0]) return; const now = Date.now(), list = [...events].sort((a, b) => b.end-a.end), most = list[0].end-list[0].start, inset = list.length > 1 ? 42 : 0;
+      const lines = list.map(e => { const left = Math.max(0, e.end-now); return {step:Math.round(clamp(left/most)*200)/200, glow:left < 864e5 ? '#f03a30' : list.length > 1 && e.kind !== 'month' ? '#ff4fa3' : '#ffbc2b'}; });
+      // drawn once for each step they run down, not on every frame
+      D.baked(g, ['rim', inset, ...lines.flatMap(l => [l.step, l.glow])].join(), [-82, -82, 164, 164], q => {
         const rim = () => { q.beginPath(); q.moveTo(0, RIM); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.closePath(); };
         q.save(); q.lineCap = 'round'; const lay = (w, c, dy=0) => { q.save(); q.translate(0, dy); rim(); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
         lay(14, 'rgba(120,205,205,.3)', 1.8); lay(14, 'rgba(0,0,0,.55)', -1.4); lay(12, '#062428'); lay(8, 'rgba(40,110,112,.35)', 1.4);
-        const glow = soon ? '#f03a30' : '#ffbc2b'; q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.shadowColor = glow; q.shadowBlur = 7; lay(9, glow); q.shadowBlur = 0; lay(2.5, 'rgba(255,255,255,.5)'); q.restore();
+        for (const {step, glow} of lines) { q.setLineDash([Math.max(1, step*(ROUND-2*inset)), ROUND*2]); q.lineDashOffset = -inset; q.shadowColor = glow; q.shadowBlur = 7; lay(9, glow); q.shadowBlur = 0; lay(2.5, 'rgba(255,255,255,.5)'); } q.restore();
       });
     }
     function countdown(events) {
-      const e = events[0]; if (retired || !e) { if (!e) F.tick(0, 80, 26); return; }
-      const {word, soon} = timeOf(e);
+      if (retired || !events[0]) { if (!events[0]) F.tick(0, 80, 26); return; }
+      const {word, soon} = timeOf(soonest(events));
       D.baked(g, ['timeleft', word, soon].join(), [-70, 50, 140, 52], q => {
         q.font = `800 29px ${D.FONT}`; const w = Math.max(82, q.measureText(word).width+34);
         q.fillStyle = '#8a4f1d'; D.round(q, -w/2, 54, w, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = soon ? '#ff8a70' : '#ffd88a'; q.stroke(); D.text(q, word, 0, 75, 29);
@@ -87,7 +92,7 @@ const workshopArcade = (() => {
         else { const a = spot(i, n), b = retired ? spot(i-1, n-1) : a, [x, y, turn, z] = a.map((v, k) => v+(b[k]-v)*up); g.translate(x, y); g.rotate(turn); g.scale(z, z); eventCard(e); } g.restore(); }
     }
     function stamp(x, y, r, on) { if (on) workshopStars.star(g, x, y, r*1.05); else { g.save(); g.fillStyle = 'rgba(3,24,28,.85)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,214,130,.65)'; g.setLineDash([5, 4]); g.stroke(); g.restore(); } }
-    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : '') + (c.events?.[0] && !retired ? ', ' + workshopEvents.short(c.events[0].end-Date.now()) + ' left' : ''), c.x-90*c.k, c.y-90*c.k, 180*c.k, 196*c.k, () => { sfx('open'); c.id === 'daily' ? env.daily() : c.id === 'dare' ? showDares() : go(c.id); }); };
+    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : '') + (c.events?.[0] && !retired ? ', ' + workshopEvents.short(Math.min(...c.events.map(e => e.end))-Date.now()) + ' left' : ''), c.x-90*c.k, c.y-90*c.k, 180*c.k, 196*c.k, () => { sfx('open'); c.id === 'daily' ? env.daily() : c.id === 'dare' ? showDares() : go(c.id); }); };
 
     // ----- daily gift: the map stays behind it -----
     let gift = {};

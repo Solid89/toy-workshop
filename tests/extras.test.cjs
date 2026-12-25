@@ -18,8 +18,8 @@ test('tokens carried home add up, pay every twenty, and the golden toy comes at 
   const {g}=at(QUIET,100);let got=[],gold=0;for(let n=101;n<=220;n++){const r=g.win(n,9,1,0,3);got.push(...r.prizes);const t=r.prizes.find(p=>p.kind==='token');a.equal(t.amount,3);a.equal(t.points,(n-100)*3);gold+=r.prizes.some(p=>p.id==='gold-oct');}
   a.equal(g.peek().tokens['oct-2026'],360);a.equal(gold,1);a.equal(g.peek().shelf['gold-oct'],1);a.equal(g.win(5,9,0,0,5).prizes.find(p=>p.kind==='token').amount,1,'a replay gives one at most');a.ok(g.live().some(e=>e.token),'the month goes on');
 });
-test('every token counts as one; the month and its tokens wait out a big day',()=>{
-  const {g,to}=at('2026-10-30T12:00:00',100);a.deepEqual(g.live().map(e=>e.id),['halloween']);a.ok(!g.win(101,9,0,0,3).prizes.some(p=>p.kind==='token'));to('2026-10-20T12:00:00');a.deepEqual(g.live().map(e=>e.id),['oct']);a.equal(g.win(102,9,0,0,3).prizes.find(p=>p.kind==='token').amount,3);
+test('every token counts as one, also while a big day is on',()=>{
+  const {g}=at('2026-10-30T12:00:00',100);a.ok(g.live().some(e=>e.id==='halloween'));a.equal(g.win(101,9,0,0,3).prizes.find(p=>p.kind==='token').amount,3);
   const {g:late}=at('2026-10-07T12:00:00',100,s=>{s.tokens={'oct-2026':450};});a.ok(late.win(101,9,0,0,1).prizes.some(p=>p.id==='gold-oct'),'who already has more than the new goal gets the golden toy with the next one');
   for(const [k,[one,many]] of Object.entries(E.TOKENS))a.ok(one&&many&&C.toy('gold-'+k),k);
 });

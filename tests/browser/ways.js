@@ -1,10 +1,10 @@
 // The winner's gates, the collectibles jar, stars on their plate and the event icon's countdown.
 const kit=require('./kit.js');let bad=0;const check=(what,ok)=>{console.log((ok?'ok   ':'FAIL ')+what);if(!ok)bad++;};
-const DAY='2026-12-16T12:00:00',at=kit.saved(36,s=>{s.love.day='2026-12-16';s.daily.day='2026-12-16';s.settings={...s.settings,sound:false,haptics:false};s.events={'christmas-2026':30};s.feted={'christmas-2026':1};},DAY);
+const DAY='2026-12-23T12:00:00',at=kit.saved(36,s=>{s.love.day='2026-12-23';s.daily.day='2026-12-23';s.settings={...s.settings,sound:false,haptics:false};s.events={'christmas-2026':30};s.feted={'christmas-2026':1};},DAY);
 (async()=>{const o=await kit.open({date:DAY,save:at}),{p}=o;
   const win=async()=>{await o.start();let jar=false;await o.solve(37,{each:async()=>{jar||=await p.evaluate(()=>workshopDebug.play.loot.length>0);}});await p.waitForSelector('dialog[open] .gates');return jar;};
   const labels=()=>p.evaluate(()=>[...document.querySelectorAll('#hits button')].map(b=>b.getAttribute('aria-label')));
-  check('the event button says how long is left',(await labels()).some(l=>/Christmas Workshop, 2d left$/.test(l)));
+  check('the event button says how long is left',(await labels()).some(l=>/Christmas.*, 3d left$/.test(l)));
   check('a candy cane leaves its block for the jar',await win());
   check('the block is one of the game’s shapes in one colour',/^A (red|yellow|purple) block between two exits$/.test(await p.getAttribute('.gates canvas','aria-label')));
   check('no button on the won screen can be seen or touched',await p.evaluate(()=>[...document.querySelectorAll('#dialog button')].filter(b=>b.offsetParent&&!b.classList.contains('sticker')).every(b=>b.getBoundingClientRect().width<=1&&getComputedStyle(b).pointerEvents==='none')));
