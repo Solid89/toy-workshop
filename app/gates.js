@@ -2,7 +2,7 @@
    wearing the sideways arrow that such blocks wear in the levels.
    Dragging it out through an exit is the only way on. Tapping an exit's name goes nowhere: the block wiggles and a hint shows. Each exit's name is written in the exit's colour. */
 const workshopGates = (() => {
-  const COLORS = ['red', 'yellow', 'purple'], EXITS = ['blue', 'green'], S = 90, PAD = 70, EDGE = 44, MS = 320;
+  const COLORS = ['red', 'yellow', 'purple'], EXITS = ['blue', 'green'], S = 90, PAD = 84, EDGE = 88, MS = 320;
   const pick = list => list[Math.floor(Math.random()*list.length)];
   // `ways`: [left, right], each {button, go}. `go` runs once the block is through.
   function make(ways, {D, calm = false, sfx = () => {}}) {
@@ -13,8 +13,8 @@ const workshopGates = (() => {
     canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'A ' + color + ' block between two exits'); canvas.style.setProperty('--cells', W/S);
     let dx = 0, held = null, gone = false;
     function draw() {
-      g.clearRect(0, 0, W, H); g.save(); g.translate(b.x, b.y); g.scale(.5, .5); D.frame(g, {x:0, y:0, w:b.w*2, h:b.h*2}, false); g.restore();
-      for (let c = 0; c < b.columns; c++) for (let r = 0; r < b.rows; r++) g.drawImage(D.tile(S, false), b.x+c*S, b.y+r*S, S, S);
+      g.clearRect(0, 0, W, H);
+      workshopLook.floor(g, b); workshopLook.bezel(g, b, gates, false);   // the same floor and border as a level
       for (const gt of gates) D.gateFloor(g, gt, b);
       g.save(); D.openings(g, gates, b); g.clip(); D.piece(g, {id:'way', color, movement:'horizontal'}, shape.cells, S, b.x+home+dx, b.y, {}); g.restore();
       for (const gt of gates) D.gateLip(g, gt, b);
