@@ -5,7 +5,7 @@ const workshopCampaign = (() => {
   const node = typeof workshopSaves === 'undefined', saves = node ? require('../saves.js') : workshopSaves, events = node ? require('./events.js') : workshopEvents;
   const SHELVES = node ? require('./toys/shelves.json') : workshopToys, CLOTHES = node ? require('./avatar/avatar.json') : workshopWardrobe, WARDROBE = CLOTHES.names;
   const LAST = 1000, SECTION = 10, WORLD = 50, GIFT = {coins:500, freeze:3, hammer:3, sand:3}, HEARTS = saves.HEARTS;
-  const PRICE = {freeze:300, hammer:500, sand:400}, TOOLS = Object.keys(PRICE);
+  const PRICE = {freeze:300, hammer:500, sand:400}, TOOLS = Object.keys(PRICE), HINT = 600;   // the lightbulb is bought like a tool but is never a prize of the rounds
   const BONUS = 25;
   // Every level starts with three stars. Each item used costs one; the last only falls when time runs out.
   const rate = (items = 0) => Math.max(1, 3 - items);
@@ -61,9 +61,12 @@ const workshopCampaign = (() => {
   const FAMILY = '8c75bd4a', print = w => { let h = 2166136261; for (const c of String(w).toLowerCase().replace(/[^a-z0-9]/g, '')) h = Math.imul(h^c.charCodeAt(0), 16777619) >>> 0; return h.toString(16); };
   // The five places along the track, coins at both ends; the arrow is fastest over the middle one.
   const WINDFALL = [['coins', 150], ['freeze', 1], ['hammer', 1], ['sand', 1], ['coins', 150]];
+  // The train's cars in order [kind, how many] ('tool' changes from train to train), the wins that open the first two, and what each train is called.
+  const CARSET = [['coins', 100], ['tool', 1], ['coins', 2500], ['coins', 150], ['hint', 1], ['unlimited', 15], ['freeze', 1], ['hammer', 1]], WINS = [1, 3], ALL = ['hammer', 'freeze', 'sand', 'hint'];
+  const TRAINS = ['Cocoa Express', 'Button Line', 'Lantern Limited', 'Gingerbread Flyer', 'Marble Mail', 'Ribbon Runner', 'Clockwork Comet', 'Teddy Bear Special', 'Sugarplum Shuttle', 'Copper Kettle Local', 'Kite String Express', 'Moonbeam Freight'];
   const daresOf = day => { const n = Math.round(Date.parse(day+'T00:00:00Z')/864e5); return DARES.map((row, i) => row[(n+i)%row.length]); };
   function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random, puzzles = typeof workshopCampaignData === 'undefined' ? [] : workshopCampaignData.daily.needs} = {}) {
-    const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand}; return raise(s); };
+    const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand, hint:3}; return raise(s); };
     // Once for every save, also one brought in from an older code: event stars and tokens move to the harder goals without losing a prize.
     const raise = s => { if (s.marks[RULES]) return s; const each = (o, f) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, f(k, n)])); s.events = each(s.events, events.climbed); s.tokens = each(s.tokens, (_, n) => events.carried(n)); s.marks = {...s.marks, [RULES]:1}; return s; };
     let shown = null;                                           // the last state read or written: what the screen draws from, many times a second
@@ -129,12 +132,31 @@ const workshopCampaign = (() => {
       const sec = sectionOf(n), w = worldOf(n); if (stars > had) { if (all3(s, sec*SECTION-SECTION+1, sec*SECTION) && mark(s, 'section-'+sec)) prizes.push({kind:'perfect', name:'section'}, ...plain(s, 'scratch', CLEAN)); if (all3(s, w*WORLD-WORLD+1, w*WORLD) && mark(s, 'world-'+w)) prizes.push({kind:'perfect', name:'world'}, ...Array.from({length:WORLD_TOYS}, () => anyToy(s)).flat()); }
       let stamp = null; if (first || s.completedThrough === LAST) { s.stamps = stars === 3 ? s.stamps+1 : Math.max(0, s.stamps-1); stamp = s.stamps; if (s.stamps === STAMPS) { s.stamps = 0; prizes.push(...plain(s, 'scratch', 1)); } }
       prizes.push(...dared(s, {stars, items, fresh:first, better:had < 3 || s.completedThrough >= LAST}));
+      haul(s);
       prizes.push(...cheer(s, first || stars > had ? stars : 1), ...gather(s, Math.min(first || s.completedThrough === LAST ? 5 : 1, found)));
       commit(s); return {coins, bonus, first, stars, stamp, prizes:heap(prizes), section:first && n % SECTION === 0, world:first && n % WORLD === 0};
     }
     // Running out of time costs a heart, and one star off the hunt card. `n`: the level it happened on, when it was the clock.
-    function lose(n = 0) { const s = state(), stamps = s.stamps; s.hearts = Math.max(0, s.hearts-1); s.stamps = Math.max(0, stamps-1); if (n && n === s.completedThrough+1) s.stuck = {n, count:s.stuck.n === n ? s.stuck.count+1 : 1}; commit(s); return {hearts:s.hearts, stamps}; }
+    function lose(n = 0) { const s = state(), stamps = s.stamps; if (s.unlimited <= clock().getTime()) s.hearts = Math.max(0, s.hearts-1); s.stamps = Math.max(0, stamps-1); if (n && n === s.completedThrough+1) s.stuck = {n, count:s.stuck.n === n ? s.stuck.count+1 : 1}; commit(s); return {hearts:s.hearts, stamps}; }
     const help = n => { const q = peek().stuck; return q.n === n ? Math.min(MOST, Math.floor(q.count/HELP)*MORE) : 0; };
+
+    // ----- the train: it stands in the station every other day, with a car of its own to unlock -----
+    const standing = () => Math.round(Date.parse(today()+'T00:00:00Z')/864e5)%2 === 0;
+    const riding = s => s.train.key === today() ? s.train : {key:today(), wins:0, got:0, paid:0};
+    function haul(s) { if (standing()) s.train = {...riding(s), wins:riding(s).wins+1}; }
+    // Cars 0 and 1 open with wins; car 2 is for money; the five behind it open once car 2 is bought.
+    function train() {
+      if (!standing()) return null; const s = peek(), mine = riding(s), day = Math.round(Date.parse(today()+'T00:00:00Z')/864e5)/2, at = new Date(clock()), ends = new Date(at.getFullYear(), at.getMonth(), at.getDate()+1);
+      const cars = CARSET.map(([kind, amount], i) => { const k = kind === 'tool' ? ALL[day%ALL.length] : kind, need = WINS[i] ?? 0, open = i < 2 ? mine.wins >= need : i === 2 ? true : Boolean(mine.paid);
+        return {kind:k, amount, need, price:i === 2 ? '$1.99' : null, open, got:Boolean(mine.got & 1 << i)}; });
+      return {name:TRAINS[day%TRAINS.length], wins:Math.min(mine.wins, WINS[1]), of:WINS[1], cars, ends, ready:cars.some((q, i) => i !== 2 && q.open && !q.got)};
+    }
+    function claimCar(i) { const q = train()?.cars[i]; if (!q || q.price || !q.open || q.got) return null; const s = state(), mine = riding(s); s.train = {...mine, got:mine.got | 1 << i}; const got = grant(s, q.kind, q.amount); commit(s); return got; }
+    // Coins, hearts and items, and also minutes in which no heart is spent.
+    const grant = (s, kind, amount) => { if (kind !== 'unlimited') return plain(s, kind, amount); s.unlimited = Math.max(s.unlimited, clock().getTime())+amount*6e4; s.hearts = HEARTS; return [{kind, amount}]; };
+    const unlimited = () => Math.max(0, peek().unlimited-clock().getTime());
+    // More time on the clock: an hourglass she has, or one bought on the spot with coins.
+    function buyTime() { const s = state(); if (s.inventory.sand > 0) s.inventory.sand--; else if (s.coins >= PRICE.sand) s.coins -= PRICE.sand; else return false; commit(s); return true; }
 
     // ----- the daily challenges -----
     function dares() { const s = peek(), day = today(), mine = s.dare.day === day ? s.dare : {a:0, b:0, c:0, paid:0}; const list = daresOf(day).map(([, goal, text], i) => ({text, goal, done:Math.min(goal, mine['abc'[i]])})); return {paid:mine.paid, ready:!mine.paid && list.every(q => q.done >= q.goal), list}; }
@@ -157,7 +179,7 @@ const workshopCampaign = (() => {
     }
     function winPuzzle(moves, items = 0, found = 0) {
       const q = puzzle(); if (!q || !Number.isSafeInteger(moves) || moves < 1) throw Error('No puzzle today'); const stars = rate(items); if (q.done) return {coins:0, bonus:0, first:false, stars, stamp:null, prizes:[], total:q.total};
-      const s = state(), prizes = []; s.puzzle = {...s.puzzle, done:1, total:s.puzzle.total+1}; s.coins += PUZZLE; prizes.push(...plain(s, 'scratch', s.puzzle.total%PUZZLE_BIG ? 1 : 2)); prizes.push(...dared(s, {stars, items, fresh:true, better:true}), ...cheer(s, stars), ...gather(s, Math.min(5, found))); commit(s); return {coins:PUZZLE, bonus:0, first:true, stars, stamp:null, prizes:heap(prizes), total:s.puzzle.total};
+      const s = state(), prizes = []; s.puzzle = {...s.puzzle, done:1, total:s.puzzle.total+1}; s.coins += PUZZLE; prizes.push(...plain(s, 'scratch', s.puzzle.total%PUZZLE_BIG ? 1 : 2)); haul(s); prizes.push(...dared(s, {stars, items, fresh:true, better:true}), ...cheer(s, stars), ...gather(s, Math.min(5, found))); commit(s); return {coins:PUZZLE, bonus:0, first:true, stars, stamp:null, prizes:heap(prizes), total:s.puzzle.total};
     }
 
     // ----- the shop: a few outfits a day, never the ones only an event brings -----
@@ -181,8 +203,8 @@ const workshopCampaign = (() => {
     // Her one card that fills every heart, once a day, when there is room for them.
     const moodReady = () => { const s = peek(); return !s.love.done.includes('mood') && s.hearts < HEARTS; };
     function mood() { const s = state(); if (s.love.done.includes('mood') || s.hearts >= HEARTS) return null; const amount = HEARTS-s.hearts; s.hearts = HEARTS; s.love.done.push('mood'); s.love.total++; commit(s); return [{kind:'heart', amount}]; }
-    function spend(tool) { const s = state(); if (!(tool in PRICE) || s.inventory[tool] < 1) return false; s.inventory[tool]--; commit(s); return true; }
-    function buy(tool) { const s = state(); if (!(tool in PRICE) || s.coins < PRICE[tool]) return false; s.coins -= PRICE[tool]; s.inventory[tool]++; commit(s); return true; }
+    function spend(tool) { const s = state(); if (!(tool in PRICE || tool === 'hint') || s.inventory[tool] < 1) return false; s.inventory[tool]--; commit(s); return true; }
+    function buy(tool) { const s = state(), price = tool === 'hint' ? HINT : PRICE[tool]; if (!price || s.coins < price) return false; s.coins -= price; s.inventory[tool]++; commit(s); return true; }
     function setting(name, value) { const s = state(); s.settings = {...s.settings, [name]:value}; commit(s); }
     function special(name, value) { const s = state(); if (!(name in s.days)) return false; s.days = {...s.days, [name]:value}; commit(s); return true; }
     function reset() { const s = state(); commit(kit({...saves.defaults(), revision:s.revision, settings:s.settings, days:s.days, look:s.look, ...s.marks.family ? {marks:{family:1}} : {}})); }
@@ -270,13 +292,13 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, claimDare, doubleDare, checkIn, makeUp, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, claimDare, doubleDare, train, claimCar, unlimited, buyTime, checkIn, makeUp, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
   }
   // The seventh level of every section is a hard one, from the second world's second section on: marked on the map, and it pays double.
   const hard = n => n > 60 && n % SECTION === 7;
   // Every fifth level hides a square for the toy hunt.
   const squareLevel = n => n % 5 === 0 && n % SECTION !== 0;
   const lot = k => { const [kind] = LOTS[(k-1)%LOTS.length]; return {scratch:'a scratch', coins:LOTS[(k-1)%LOTS.length][1] + ' coins', tool:'a tool'}[kind]; };   // the k-th prize of a month's tokens, in words
-  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES, DARES, WINDFALL, MILES, REFILL};
+  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES, DARES, WINDFALL, MILES, REFILL, HINT, CARSET, TRAINS};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

@@ -29,7 +29,7 @@ function strip(y0) { const clip = document.createElement('div'), inner = documen
 function refresh() { measure(); const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
 
 // ---------- what every screen shares ----------
-const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, wide:sideways, apart:() => offX/scale > 180 ? Math.min(300, offX/scale*.5) : 0, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(), ad:(finish, cancel) => ad(finish, cancel),
+const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, wide:sideways, apart:() => offX/scale > 180 ? Math.min(300, offX/scale*.5) : 0, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(), expired:(p, offer) => expired(p, offer), ad:(finish, cancel) => ad(finish, cancel),
   frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
@@ -164,6 +164,17 @@ function cheerUp([move, text, voice], wait) {
     if (t > 0 || calm()) { q.save(); q.translate(150, 322+(1-rise)*330); q.scale(-k, k); q.drawImage(D.images['bot_'+name], f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); q.restore(); if (!said) { said = true; row.classList.add('on'); sfx(voice, {wait:.12}); } } if (!calm()) requestAnimationFrame(step); };
   requestAnimationFrame(step); return row;
 }
+// Out of time: a little more for coins or an hourglass, the bundles with their seconds, and a button to hold for a look at the board.
+function expired(p, {seconds, price, buy, quit}) {
+  const s = stock(), own = s.inventory.sand, look = put('button', {type:'button', id:'peek'}, 'Hold to see the board'), show = on => () => dialog.classList.toggle('peek', on);
+  look.onpointerdown = e => { look.setPointerCapture?.(e.pointerId); show(true)(); }; look.onpointerup = look.onpointercancel = look.onlostpointercapture = look.onblur = show(false); look.oncontextmenu = e => e.preventDefault();
+  look.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); show(true)(); } }; look.onkeyup = show(false);
+  const offer = (name, holds, more, cost) => put('div', {className:'bundle'}, put('span', {}, put('b', {}, name), put('small', {}, holds)), put('em', {}, '+' + more + ' seconds'), put('i', {}, cost + ' · soon'));
+  const add = put('button', {type:'button', id:'more-time', disabled:!own && s.coins < price}, own ? 'Use an hourglass: +' + seconds + ' seconds' : '+' + seconds + ' seconds · ' + price + ' coins'); add.onclick = () => { sfx('tap'); dialog.close(); if (!buy()) quit(); };
+  info('Time’s up!', workshopStage.plural(p.engine.snapshot().length, 'block') + ' left.' + (own ? '' : ' You have ' + s.coins.toLocaleString('en-US') + ' coins.'),
+    [['No thanks', quit]], true,
+    {parts:[add, offer('Workshop Bundle', '500 coins, all hearts, 1 of each item', 30, '$3.99'), offer('Holiday Bundle', 'Coins, 1 hour of lives, items and hints', 60, '$4.99'), look]});
+}
 function lost(p, {hearts, stamps}, title) {
   const near = p.blocksLeft <= Math.min(6, p.blocks*.4) ? 'Only ' + workshopStage.plural(p.blocksLeft, 'block') + ' left!\n' : ''; if (p.daily) return info(title, near + 'No hearts lost. Have another go!', [['Try again', game.restart, 'go'], ['World map', openMap]], true, {parts:[cheerUp(pep(), calm() ? 0 : 700)]});
   info(title, near + (hearts ? 'You lost a heart. ' + (hearts > 1 ? hearts + ' left.' : 'Only one left.') : 'That was your last heart.\nAll five come back at midnight.') + (stamps ? '\nOne star comes off your toy hunt card.' : ''), [hearts ? ['Try again', game.restart, 'go'] : ['Win a heart back', () => { openMap(); go('love'); }, 'go'], ['World map', openMap]], true, {hearts, parts:[cheerUp(hearts ? pep() : ['wave', 'You played your heart out! Love fills it right back up.', 'bot_love'], calm() ? 0 : 1500)]}); }
@@ -183,6 +194,18 @@ function writeToHim(deed, done, words = deed.say[0]) {
 // Where the page can be replaced while it is open, a message being written comes back with it.
 function keepDraft() { const hot = globalThis.claude?.hot; hot?.snapshot?.(() => draft ? {draft} : {}); hot?.ready?.(data => { const was = data?.draft, deed = was && save.deeds('hers').find(d => d?.id === was.id && d.say); if (deed && typeof was.words === 'string' && screen === 'map') { go('love', 0); love.write(deed, was.words); } }); }
 // A new game first asks who is playing. Everyone who has played before keeps the portrait they have.
+// The opening page stays until she taps: a browser lets nothing be heard before a touch, and meanwhile the sounds are fetched behind it.
+// An automated browser goes straight in, unless it asks for the page with #start.
+function opening() {
+  const sign = $('loading'), tap = $('start'), auto = navigator.webdriver && location.hash !== '#start', leave = () => { sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); };
+  if (auto) return leave();
+  tap.hidden = false; sign.classList.add('ready'); tap.focus(); tap.onclick = () => { sound.wake(); leave(); checkIn(); };
+}
+// The first time each day, she is taken straight to the calendar to claim the day's gift.
+let asked = '';
+function checkIn() {
+  const day = new Date().toDateString(); if (asked === day || screen !== 'map' || open() || F.prize || map.moving || party.busy || !save.giftReady()) return; asked = day; store.calendar();
+}
 function whoPlays() {
   if (save.chosen() || stock().completedThrough) return; const A = workshopAvatar, row = put('div', {id:'who'}), faces = ['woman', 'man'].map(sex => { const c = put('canvas', {width:300, height:372}), b = put('button', {type:'button'}, c, sex === 'man' ? 'Man' : 'Woman'); b.onclick = () => { save.become(sex); sfx('dress'); dialog.close(); portrait.cheer(); }; row.append(b); return [c.getContext('2d'), save.look(sex === 'man'), sex]; });
   const step = () => { if (!row.isConnected) return; for (const [q, l, sex] of faces) { q.clearRect(0, 0, 300, 372); A.draw(q, l, 150, 188, 250, {now:now()+(sex === 'man' ? 1700 : 0), calm:calm(), mood:.8, cache:'pick'}); } requestAnimationFrame(step); };
@@ -200,8 +223,9 @@ function frame(t = now()) {
   requestAnimationFrame(frame); if (t-painted < (quiet() ? 30 : 10)) return; painted = t; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#06262b'; g.fillRect(0, 0, innerWidth, innerHeight); g.setTransform(dpr*scale, 0, 0, dpr*scale, dpr*offX, 0);
   if (screen === 'gift') map.draw(); current().draw(); if (F.prize) F.drawPrize(); if (screen !== 'game') F.dust(); follow();
 }
-Promise.all([D.load(workshopArt, k => { $('bar').style.width = 4+96*k+'%'; }), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); whoPlays(); document.body.dataset.ready = 'true'; dispatchEvent(new Event('workshop-ready')); setTimeout(workshopFiles.fill, 1500); const sign = $('loading'); sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); })
+Promise.all([D.load(workshopArt, k => { $('bar').style.width = 4+96*k+'%'; }), document.fonts?.load('800 40px Toy')]).then(() => { applySound(); layout(); openMap(); frame(); keepDraft(); whoPlays(); sound.wake(); opening(); document.body.dataset.ready = 'true'; dispatchEvent(new Event('workshop-ready')); setTimeout(workshopFiles.fill, 1500); })
   .catch(() => { const again = put('button', {type:'button'}, 'Try again'); again.onclick = () => location.reload(); $('loading-words').textContent = 'The workshop could not open.'; $('loading').append(again); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('loading') && (!navigator.webdriver || location.hash === '#start')) setTimeout(checkIn, 400); });
 // Read-only hook for automated browser checks.
 globalThis.workshopDebug = {get play() { return game.play; }, get screen() { return screen; }, get prize() { return F.prize; }, toClient:(col, row) => { const [x, y] = game.toStage(col, row); return [offX+x*scale, y*scale]; }, at:(x, y) => [offX+x*scale, y*scale], save:() => structuredClone(stock()), rules:() => save, go, map, party, game, arcade, bookcase, love, letters, shop, calendar, portrait, settings, atlas, sound, get shown() { return shown; }};
 })();
