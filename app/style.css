@@ -130,3 +130,21 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #dialog.fit #extras{zoom:var(--k,1)}
 #dialog.fit #dialog-actions{position:static;padding-block:calc(12px*var(--k,1)) 0;margin-bottom:0}
 #dialog.fit #dialog-actions .gates canvas{width:min(100%,calc(var(--cells)*40px*var(--k,1)))}
+/* pop-ups and screens ease in and out */
+canvas.ghost{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+dialog{opacity:0;transform:translateY(16px) scale(.92);transition:opacity .18s ease,transform .24s cubic-bezier(.2,1.25,.4,1),overlay .18s allow-discrete,display .18s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog:not([open]){pointer-events:none}
+dialog::backdrop{opacity:0;transition:opacity .2s ease,overlay .2s allow-discrete,display .2s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(16px) scale(.92)}dialog[open]::backdrop{opacity:0}}
+dialog.still,dialog.still::backdrop{transition:none}
+@media (prefers-reduced-motion:reduce){dialog,dialog::backdrop{transition:none}}
+#extras .tree-sum{padding:10px 12px;border-radius:14px;background:linear-gradient(#fff6e2,#eed8ae);color:#4a2208;font-weight:800}
+#extras .tree-sum .gain{display:flex;justify-content:center;align-items:center;gap:8px;font-size:24px}
+#extras .tree-sum>span{display:block;margin:4px 0 6px;font-size:14px}
+#extras .goal .two{display:flex;height:16px;border-radius:8px;background:#3a240f;overflow:hidden}
+#extras .goal .mine{background:linear-gradient(#ffe27a,#f0a018)}#extras .goal .add{background:repeating-linear-gradient(45deg,#e8474d 0 6px,#fff 6px 12px)}
+#extras .tree-wins{margin-top:12px;padding:8px;border:2px dashed #c99a48;border-radius:16px;background:rgba(0,0,0,.22)}
+#extras .tree-wins>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#extras .tree-wins figure{margin:4px 0 0;width:78px;font-size:13px}#extras .tree-wins canvas{width:66px;height:66px}

@@ -23,12 +23,9 @@ const workshopStore = (() => {
         {parts:[grid, el('div', 'cal-track', el('strong', '', m.visits + (m.visits === 1 ? ' visit' : ' visits') + ' this month'), el('div', 'track', fill), el('div', 'miles', ...miles))]});
     }
 
-    // Stands where the iPhone app will play its ad. Leaving early gives nothing.
+    // Leaving the ad early gives nothing.
     function watch() {
-      info('Advertisement', 'A short ad will play here in the iPhone app.', [['Finish the ad', () => {
-        const made = save().makeUp(); if (!made) return calendar(); sfx('coin'); refresh();
-        calendar('Day '+made.day+' is made up.' + (made.got.length ? ' You reached a new prize!' : ''));
-      }, 'go'], ['Cancel', () => calendar()]]);
+      env.ad(() => { const made = save().makeUp(); if (!made) return calendar(); sfx('coin'); refresh(); calendar('Day '+made.day+' is made up.' + (made.got.length ? ' You reached a new prize!' : '')); }, () => calendar());
     }
 
     // ----- the store -----
@@ -49,22 +46,33 @@ const workshopStore = (() => {
       for (let i = 0; i < n; i++) { const c = sticker(t.e, size*.25); c.style.left = spots[i][0]+'%'; c.style.top = spots[i][1]+'%'; c.style.transform = 'translate(-50%,-50%) rotate('+(i%3-1)*16+'deg)'; box.append(c); }
       return box;
     }
+    const treeName = t => t.e.key.startsWith('dec') ? 'Candy Cane Tree' : t.e.token.many.replace(/^./, c => c.toUpperCase())+' Jar';
     function treeCard(t) {
-      const name = t.e.key.startsWith('dec') ? 'Candy Cane Tree' : t.e.token.many.replace(/^./, c => c.toUpperCase())+' Jar';
-      const holds = t.canes ? [[null, t.canes+' '+t.e.token.many+' added to your event'], ...tally(t.lots).map(l => [null, l]), ...t.golden ? [['gift', 'The golden toy']] : []] : [[null, 'Empty so far']];
-      return {id:'tree', pic:() => stash(t, 84), name, line:t.lots.length || t.golden ? t.canes+' '+t.e.token.many+' · '+(t.lots.length ? t.lots.length+' prize'+(t.lots.length > 1 ? 's' : '') : 'golden toy') : t.canes+' of '+t.need+' for the first prize',
-        about:'Every '+t.e.token.one+' you win also drops a copy in here. Yours still count as always. Picking it adds the copies on top, until the event ends.', price:'$2.99', holds, part:t.lots.length ? 1 : t.canes/t.need};
+      return {id:'tree', pic:() => stash(t, 84), name:treeName(t), line:t.canes ? t.canes+' '+t.e.token.many+' ready to add' : 'Fills as you win '+t.e.token.many, price:'$2.99', part:(t.at+Math.min(t.canes, t.need))/t.of};
     }
-    const tally = lots => Object.entries(lots.reduce((o, l) => ({...o, [l]:(o[l] ?? 0)+1}), {})).map(([l, n]) => n > 1 ? n+' × '+l : l.replace(/^./, c => c.toUpperCase()));
+    // A prize as the sticker it is won as; drawn again while its picture is on the way.
+    function prize(p, label) {
+      const c = el('canvas'); c.width = c.height = 156; let tries = 0; const paint = () => { const q = c.getContext('2d'), pic = workshopStickers.make(p); q.clearRect(0, 0, 156, 156); q.drawImage(pic, 0, 0, 156, 156); if (++tries < 8) setTimeout(paint, 180); }; paint(); c.setAttribute('role', 'img'); c.setAttribute('aria-label', label);
+      return el('figure', '', c, el('figcaption', '', label));
+    }
+    const PRIZE = {scratch:n => n > 1 ? n+' scratches' : 'A scratch', coins:n => n+' coins', hammer:() => 'A hammer', freeze:() => 'A freeze', sand:() => 'An hourglass'};
+    function treeDetail(t, back) {
+      const many = t.e.token.many, mine = el('i', 'mine'), add = el('i', 'add'); mine.style.width = t.at/t.of*100+'%'; add.style.width = Math.min(t.of-t.at, t.canes)/t.of*100+'%';
+      const bar = el('div', 'goal', el('div', 'two', mine, add)); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', t.at); bar.setAttribute('aria-valuemax', t.of); bar.setAttribute('aria-label', t.need+' more '+many+' for the next prize');
+      const gets = [...t.lots.map(p => prize(p, PRIZE[p.kind](p.amount))), ...t.golden ? [prize({kind:'toy', id:t.e.token.toy, amount:1}, 'The golden toy')] : []];
+      info(treeName(t), '', [[money({price:'$2.99'}), () => back(), 'go', true], ['Back', back]], false, {parts:[
+        el('div', 'tree-sum', el('div', 'gain', sticker(t.e, 40), el('b', '', '+'+t.canes+' '+many)), el('span', '', t.need+' more for the next prize'), bar),
+        el('div', 'tree-wins', el('b', '', gets.length ? 'You will win' : 'Next prize'), el('div', '', ...gets.length ? gets : [prize(t.next, PRIZE[t.next.kind](t.next.amount))]))]});
+    }
     const money = g => g.buy ? g.price : g.price + ' · soon';
     function card(g) {
       const name = el('b', '', g.name); if (g.tag) name.append(el('small', 'tag', g.tag));
       const words = el('span', 'what', name, el('span', '', g.line)); if (g.part !== undefined) { const fill = el('i'); fill.style.width = Math.min(100, g.part*100)+'%'; words.append(el('span', 'track', fill)); }
-      const b = button('good' + (g.id === 'tree' ? ' big' : ''), '', () => detail(g)); b.append(g.pic(), words, el('span', 'price' + (g.buy ? '' : ' later'), g.price)); return b;
+      const b = button('good' + (g.id === 'tree' ? ' big' : ''), '', () => g.id === 'tree' ? treeDetail(save().tree(), open) : detail(g)); b.append(g.pic(), words, el('span', 'price' + (g.buy ? '' : ' later'), g.price)); return b;
     }
     function detail(g, back = open) {
-      const lines = g.holds.map(([pic, text]) => el('li', '', pic ? art(pic, 34) : g.id === 'tree' ? sticker(save().live().find(e => e.token), 34) : g.on ? sticker(g.on, 34) : el('span'), el('span', '', text)));
-      info(g.name, g.about ?? g.line, [[g.buy ? 'Buy for '+g.price : money(g), () => { if (g.buy?.()) { sfx('coin'); refresh(); } back(); }, 'go', !g.buy || Boolean(g.off)], ['Back', back]], false, {parts:[el('div', 'shown', g.pic()), el('ul', 'holds', ...lines)]});
+      const lines = g.holds.map(([pic, text]) => el('li', '', pic ? art(pic, 34) : g.on ? sticker(g.on, 34) : el('span'), el('span', '', text)));
+      info(g.name, g.line, [[g.buy ? 'Buy for '+g.price : money(g), () => { if (g.buy?.()) { sfx('coin'); refresh(); } back(); }, 'go', !g.buy || Boolean(g.off)], ['Back', back]], false, {parts:[el('div', 'shown', g.pic()), el('ul', 'holds', ...lines)]});
     }
     function open() {
       const {list, tree} = goods();

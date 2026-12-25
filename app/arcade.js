@@ -10,7 +10,7 @@ const workshopArcade = (() => {
     // Left: her portrait (portrait.js), love, a wheel only while she has a spin to use, and the gift until it is opened. Right: what is on, the toy hunt, the bookcase.
     const ICONS = () => {
       const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = save().family() ? [{id:'love', label:'Love notes: win back hearts', ready:s.hearts < 1}] : [], right = [];
-      if (save().spins()) left.push({id:'wheel', label:'Prize wheel', n:save().spins(), hot:true}); const month = save().month(); left.push({id:'gift', label:'Calendar, '+month.visits+' visits this month', hot:month.ready, visits:month.visits});
+      if (save().spins()) left.push({id:'wheel', label:'Prize wheel', n:save().spins(), hot:true}); const month = save().month(); left.push({id:'gift', label:'Calendar, '+month.visits+' visits this month', hot:month.ready, n:month.ready ? 1 : 0});
       const dare = save().dares(), done = dare.list.map(q => q.done >= q.goal), met = done.filter(Boolean).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met, ticks:done, ready:dare.ready}); left.push({id:'store', label:'Workshop store'});
       if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, events}); right.push({id:'hunt', label:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', n:toys, hot:toys > 0}); const day = save().puzzle(); if (day) right.push({id:'daily', label:day.done ? 'Daily puzzle, solved' : 'Daily puzzle', done:day.done, ready:!day.done});
       left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*(left.length > 4 ? 174 : 206); }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); const out = env.apart(), all = [...left, ...right];
@@ -32,7 +32,7 @@ const workshopArcade = (() => {
         if (c.id === 'gift') { fit('gift', 0, -6, 112); } else if (c.id === 'store') stall(); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') { g.scale(.84, .84); eventIcon(c.events); } else if (c.id === 'daily') dailyIcon(c.done); else if (c.id === 'dare') dareIcon(c.met, c.ticks); else card(g, img, 118);
         g.restore(); if (c.id === 'hunt') for (let k = 0; k < C.STAMPS; k++) stamp((k-1)*34, 52, 13, k < c.stamps);
         if (c.id === 'event') countdown(c.events);
-        const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n || c.visits) D.badge(g, bx, -66, Math.min(99, c.n || c.visits)); g.restore();
+        const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
       }
       guests = guests.filter(q => { const k = (t-q.t0)/820; if (k < 0) return true; if (k >= 1) { if (!q.home) { q.home = true; sfx('sticker'); } return k < 1.5; } const to = HOME[q.p.kind], icon = list.find(c => c.id === to), [x1, y1] = icon ? [icon.x, icon.y] : to === 'purse' ? [820, 64+extra()*.2] : env.portrait.spot(), e = soft(k), x = q.from[0]+(x1-q.from[0])*e, y = q.from[1]+(y1-q.from[1])*e-190*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.4); g.scale(1-.45*e, 1-.45*e); g.drawImage(workshopStickers.make(q.p, save()), -85, -85, 170, 170); g.restore(); return true; });
     }
@@ -132,8 +132,8 @@ const workshopArcade = (() => {
       const i = Math.min(4, Math.floor(spot*5)); if (!save().claimDare(i)) return; sfx('coin'); refresh();
       const result = (title, line, actions) => env.info(title, line, actions, false, {parts:[make('div', 'dare-prize', track(spot, i))]});
       const offer = () => result('You won ' + SAY[i] + '!', 'Watch a short ad to double it.', [['Watch an ad to double it', ad, 'go'], ['Keep it', () => {}]]);
-      // Stands where the iPhone app will play its ad. Leaving early keeps the single prize.
-      const ad = () => env.info('Advertisement', 'A short ad will play here in the iPhone app.', [['Finish the ad', () => { if (save().doubleDare()) { sfx('coin'); refresh(); result('Doubled!', 'You got ' + SAY[i] + ', twice over.', [['Done', () => {}, 'go']]); } }, 'go'], ['Cancel', offer]]);
+      // Leaving the ad early keeps the single prize.
+      const ad = () => env.ad(() => { if (save().doubleDare()) { sfx('coin'); refresh(); result('Doubled!', 'You got ' + SAY[i] + ', twice over.', [['Done', () => {}, 'go']]); } }, offer);
       offer();
     }
     function shelfIcon() { D.baked(g, 'caseicon', [-64,-62,128,124], q => { q.drawImage(img.case_top, 0, 0, img.case_top.width, img.case_top.height, -58, -60, 116, 21); q.drawImage(img.case_unit, 0, 0, img.case_unit.width, img.case_unit.height*.86, -58, -40, 116, 92); q.fillStyle = '#4c2a17'; q.fillRect(-58, 50, 116, 8); }); for (const [id, x, y, s] of [['duck',-28,-19,40],['rocket',8,-21,44],['cupcake',36,-18,36],['teddybrown',-20,25,44],['redracer',24,29,46]]) S.toy(g, id, x, y, s); }

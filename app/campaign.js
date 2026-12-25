@@ -226,8 +226,11 @@ const workshopCampaign = (() => {
     // Whether today's one offer is still to be shown; asking uses it up.
     function offer() { const s = state(); if (s.cal.offered === today()) return false; s.cal = {...s.cal, offered:today()}; commit(s); return true; }
     // The bonus pile: a copy of every token carried home this month, and what it would win.
+    // `lots` is what the pile would win if it were added now, `next` the prize after the tokens already held.
     function tree() { const s = peek(), e = events.active(clock(), s.days, isMan(s)).find(q => q.token); if (!e) return null; const canes = s.tree.key === e.key ? s.tree.canes : 0, have = s.tokens[e.key] ?? 0, lots = [];
-      for (let k = Math.floor(have/events.LOT); k < Math.floor((have+canes)/events.LOT); k++) lots.push(lot(k+1)); return {e, canes, have, lots, golden:have < events.GOLDEN && have+canes >= events.GOLDEN && !s.shelf[e.token.toy], need:events.LOT-have%events.LOT}; }
+      const prize = k => { const [kind, amount] = LOTS[k%LOTS.length]; return {kind:kind === 'tool' ? TOOLS[Math.floor(k/LOTS.length)%3] : kind, amount}; };
+      for (let k = Math.floor(have/events.LOT); k < Math.floor((have+canes)/events.LOT); k++) lots.push(prize(k));
+      return {e, canes, have, lots, next:prize(Math.floor(have/events.LOT)), at:have%events.LOT, of:events.LOT, golden:have < events.GOLDEN && have+canes >= events.GOLDEN && !s.shelf[e.token.toy], need:events.LOT-have%events.LOT}; }
 
     // ----- prize wheel -----
     const spins = () => peek().wheel.spins;

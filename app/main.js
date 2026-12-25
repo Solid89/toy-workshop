@@ -29,7 +29,7 @@ function strip(y0) { const clip = document.createElement('div'), inner = documen
 function refresh() { measure(); const at = document.activeElement?.getAttribute?.('aria-label'), had = hits.contains(document.activeElement); hits.replaceChildren(); strips = []; road = null; if (F.prize) F.placePrize(); else screens[screen].place(); if (had && at) [...hits.querySelectorAll('button,input')].find(b => b.getAttribute('aria-label') === at)?.focus({preventScroll:true}); follow(); }
 
 // ---------- what every screen shares ----------
-const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, wide:sideways, apart:() => offX/scale > 180 ? Math.min(300, offX/scale*.5) : 0, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(),
+const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, wide:sideways, apart:() => offX/scale > 180 ? Math.min(300, offX/scale*.5) : 0, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(), ad:(finish, cancel) => ad(finish, cancel),
   frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
@@ -47,8 +47,13 @@ function score() { if (!party.busy) sound.music(W.track(save.current())); }
 
 // ---------- getting about ----------
 function go(to, arg) {
-  if (to === 'map') { if (game.play) return openMap(); show('map'); return say('World map'); } if (screen === 'map' && (map.moving || party.busy)) return; const from = screen;
-  if (from === 'game') game.hold(true); screen = to; measure(); if (to === 'game') game.hold(false); else screens[to].enter(to, arg); if (screen !== to) return; show(to); say(NAMES[to]);
+  if (to === 'map') { if (game.play) return openMap(); if (screen !== 'map') fade(); show('map'); return say('World map'); } if (screen === 'map' && (map.moving || party.busy)) return; const from = screen;
+  if (from !== to) fade(); if (from === 'game') game.hold(true); screen = to; measure(); if (to === 'game') game.hold(false); else screens[to].enter(to, arg); if (screen !== to) return; show(to); say(NAMES[to]);
+}
+// The screen being left stays on top for a moment and thins away over the next one.
+function fade() {
+  if (calm() || !canvas.width || !canvas.animate) return; const ghost = document.createElement('canvas'); ghost.width = canvas.width; ghost.height = canvas.height; ghost.getContext('2d').drawImage(canvas, 0, 0); ghost.className = 'ghost'; ghost.setAttribute('aria-hidden', 'true'); canvas.after(ghost);
+  const a = ghost.animate([{opacity:1, transform:'scale(1)'}, {opacity:0, transform:'scale(1.04)'}], {duration:240, easing:'ease-out', fill:'forwards'}); a.onfinish = a.oncancel = () => ghost.remove();
 }
 function show(to) { screen = to; refresh(); score(); }
 // Back to the map. A level just won for the first time is ridden up from: first its prizes fly to where they belong, then he sets off.
@@ -118,12 +123,14 @@ document.addEventListener('visibilitychange', rest); addEventListener('resize', 
 
 // ---------- dialogs ----------
 const put = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+// Stands where the iPhone app will play its ad.
+const ad = (finish, cancel) => info('Advertisement', 'A short ad will play here in the iPhone app.', [['Finish the ad', finish, 'go'], ['Cancel', cancel]]);
 // `actions`: [label, what it does, style, disabled], or two of them side by side. `more`: {stars} for the star show, {hearts, quiet} for the breaking heart, {scene} for a
 // block kind at play, {parts} for more under the text, {after} once it is on screen.
 function info(title, text, actions, sticky = false, more = {}) {
   game.cancel(); workshopStars.stop(); workshopHearts.stop(); workshopGuide.stop(); workshopStickers.stop(); const sky = $('party'), shelf = $('stars'), hearts = more.hearts !== undefined; sky.hidden = shelf.hidden = !more.stars && !hearts; $('scene').hidden = !more.scene;
   if (more.stars) shelf.setAttribute('aria-label', workshopStage.plural(more.stars, 'star') + ' of 3'); else if (hearts) shelf.setAttribute('aria-label', more.hearts + ' of ' + C.HEARTS + ' hearts left'); else shelf.removeAttribute('aria-label');
-  $('dialog-title').textContent = title; $('dialog-body').textContent = text; $('extras').replaceChildren(...more.parts ?? []); const act = ([label, fn, style = '', off = false]) => { const b = put('button', {type:'button', className:style, disabled:off}, label); b.onclick = () => { sfx('tap'); dialog.close(); fn(); }; return b; };
+  dialog.classList.toggle('still', calm()); $('dialog-title').textContent = title; $('dialog-body').textContent = text; $('extras').replaceChildren(...more.parts ?? []); const act = ([label, fn, style = '', off = false]) => { const b = put('button', {type:'button', className:style, disabled:off}, label); b.onclick = () => { sfx('tap'); dialog.close(); fn(); }; return b; };
   // a won level leaves by one of two exits: the second button on the left, the first on the right
   $('dialog-actions').replaceChildren(...more.exits ? [workshopGates.make([actions[1], actions[0]].map(a => { const button = act(a); button.autofocus = a[2] === 'go'; return {button, go:() => { dialog.close(); a[1](); }}; }), {D, calm:calm(), sfx})] : actions.map(a => Array.isArray(a[0]) ? put('div', {className:'pair'}, ...a.map(act)) : act(a))); dialog.dataset.sticky = String(sticky); $('save-status').textContent = unsaved ? 'Progress cannot be saved in this browser.' : ''; if (!dialog.open) dialog.showModal(); dialog.scrollTop = 0; rest();
   if (more.stars) workshopStars.start(sky, shelf, more.stars, {calm:calm(), sfx}); if (hearts) workshopHearts.start(sky, shelf, {left:more.hearts, max:C.HEARTS}, D.images, {calm:calm() || more.quiet, sfx:more.quiet ? () => {} : sfx}); if (more.scene) workshopGuide.start($('scene'), more.scene, {calm:calm()}); more.after?.(); fit(Boolean(more.exits));
