@@ -1,7 +1,19 @@
 // The used-leather look: a weathered floor sunk inside deep walls, thick blocks that cast shadows, a worn finish on the items.
 const workshopLook = (() => {
   const rnd = seed => () => (seed = (seed*48271)%2147483647)/2147483647;
-  let made = new Map();
+  let made = new Map(), skin;
+  function leather() {
+    if (skin) return skin; const N = 512, R = rnd(90127), h = new Float32Array(N*N), m = new Float32Array(N*N);
+    const lattice = cells => { const g = new Float32Array(cells*cells).map(() => R()), soft = t => t*t*t*(t*(t*6-15)+10); return (x, y) => { const fx = ((x%N+N)%N)*cells/N, fy = ((y%N+N)%N)*cells/N, i = fx|0, j = fy|0, u = soft(fx-i), v = soft(fy-j), i2 = (i+1)%cells, a = j*cells, b = ((j+1)%cells)*cells; return (g[a+i]*(1-u)+g[a+i2]*u)*(1-v)+(g[b+i]*(1-u)+g[b+i2]*u)*v; }; };
+    // smooth noise, each layer pushed about by another so that nothing lines up in a grid
+    const wx = lattice(7), wy = lattice(7), big = lattice(5), mid = lattice(11), small = lattice(23), fine = lattice(47), grit = lattice(160);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y*N+x, X = x+(wx(x, y)-.5)*70, Y = y+(wy(x, y)-.5)*70;
+      h[i] = mid(X, Y)*1.1+small(X+91, Y+37)*.62+fine(X+13, Y+171)*.3+grit(x, y)*.09; m[i] = big(X, Y)*.62+mid(Y+200, X+50)*.38; }
+    const c = document.createElement('canvas'); c.width = c.height = N; const q = c.getContext('2d'), img = q.createImageData(N, N), d = img.data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y*N+x, v = (h[i]-h[((y+3)%N)*N+(x+3)%N])*1.15+(m[i]-.5)*.75, p = i*4, up = v > 0;
+      d[p] = up ? 190 : 0; d[p+1] = up ? 225 : 6; d[p+2] = up ? 212 : 6; d[p+3] = Math.min(105, Math.abs(v)*(up ? 100 : 210)); }
+    q.putImageData(img, 0, 0); return skin = c;
+  }
   function floorArt(cols, rows, s) {
     const key = cols+'x'+rows+':'+s; if (made.has(key)) return made.get(key);
     const c = document.createElement('canvas'); c.width = cols*s; c.height = rows*s; const g = c.getContext('2d'), R = rnd(cols*977+rows*131+7), taken = new Set();
@@ -17,17 +29,29 @@ const workshopLook = (() => {
       for (let i = 0; i < w*2; i++) for (let j = 0; j < h*2; j++) { const cx = x+s*(.27+i*.46+(i > 1 ? .08 : 0)), cy = y+s*(.27+j*.46+(j > 1 ? .08 : 0)), rr = s*.105;
         g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(cx+3, cy+4, rr, 0, 7); g.fill(); const u = g.createLinearGradient(cx-rr, cy-rr, cx+rr, cy+rr); u.addColorStop(0, `hsl(${hue},42%,${l+11}%)`); u.addColorStop(1, `hsl(${hue},55%,${l-3}%)`); g.fillStyle = u; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); }
     }
-    // wear: worn pale patches, darker stains, scratches and grain
-    const blot = (n, col, a, lo, hi) => { for (let i = 0; i < n; i++) { const x = R()*c.width, y = R()*c.height, r = s*(lo+R()*(hi-lo)), v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${col},${a*(.5+R()*.5)})`); v.addColorStop(1, `rgba(${col},0)`); g.fillStyle = v; g.fillRect(x-r, y-r, r*2, r*2); } };
-    blot(cols*rows/3, '150,190,160', .13, .3, 1.3); blot(cols*rows/3, '0,8,6', .34, .4, 1.6); blot(cols*2, '120,90,40', .1, .3, .9);
-    g.lineCap = 'round'; for (let i = 0; i < cols*rows*1.4; i++) { const x = R()*c.width, y = R()*c.height, a = R()*3.1, len = 4+R()*22; g.strokeStyle = R() > .45 ? 'rgba(185,215,200,.11)' : 'rgba(0,0,0,.28)'; g.lineWidth = .8+R(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x+Math.cos(a)*len*.5+R()*5, y+Math.sin(a)*len*.5, x+Math.cos(a)*len, y+Math.sin(a)*len); g.stroke(); }
-    for (let i = 0; i < c.width*c.height/55; i++) { g.fillStyle = R() > .5 ? 'rgba(200,230,215,.07)' : 'rgba(0,0,0,.2)'; g.fillRect(R()*c.width, R()*c.height, 1.6, 1.6); }
+    g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(0, 0, c.width, c.height);
     made.set(key, c); return c;
   }
   // the floor, sunk below the walls
   function floor(g, b) {
     g.drawImage(floorArt(b.columns, b.rows, b.s), b.x, b.y);
     g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 46; g.shadowOffsetX = 14; g.shadowOffsetY = 18; g.lineWidth = 60; g.strokeStyle = '#000'; g.strokeRect(b.x-31, b.y-31, b.w+62, b.h+62); g.shadowOffsetX = -5; g.shadowOffsetY = -6; g.shadowBlur = 20; g.strokeRect(b.x-31, b.y-31, b.w+62, b.h+62); g.restore();
+    roll(g, b);
+  }
+  // The inside of the wall is a rolled leather edge: dark at its foot, a soft glare along the crest, and round in the corners.
+  // Light is from the upper left, so the far (lower right) side of the roll catches more of it.
+  const ROLL = 24;
+  function roll(g, b) {
+    const r = b.s*.24, ring = d => g.roundRect(b.x-d, b.y-d, b.w+d*2, b.h+d*2, r+d), mixAt = (p, d) => { let i = 1; while (i < p.length-1 && p[i][0] < d) i++; const [a, u] = p[i-1], [z, v] = p[i]; return u+(v-u)*Math.max(0, Math.min(1, (d-a)/(z-a))); };
+    g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); ring(0); g.fillStyle = '#0a3132'; g.fill('evenodd');
+    // [distance from the floor, light]: below zero is shade, above is glare
+    const near = [[0, -.72], [3, -.6], [8, -.3], [13, 0], [17, .2], [20, .12], [ROLL, 0]], far = [[0, -.55], [3, -.28], [8, .08], [14, .46], [18, .3], [21, .02], [ROLL, 0]];
+    for (let d = 0; d <= ROLL; d += 1) for (const [p, corner] of [[near, 0], [far, 1]]) {
+      const a = mixAt(p, d), v = g.createLinearGradient(b.x, b.y, b.x+b.w, b.y+b.h), col = a < 0 ? '0,8,8' : '175,232,215', on = `rgba(${col},${Math.abs(a)})`, off = `rgba(${col},0)`;
+      v.addColorStop(0, corner ? off : on); v.addColorStop(.38, corner ? off : on); v.addColorStop(.62, corner ? on : off); v.addColorStop(1, corner ? on : off);
+      g.strokeStyle = v; g.lineWidth = 1.35; g.beginPath(); ring(d); g.stroke();
+    }
+    g.restore();
   }
   // the side of a block: its own shape, darkened
   const dark = new WeakMap();
@@ -44,32 +68,17 @@ const workshopLook = (() => {
     }
     g.drawImage(c, x-b.M-PAD, y-b.M-PAD);
   }
-  // The wear the floor has, for anything else: pale rubbed patches, darker stains, scratches and grain, only where something is already drawn.
+  // the same grain for anything else, only where something is already drawn
   function grime(g, w, h, seed, s, soft = 1) {
-    const R = rnd(seed*7919+13), area = w*h/(s*s); g.save(); g.globalCompositeOperation = 'source-atop';
-    const blot = (n, col, a, lo, hi) => { for (let i = 0; i < n; i++) { const x = R()*w, y = R()*h, r = s*(lo+R()*(hi-lo)), v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${col},${a*soft*(.5+R()*.5)})`); v.addColorStop(1, `rgba(${col},0)`); g.fillStyle = v; g.fillRect(x-r, y-r, r*2, r*2); } };
-    blot(Math.ceil(area*.7), '255,240,215', .24, .15, .7); blot(Math.ceil(area*.9), '35,14,0', .34, .2, .8);
-    g.lineCap = 'round'; for (let i = 0; i < area*5; i++) { const x = R()*w, y = R()*h, a = R()*3.1, len = 3+R()*s*.22; g.strokeStyle = R() > .5 ? `rgba(255,240,215,${.3*soft})` : `rgba(30,10,0,${.34*soft})`; g.lineWidth = .7+R(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x+Math.cos(a)*len*.5+R()*4, y+Math.sin(a)*len*.5, x+Math.cos(a)*len, y+Math.sin(a)*len); g.stroke(); }
-    for (let i = 0; i < w*h/38; i++) { g.fillStyle = R() > .5 ? `rgba(255,240,215,${.16*soft})` : `rgba(20,8,0,${.24*soft})`; g.fillRect(R()*w, R()*h, 1.6, 1.6); }
-    g.restore();
+    const R = rnd(seed*7919+13), ox = R()*512|0, oy = R()*512|0; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .6*soft; g.translate(-ox, -oy); g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(ox, oy, w, h); g.restore();
   }
-  // a square of wear that repeats over the fabric around the board
-  let weave;
-  function cloth() {
-    if (weave) return weave; const N = 512, one = document.createElement('canvas'); one.width = one.height = N; const q = one.getContext('2d'), R = rnd(4242);
-    const wrap = f => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) f(dx, dy); };
-    for (let i = 0; i < 70; i++) { const x = R()*N, y = R()*N, r = 25+R()*90, col = R() > .5 ? '150,200,185' : '0,0,0', a = col === '0,0,0' ? .12+R()*.14 : .04+R()*.06; wrap((dx, dy) => { const v = q.createRadialGradient(x+dx, y+dy, 0, x+dx, y+dy, r); v.addColorStop(0, `rgba(${col},${a})`); v.addColorStop(1, `rgba(${col},0)`); q.fillStyle = v; q.fillRect(x+dx-r, y+dy-r, r*2, r*2); }); }
-    q.lineCap = 'round'; for (let i = 0; i < 260; i++) { const x = R()*N, y = R()*N, a = R()*3.1, len = 5+R()*30, st = R() > .45 ? 'rgba(175,215,200,.12)' : 'rgba(0,0,0,.34)', lw = .8+R(); wrap((dx, dy) => { q.strokeStyle = st; q.lineWidth = lw; q.beginPath(); q.moveTo(x+dx, y+dy); q.lineTo(x+dx+Math.cos(a)*len, y+dy+Math.sin(a)*len); q.stroke(); }); }
-    for (let i = 0; i < 5200; i++) { q.fillStyle = R() > .5 ? 'rgba(200,235,220,.09)' : 'rgba(0,0,0,.26)'; q.fillRect(R()*N, R()*N, 1.8, 1.8); }
-    return weave = one;
-  }
+  const cloth = () => leather();
   // a used finish for the item art: speckle, scratches and a darker edge, only where the picture is
   const old = new WeakMap();
   function worn(img) {
     let c = old.get(img); if (c) return c; c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d'), R = rnd(img.width*13+img.height+5), u = img.width/100;
     q.filter = 'saturate(.82) contrast(1.08)'; q.drawImage(img, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < 900; i++) { q.fillStyle = R() > .55 ? 'rgba(255,232,190,.22)' : 'rgba(50,25,5,.25)'; q.fillRect(R()*c.width, R()*c.height, u*(.4+R()), u*(.3+R()*.6)); }
-    q.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = R()*c.width, y = R()*c.height; q.strokeStyle = R() > .5 ? 'rgba(255,235,200,.28)' : 'rgba(40,20,0,.28)'; q.lineWidth = u*.5; q.beginPath(); q.moveTo(x, y); q.lineTo(x+(R()-.5)*u*14, y+(R()-.5)*u*9); q.stroke(); }
     const v = q.createRadialGradient(c.width*.42, c.height*.38, c.width*.15, c.width/2, c.height/2, c.width*.62); v.addColorStop(0, 'rgba(60,30,0,0)'); v.addColorStop(1, 'rgba(40,18,0,.3)'); q.fillStyle = v; q.fillRect(0, 0, c.width, c.height);
     old.set(img, c); return c;
   }
