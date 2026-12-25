@@ -63,7 +63,7 @@ const workshopStore = (() => {
     }
     // Out of hearts, for those without love notes: once a day with an offer.
     function noHearts(puzzle) {
-      const refill = goods().list.find(g => g.id === 'refill'), offer = {id:'offer', pic:() => art('hammer'), name:'Back in the game', line:'Full hearts and a hammer', tag:'Today', price:'$1.99', holds:[['heart', 'All 5 hearts'], ['hammer', '1 hammer']]}, show = () => noHearts(puzzle), first = shown || save().offer();
+      const refill = goods().list.find(g => g.id === 'refill'), offer = {id:'offer', pic:() => art('hammer'), name:'Back in the game', line:'Full hearts and a hammer', tag:'Today', price:'$1.99', holds:[['heart', 'All 5 hearts'], ['hammer', '1 hammer']]}, show = () => { if (!save().peek().hearts) noHearts(puzzle); }, first = shown || save().offer();
       shown = first; const small = g => { const b = card(g); b.onclick = () => { sfx('tap'); detail(g, show); }; return b; };
       info('Out of hearts', 'All five come back at midnight.' + (puzzle ? '\nToday’s puzzle needs no hearts.' : ''), [['Wait for tomorrow', () => {}, 'go'], ...puzzle ? [['Today’s puzzle', puzzle]] : []], false, {parts:[...first ? [small(offer)] : [], small(refill)]});
       shown = false;
