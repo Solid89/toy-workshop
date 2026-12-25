@@ -5,7 +5,7 @@ const workshopGame = (() => {
   const SAND = 15, FREEZE = 10;                               // seconds an hourglass adds, and seconds the clock stands still
   const FLIP = 8000, FLASH = 1700;                            // running time between two colours of an exit, and how long before the change it flashes
   const WAIT = 4000, YAWN = 24000, TAP = 380, COMBO = 4500;   // how long he lets you think before he fidgets, and before he yawns; how short a tap is; how close together exits count as a run
-  const STAR_X = [469, 511, 553], STAR_Y = 146, PAPER = {red:'#f7b9a8', blue:'#a9cbff', green:'#a8e6b8', yellow:'#ffe9a0', purple:'#e0b3ea', rainbow:'#ffffff', wood:'#f2d6ae'};
+  const STAR_X = [468, 510, 552], STAR_Y = 146, PAPER = {red:'#f7b9a8', blue:'#a9cbff', green:'#a8e6b8', yellow:'#ffe9a0', purple:'#e0b3ea', rainbow:'#ffffff', wood:'#f2d6ae'};
   const ease = t => t < .5 ? 2*t*t : 1-(-2*t+2)**2/2, cap = s => s[0].toUpperCase()+s.slice(1);
   // What he says when he is tapped: how he moves, the words, his voice.
   const LINES = {
@@ -270,7 +270,7 @@ const workshopGame = (() => {
       const solid = ice >= 1, bare = ice <= 0, t = now(), eager = snap.state === 'ready' && !snap.suspended ? Math.max(0, t-p.idleAt-WAIT) : 0, robot = p.robot.update(snap, p.level.countdownSeconds, {now:t, look:p.lost ? mourn(p) : gaze(p), calm:calm(), hold:p.grief, wait:eager}), early = p.lost && bare;
       // the stars sit on a plate of their own; the robot passes in front of it on his way out
       const tally = () => {
-        D.baked(g, 'tally', [330,110,364,74], q => { q.fillStyle = 'rgba(0,0,0,.4)'; D.round(q, 341, 121, 342, 52, 26); q.fill(); const v = q.createLinearGradient(0, 122, 0, 170); v.addColorStop(0, '#031417'); v.addColorStop(1, '#08282b'); q.fillStyle = v; D.round(q, 343, 122, 338, 48, 24); q.fill(); q.strokeStyle = '#4b7a78'; q.lineWidth = 2; q.stroke(); });
+        D.baked(g, 'tally', [330,110,364,74], q => { q.fillStyle = 'rgba(0,0,0,.4)'; D.round(q, 343, 121, 333, 52, 26); q.fill(); const v = q.createLinearGradient(0, 122, 0, 170); v.addColorStop(0, '#031417'); v.addColorStop(1, '#08282b'); q.fillStyle = v; D.round(q, 345, 122, 329, 48, 24); q.fill(); q.strokeStyle = '#4b7a78'; q.lineWidth = 2; q.stroke(); });
         D.baked(g, 'sockets', [432,110,160,74], q => { for (const x of STAR_X) { workshopStars.socket(q, x, STAR_Y, 17.5); q.save(); q.translate(x, STAR_Y); workshopStars.path(q, 17.5); q.strokeStyle = 'rgba(255,214,130,.42)'; q.lineWidth = 2.2; q.stroke(); q.restore(); } });
       };
       if (!solid) {
