@@ -80,7 +80,7 @@ const workshopArcade = (() => {
     function dareIcon(met, done) {
       const t = now(), day = new Date().toDateString(); if (!seen || seen.day !== day) seen = {day, at:done.map(d => d ? -Infinity : null)};
       // the squares are away while the robot travels, and a pop-up covers them: a tick that has not finished waits and starts over
-      const hidden = t-drawn > 200 || env.map.moving || document.getElementById('dialog').open, last = drawn; drawn = t; if (hidden) seen.at = seen.at.map(a => a !== null && last-a < TICK ? t+700 : a);
+      const hidden = t-drawn > 200 || env.map.booked || document.getElementById('dialog').open, last = drawn; drawn = t; if (hidden) seen.at = seen.at.map(a => a !== null && last-a < TICK ? t+700 : a);
       done.forEach((d, i) => { if (!d) seen.at[i] = null; else if (seen.at[i] === null) { seen.at[i] = calm() ? -Infinity : t+700; } });
       done.forEach((d, i) => { if (d && seen.at[i] > t && seen.at[i]-t <= 50 && !hidden) sfx('stamp', {wait:.05}); });
       const shown = done.map((d, i) => d && t-seen.at[i] >= TICK), y = i => -27+i*26;
