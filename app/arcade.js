@@ -26,28 +26,35 @@ const workshopArcade = (() => {
       for (const [i, c] of list.entries()) {
         const live = c.hot || c.ready || c.n > 0, beat = calm() || !live ? 0 : Math.max(0, Math.sin(((t+i*900)%3600)/3600*TAU*3))*((t+i*900)%3600 < 1200 ? 1 : 0); g.save(); g.translate(c.x, c.y); const up = c.k*(1+.22*(bump[c.id] ?? 0)); g.scale(up, up);
         if (c.hot && !calm()) rays(0, 0, 150, .5); shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
+        if (c.id === 'event') groove(c.events);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45));
-        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') eventIcon(c.events); else if (c.id === 'daily') dailyIcon(c.done); else card(g, img, 118);
+        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') { g.scale(.84, .84); eventIcon(c.events); } else if (c.id === 'daily') dailyIcon(c.done); else card(g, img, 118);
         g.restore(); if (c.id === 'hunt') for (let k = 0; k < C.STAMPS; k++) stamp((k-1)*34, 52, 13, k < c.stamps);
         if (c.id === 'event') countdown(c.events);
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
       }
       guests = guests.filter(q => { const k = (t-q.t0)/820; if (k < 0) return true; if (k >= 1) { if (!q.home) { q.home = true; sfx('sticker'); } return k < 1.5; } const to = HOME[q.p.kind], icon = list.find(c => c.id === to), [x1, y1] = icon ? [icon.x, icon.y] : to === 'purse' ? [820, 64+extra()*.2] : env.portrait.spot(), e = soft(k), x = q.from[0]+(x1-q.from[0])*e, y = q.from[1]+(y1-q.from[1])*e-190*Math.sin(Math.PI*k); g.save(); g.translate(x, y); g.rotate(Math.sin(k*Math.PI)*.4); g.scale(1-.45*e, 1-.45*e); g.drawImage(workshopStickers.make(q.p, save()), -85, -85, 170, 170); g.restore(); return true; });
     }
-    // The time an event has left, as part of its icon: a bright rim round the square that runs down, with the figure on it.
-    const RIM = 87, TURN = 36, ROUND = 8*(RIM-TURN)+TAU*TURN;
+    // The time an event has left, pressed into its square: a groove cut in the leather, with a bright bar lying in it that runs down.
+    // The empty part of the groove is the same leather, only deeper. The groove goes under the cards, the figure over them.
+    const RIM = 65, TURN = 28, ROUND = 8*(RIM-TURN)+TAU*TURN;
+    const timeOf = e => { const left = Math.max(0, e.end-Date.now()); return {word:workshopEvents.short(left), soon:left < 864e5, step:Math.round(clamp(left/(e.end-e.start))*200)/200}; };
+    function groove(events) {
+      const e = events[0]; if (retired || !e) return; const {step, soon} = timeOf(e);
+      // drawn once for each step it runs down, not on every frame
+      D.baked(g, ['rim', step, soon].join(), [-82, -82, 164, 164], q => {
+        const rim = () => { q.beginPath(); q.moveTo(0, -RIM); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.closePath(); };
+        q.save(); q.lineCap = 'round'; const lay = (w, c, dy=0) => { q.save(); q.translate(0, dy); rim(); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
+        lay(14, 'rgba(120,205,205,.3)', 1.8); lay(14, 'rgba(0,0,0,.55)', -1.4); lay(12, '#062428'); lay(8, 'rgba(40,110,112,.35)', 1.4);
+        const glow = soon ? '#f03a30' : '#ffbc2b'; q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.shadowColor = glow; q.shadowBlur = 7; lay(9, glow); q.shadowBlur = 0; lay(2.5, 'rgba(255,255,255,.5)'); q.restore();
+      });
+    }
     function countdown(events) {
       const e = events[0]; if (retired || !e) { if (!e) F.tick(0, 80, 26); return; }
-      const left = Math.max(0, e.end-Date.now()), part = clamp(left/(e.end-e.start)), soon = left < 864e5, word = workshopEvents.short(left), step = Math.round(part*200)/200;
-      // drawn once for each step it runs down, not on every frame
-      D.baked(g, ['rim', step, word, soon].join(), [-96, -96, 192, 208], q => {
-        const rim = () => { q.beginPath(); q.moveTo(0, -RIM); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.closePath(); };
-        // a canal cut into the canvas: shaded on the upper wall, a lit lip below, and one long glowing bar lying in it, like the clock's
-        q.save(); q.lineCap = 'round'; const lay = (w, c, dy=0) => { q.save(); q.translate(0, dy); rim(); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
-        lay(22, 'rgba(255,240,205,.28)', 2); lay(22, 'rgba(0,0,0,.6)', -2); lay(19, '#100d0b'); lay(9, '#40372c', 1);
-        const glow = soon ? '#f03a30' : '#ffbc2b'; q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.shadowColor = glow; q.shadowBlur = 10; lay(10, glow); q.shadowBlur = 0; lay(3, 'rgba(255,255,255,.5)'); q.restore();
-      q.font = `800 29px ${D.FONT}`; const w = Math.max(82, q.measureText(word).width+34);
-      q.fillStyle = '#8a4f1d'; D.round(q, -w/2, RIM-19, w, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = '#ffd88a'; q.stroke(); D.text(q, word, 0, RIM+2, 29);
+      const {word, soon} = timeOf(e);
+      D.baked(g, ['timeleft', word, soon].join(), [-70, 50, 140, 52], q => {
+        q.font = `800 29px ${D.FONT}`; const w = Math.max(82, q.measureText(word).width+34);
+        q.fillStyle = '#8a4f1d'; D.round(q, -w/2, 54, w, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = soon ? '#ff8a70' : '#ffd88a'; q.stroke(); D.text(q, word, 0, 75, 29);
       });
     }
     // A page of the calendar with a block on it.

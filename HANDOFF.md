@@ -155,5 +155,5 @@ Fixed on the way: the month's collectibles had no picture for their flight back 
 ## Robot, replay words, inset countdown (round 28)
 - His torso is `art/robot_torso.webp`, made by `tools/art_torso.py` from `robot_body.webp`. His arms are drawn live in `app/robot.js` (`limb`) from shoulder to hand, so no pose can separate them.
 - Replaying a finished level (from the map or Replay) he waves and says one of `AGAIN` in `app/game.js`.
-- The event countdown is one bar lying in a canal cut into the canvas (`countdown` in `app/arcade.js`), amber, red in the last day.
+- The event countdown is one bar lying in a groove pressed into the icon square (`groove` in `app/arcade.js`), the empty part the same leather only deeper, amber, red in the last day.
 - "Moves" on the puzzle screen is display only: nothing scores it.
