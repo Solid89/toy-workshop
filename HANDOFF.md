@@ -145,7 +145,7 @@ Fixed on the way: the month's collectibles had no picture for their flight back 
 
 ## Exits, jar, countdown (round 27)
 
-- A won level leaves through `app/gates.js`: a random shape in one colour, both exits that colour; drag it, or tap an exit's name. Left replays, right goes on.
+- A won level leaves through `app/gates.js`: a random shape (red, yellow or purple), a blue exit to replay and a green one to go on, each named in its colour. Dragging is the only way; nothing is tapped (out-of-sight buttons remain for screen readers and keyboards).
 - `app/jar.js`: during an event with collectibles, each one flies from its block's exit into a jar left of the clock.
 - The map's squares have no titles. The event square has a rim that runs down and the time left; red in the last day.
 - Stars sit on a plate: on the won screen and under levels on the map.

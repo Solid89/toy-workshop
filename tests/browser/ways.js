@@ -6,12 +6,15 @@ const DAY='2026-12-23T12:00:00',at=kit.saved(36,s=>{s.love.day='2026-12-23';s.da
   const labels=()=>p.evaluate(()=>[...document.querySelectorAll('#hits button')].map(b=>b.getAttribute('aria-label')));
   check('the event button says how long is left',(await labels()).some(l=>/Christmas.*, 3d left$/.test(l)));
   check('a candy cane leaves its block for the jar',await win());
-  check('the block is one of the game’s shapes in one colour',/^A (red|blue|green|yellow|purple) block between two exits$/.test(await p.getAttribute('.gates canvas','aria-label')));
+  check('the block is one of the game’s shapes in one colour',/^A (red|yellow|purple) block between two exits$/.test(await p.getAttribute('.gates canvas','aria-label')));
+  check('no button on the won screen can be seen or touched',await p.evaluate(()=>[...document.querySelectorAll('#dialog button')].filter(b=>b.offsetParent&&!b.classList.contains('sticker')).every(b=>b.getBoundingClientRect().width<=1&&getComputedStyle(b).pointerEvents==='none')));
+  const word=await p.locator('.gates p').evaluateAll(a=>a.map(e=>[e.textContent,getComputedStyle(e).color]));check('Replay is written in blue and Next level in green '+JSON.stringify(word),word[0][0]==='Replay'&&word[1][0]==='Next level'&&(c=>c[2]>c[0]&&c[2]>c[1])(word[0][1].match(/\d+/g).map(Number))&&(c=>c[1]>c[0]&&c[1]>c[2])(word[1][1].match(/\d+/g).map(Number)));
   check('the way on is ready for the keyboard',await p.evaluate(()=>document.activeElement.textContent==='Next level'));
+  const tap=await p.locator('.gates p').nth(1).boundingBox();await p.mouse.click(tap.x+tap.width/2,tap.y+tap.height/2);await p.waitForTimeout(500);check('tapping a name does nothing',await o.dialog());
   const drag=async by=>{const c=await p.locator('.gates canvas').boundingBox(),x=c.x+c.width/2,y=c.y+c.height/2;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+by*c.width,y,{steps:8});await p.mouse.up();await p.waitForTimeout(700);};
   await drag(.03);check('a small nudge springs back',await o.dialog());
   await drag(-.5);check('out through the left exit replays',!await o.dialog()&&await p.evaluate(()=>workshopDebug.play.session.snapshot().moves===0&&!workshopDebug.play.result));
   await p.evaluate(()=>workshopDebug.game.restart());await o.press('Back to world map');await p.waitForTimeout(400);await o.use(at);await win();
   await drag(.5);check('out through the right exit goes on',!await o.dialog()&&await p.evaluate(()=>workshopDebug.screen==='map'));
-  await o.use(at);await win();await p.click('.gates >> text=Next level');await p.waitForTimeout(700);check('and so does tapping its name',!await o.dialog()&&await p.evaluate(()=>workshopDebug.screen==='map'));
+  await o.use(at);await win();await p.keyboard.press('Enter');await p.waitForTimeout(700);check('and so does the keyboard',!await o.dialog()&&await p.evaluate(()=>workshopDebug.screen==='map'));
   check('no page errors '+o.errors.join(' | '),!o.errors.length);await o.close();process.exit(bad?1:0);})().catch(e=>{console.log('FAIL '+e.message.slice(0,600));process.exit(1);});
