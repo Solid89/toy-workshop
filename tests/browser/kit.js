@@ -18,7 +18,7 @@ async function open({save=null,date=null,w=390,h=844,dpr=1,motion='no-preference
   const server=await serve(dir),browser=await chromium.launch(),ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,hasTouch:touch,reducedMotion:motion}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url());});
   if(date)await p.clock.install({time:new Date(date)});
-  if(!date)await asToday(ctx);
+  if(!date)await asToday(ctx);const url=`http://127.0.0.1:${server.port}/index.html`,ready=async()=>{await p.waitForSelector('body[data-ready]',{timeout:30000});if(who&&await p.$('#who'))await p.click(`#who >> text="${who}"`);};   // a new game asks who is playing
   await p.addInitScript(v=>{if(v&&!localStorage.getItem('toy-workshop.save'))localStorage.setItem('toy-workshop.save',v);},save);await p.goto(url);await ready();
   const use=async raw=>{await p.evaluate(r=>{localStorage.clear();if(r)localStorage.setItem('toy-workshop.save',r);},raw);await p.reload();await ready();};
   const through=()=>p.waitForFunction(()=>!document.querySelector('dialog[open] .gates[data-leaving]'));   // a block is on its way out through a gate
