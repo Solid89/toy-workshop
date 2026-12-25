@@ -126,8 +126,14 @@ function info(title, text, actions, sticky = false, more = {}) {
   $('dialog-title').textContent = title; $('dialog-body').textContent = text; $('extras').replaceChildren(...more.parts ?? []); const act = ([label, fn, style = '', off = false]) => { const b = put('button', {type:'button', className:style, disabled:off}, label); b.onclick = () => { sfx('tap'); dialog.close(); fn(); }; return b; };
   // a won level leaves by one of two exits: the second button on the left, the first on the right
   $('dialog-actions').replaceChildren(...more.exits ? [workshopGates.make([actions[1], actions[0]].map(a => { const button = act(a); button.autofocus = a[2] === 'go'; return {button, go:() => { dialog.close(); a[1](); }}; }), {D, calm:calm(), sfx})] : actions.map(a => Array.isArray(a[0]) ? put('div', {className:'pair'}, ...a.map(act)) : act(a))); dialog.dataset.sticky = String(sticky); $('save-status').textContent = unsaved ? 'Progress cannot be saved in this browser.' : ''; if (!dialog.open) dialog.showModal(); dialog.scrollTop = 0; rest();
-  if (more.stars) workshopStars.start(sky, shelf, more.stars, {calm:calm(), sfx}); if (hearts) workshopHearts.start(sky, shelf, {left:more.hearts, max:C.HEARTS}, D.images, {calm:calm() || more.quiet, sfx:more.quiet ? () => {} : sfx}); if (more.scene) workshopGuide.start($('scene'), more.scene, {calm:calm()}); more.after?.();
+  if (more.stars) workshopStars.start(sky, shelf, more.stars, {calm:calm(), sfx}); if (hearts) workshopHearts.start(sky, shelf, {left:more.hearts, max:C.HEARTS}, D.images, {calm:calm() || more.quiet, sfx:more.quiet ? () => {} : sfx}); if (more.scene) workshopGuide.start($('scene'), more.scene, {calm:calm()}); more.after?.(); fit(Boolean(more.exits));
 }
+// The won screen never scrolls: on a short phone its parts are drawn smaller, as far as it takes.
+function fit(on) {
+  dialog.classList.toggle('fit', on); dialog.style.removeProperty('--k'); if (!on) return;
+  for (let k = 1; dialog.scrollHeight > dialog.clientHeight && k > .4; ) dialog.style.setProperty('--k', k -= .04);
+}
+addEventListener('resize', () => { if (dialog.open && dialog.classList.contains('fit')) fit(true); });
 dialog.addEventListener('cancel', e => { if (dialog.dataset.sticky === 'true') e.preventDefault(); });
 dialog.addEventListener('close', () => { draft = null; workshopStars.stop(); workshopHearts.stop(); workshopGuide.stop(); workshopStickers.stop(); rest(); refresh(); });
 // The winner's screen: stars, coins, then every prize slapped on as a sticker. The words only say how it went.

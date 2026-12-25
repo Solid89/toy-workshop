@@ -122,3 +122,11 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 .stash.fir::after{content:'';position:absolute;left:42%;width:16%;bottom:0;height:10%;background:#7a4a1c}
 .stash.jar::before{content:'';position:absolute;inset:8% 6% 0;border:3px solid #9a6a26;border-radius:18px;background:#ffffff66}
 .stash.jar::after{content:'';position:absolute;left:16%;right:16%;top:0;height:10%;border-radius:6px;background:#9a6a26}
+/* the won screen shrinks to the phone it is on (--k), and keeps clear of the cut-out and the home bar */
+#dialog{max-height:calc(100dvh - 28px - 2*max(env(safe-area-inset-top),env(safe-area-inset-bottom)))}
+#dialog.fit{overflow:hidden;padding-block:calc(20px*var(--k,1))}
+#dialog.fit h2{font-size:calc(30px*max(var(--k,1),.75))}
+#dialog.fit #dialog-body{font-size:calc(17px*max(var(--k,1),.82))}
+#dialog.fit #extras{zoom:var(--k,1)}
+#dialog.fit #dialog-actions{position:static;padding-block:calc(12px*var(--k,1)) 0;margin-bottom:0}
+#dialog.fit #dialog-actions .gates canvas{width:min(100%,calc(var(--cells)*40px*var(--k,1)))}

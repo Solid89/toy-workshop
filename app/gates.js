@@ -18,7 +18,6 @@ const workshopGates = (() => {
       for (const gt of gates) D.gateFloor(g, gt, b);
       g.save(); D.openings(g, gates, b); g.clip(); D.piece(g, {id:'way', color}, shape.cells, S, b.x+home+dx, b.y, {});
       // white, for it may leave by either colour
-      if (!calm) workshopMech.orbit(g, shape.cells, S, b.x+home+dx, b.y, performance.now());
       g.restore();
       for (const gt of gates) D.gateLip(g, gt, b);
     }
@@ -32,16 +31,26 @@ const workshopGates = (() => {
     const names = ways.map((w, side) => { w.button.onclick = () => out(side); w.button.className += ' unseen'; const word = document.createElement('p'); word.textContent = w.button.textContent; word.setAttribute('aria-hidden', 'true'); word.style.color = D.mix(D.PAINT[EXITS[side]], '#ffffff', .2); return word; });
     const hint = document.createElement('small'); hint.textContent = 'Slide the block out';
     let shaking = 0;
+    // Left alone, it asks to be moved: it pulls to one side as if on a rubber band, lets go and springs to rest; the other side the next time.
+    const PULL = 620, SPRING = 1200, QUIET = 2400, REACH = S*.55; let due = performance.now()+3000, toward = 1;
+    const later = () => { due = performance.now()+3000; };
+    function tug() {
+      const t = performance.now()-due; if (gone || held || t < 0) return;
+      if (t < PULL) dx = toward*REACH*(1-(1-t/PULL)**3);
+      else if (t < PULL+SPRING) { const v = (t-PULL)/1000; dx = toward*REACH*Math.exp(-4.2*v)*Math.cos(2*Math.PI*3.2*v); }
+      else { dx = 0; due += PULL+SPRING+QUIET; toward = -toward; }
+      draw();
+    }
     function wiggle() {
-      if (gone || held) return; hint.classList.remove('show'); void hint.offsetWidth; hint.classList.add('show'); sfx('bump'); if (calm) return;
+      if (gone || held) return; later(); hint.classList.remove('show'); void hint.offsetWidth; hint.classList.add('show'); sfx('bump'); if (calm) return;
       const mine = ++shaking, t0 = performance.now(), step = () => { if (mine !== shaking || gone || held || !box.isConnected) return; const u = Math.min(1, (performance.now()-t0)/520); dx = Math.sin(u*Math.PI*5)*S*.32*(1-u); draw(); if (u < 1) requestAnimationFrame(step); }; step();
     }
     names.forEach(word => { word.onpointerdown = wiggle; });
-    canvas.onpointerdown = e => { if (gone) return; shaking++; held = {x:e.clientX-dx*canvas.clientWidth/W, id:e.pointerId}; canvas.setPointerCapture(e.pointerId); e.preventDefault(); };
+    canvas.onpointerdown = e => { if (gone) return; shaking++; later(); held = {x:e.clientX-dx*canvas.clientWidth/W, id:e.pointerId}; canvas.setPointerCapture(e.pointerId); e.preventDefault(); };
     canvas.onpointermove = e => { if (!held || e.pointerId !== held.id || gone) return; dx = Math.max(-home, Math.min(home, (e.clientX-held.x)*W/canvas.clientWidth)); draw(); if (Math.abs(dx) >= home-4) { held = null; out(dx > 0 ? 1 : 0); } };
-    canvas.onpointerup = canvas.onpointercancel = () => { if (!held || gone) return; held = null; if (Math.abs(dx) > home*.4) out(dx > 0 ? 1 : 0); else slide(0); };
+    canvas.onpointerup = canvas.onpointercancel = () => { if (!held || gone) return; held = null; later(); if (Math.abs(dx) > home*.4) out(dx > 0 ? 1 : 0); else slide(0); };
     box.append(canvas, ...names, hint, ...ways.map(w => w.button)); draw();
-    let shown = false; const run = () => { if (box.isConnected) { shown = true; draw(); } else if (shown) return; requestAnimationFrame(run); }; if (!calm) requestAnimationFrame(run);
+    let shown = false; const run = () => { if (box.isConnected) { shown = true; tug(); } else if (shown) return; requestAnimationFrame(run); }; if (!calm) requestAnimationFrame(run);
     return box;
   }
   return {make};
