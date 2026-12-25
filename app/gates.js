@@ -16,7 +16,10 @@ const workshopGates = (() => {
       g.clearRect(0, 0, W, H);
       workshopLook.floor(g, b); workshopLook.bezel(g, b, gates, false);   // the same floor and border as a level
       for (const gt of gates) D.gateFloor(g, gt, b);
-      g.save(); D.openings(g, gates, b); g.clip(); D.piece(g, {id:'way', color, movement:'horizontal'}, shape.cells, S, b.x+home+dx, b.y, {}); g.restore();
+      g.save(); D.openings(g, gates, b); g.clip(); const block = () => D.piece(g, {id:'way', color, movement:'horizontal'}, shape.cells, S, b.x+home+dx, b.y, {}); block();
+      // the colours run across it as they do in a level, and the arrow is laid back on top
+      if (!calm) { workshopMech.rainbow(g, shape.cells, S, b.x+home+dx, b.y, performance.now()); const [l, t, r, u] = D.kit.plate(shape.cells); g.save(); g.beginPath(); g.rect(b.x+home+dx+l*S, b.y+t*S, (r-l)*S, (u-t)*S); g.clip(); block(); g.restore(); }
+      g.restore();
       for (const gt of gates) D.gateLip(g, gt, b);
     }
     // Slides to `to`; past an end it leaves, and the way it left by is taken.
@@ -37,7 +40,9 @@ const workshopGates = (() => {
     canvas.onpointerdown = e => { if (gone) return; shaking++; held = {x:e.clientX-dx*canvas.clientWidth/W, id:e.pointerId}; canvas.setPointerCapture(e.pointerId); e.preventDefault(); };
     canvas.onpointermove = e => { if (!held || e.pointerId !== held.id || gone) return; dx = Math.max(-home, Math.min(home, (e.clientX-held.x)*W/canvas.clientWidth)); draw(); if (Math.abs(dx) >= home-4) { held = null; out(dx > 0 ? 1 : 0); } };
     canvas.onpointerup = canvas.onpointercancel = () => { if (!held || gone) return; held = null; if (Math.abs(dx) > home*.4) out(dx > 0 ? 1 : 0); else slide(0); };
-    box.append(canvas, ...names, hint, ...ways.map(w => w.button)); draw(); return box;
+    box.append(canvas, ...names, hint, ...ways.map(w => w.button)); draw();
+    let shown = false; const run = () => { if (box.isConnected) { shown = true; draw(); } else if (shown) return; requestAnimationFrame(run); }; if (!calm) requestAnimationFrame(run);
+    return box;
   }
   return {make};
 })();
