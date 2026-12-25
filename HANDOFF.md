@@ -153,7 +153,7 @@ Fixed on the way: the month's collectibles had no picture for their flight back 
 - The checks press buttons that a big day's greeting covers. Set `TODAY=2026-12-23T12:00:00` to run them as on an ordinary day; `tests/browser/ways.js` covers this round.
 
 ## Robot, replay words, inset countdown (round 28)
-- His torso is `art/robot_torso.webp`, made by `tools/art_torso.py` from `robot_body.webp`. His arms are drawn live in `app/robot.js` (`limb`) from shoulder to hand, so no pose can separate them.
+- His original art is kept (the user disliked drawn arms). `together` in `app/robot.js` limits every movement but the letting-go when time runs out, so no joint comes apart; to let him wave again we need new art of him whole, arms out (asked for).
 - Replaying a finished level (from the map or Replay) he waves and says one of `AGAIN` in `app/game.js`.
 - The event countdown is one bar lying in a groove pressed into the icon square (`groove` in `app/arcade.js`), the empty part the same leather only deeper, amber, red in the last day.
 - The move counter is gone from the puzzle screen (user asked); the stars sit centred on their plate. Saves still keep `practiceBestMoves`.

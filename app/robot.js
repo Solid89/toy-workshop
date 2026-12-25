@@ -65,9 +65,9 @@ const workshopRobot = (() => {
   const POKES = {
     giggle:[1250, (p, u, k) => { p.angle += .045*Math.sin(u*46)*k; p.y -= 7*Math.abs(Math.sin(u*23))*k; p.topY += 7*Math.abs(Math.sin(u*23))*k; p.sideY += 7*Math.abs(Math.sin(u*23))*k; p.lid = Math.max(p.lid, k); p.mouth = lerp(p.mouth, 1, k); p.browY -= 5*k; }],
     jump:[950, (p, u, k) => { const h = 34*Math.sin(Math.PI*clamp(u/.42)) + 9*Math.sin(Math.PI*clamp((u-.42)/.26)); p.y -= h; p.topY += h*.9; p.sideY += h*.9; p.open += .2*k; p.pupil -= .32*k; p.browY -= 12*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.4, k); p.mouth = lerp(p.mouth, .8, k); }],
-    wave:[1500, (p, u, k) => { p.sideX += 66*k; p.sideY -= 92*k; p.sideA += k*(.25+.42*Math.sin(u*30)); p.angle += .045*k; p.mouth = lerp(p.mouth, 1, k); p.lookX = lerp(p.lookX, -.2, k); p.lookY = lerp(p.lookY, -.5, k); p.browY -= 5*k; }],
+    wave:[1500, (p, u, k) => { p.sideX += 26*k; p.sideY -= 92*k; p.sideA += k*(.25+.42*Math.sin(u*30)); p.angle += .045*k; p.mouth = lerp(p.mouth, 1, k); p.lookX = lerp(p.lookX, -.2, k); p.lookY = lerp(p.lookY, -.5, k); p.browY -= 5*k; }],
     wink:[1100, (p, u, k) => { p.wink = smooth((u-.22)/.1)*(1-smooth((u-.62)/.12)); p.angle -= .05*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 3*k; p.lookX = lerp(p.lookX, -.3, k); p.lookY = lerp(p.lookY, -.4, k); }],
-    cheer:[1500, (p, u, k) => { const h = Math.abs(Math.sin(u*Math.PI*3))*26*k, arms = .5+.5*Math.sin(u*38); p.y -= h; p.topY += h*.4-46*k; p.sideY += h*.4-78*k; p.sideX += 60*k; p.topA -= (.12+.16*arms)*k; p.sideA += (.18+.3*arms)*k; p.angle += .05*Math.sin(u*19)*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 8*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.5, k); }],
+    cheer:[1500, (p, u, k) => { const h = Math.abs(Math.sin(u*Math.PI*3))*26*k, arms = .5+.5*Math.sin(u*38); p.y -= h; p.topY += h*.4-46*k; p.sideY += h*.4-78*k; p.sideX += 22*k; p.topA -= (.12+.16*arms)*k; p.sideA += (.18+.3*arms)*k; p.angle += .05*Math.sin(u*19)*k; p.mouth = lerp(p.mouth, 1, k); p.browY -= 8*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.5, k); }],
     nod:[1400, (p, u, k) => { const n = Math.sin(u*Math.PI*5); p.y += 9*n*k; p.topY -= 9*n*k; p.sideY -= 9*n*k; p.lookX *= 1-k; p.lookY = lerp(p.lookY, -.35+.3*n, k); p.mouth = lerp(p.mouth, .9, k); p.browY -= 5*k; }],
     shiver:[1300, (p, u, k) => { p.x += 3.4*Math.sin(u*150)*k; p.angle += .012*Math.sin(u*120)*k; p.browA = lerp(p.browA, 24, k); p.mouth = lerp(p.mouth, -.7, k); p.open += .06*k; p.pupil -= .2*k; }]};
   // When time has run out or she starts over: how he moves, what he says, his voice. They take turns, all forty of them.
@@ -93,20 +93,14 @@ const workshopRobot = (() => {
       // Ease between moods so nothing snaps.
       const k = !shown || calm || goal.leaving ? 1 : 1 - Math.exp(-Math.max(0, now-last)/90); last = now;
       shown = shown && k < 1 ? Object.fromEntries(Object.entries(goal).map(([n, v]) => [n, typeof v === 'number' && !['sweat','lid','tear'].includes(n) ? lerp(shown[n] ?? v, v, k) : v])) : {...goal};
-      return drawn = bend(shown, now, calm);
+      return drawn = together(bend(shown, now, calm));
     }
     return {update, poke, get state() { return state; }, get pose() { return drawn; }};
   }
-  // His arms, drawn from the shoulder to wherever the hand is, so a hand is never left floating.
-  const joint = (x, y, px, py, dx, dy, a) => [px+dx + Math.cos(a)*(x-px) - Math.sin(a)*(y-py), py+dy + Math.sin(a)*(x-px) + Math.cos(a)*(y-py)];
-  function limb(g, from, to, bend, colours) {
-    const [ax, ay] = from, [bx, by] = to, len = Math.hypot(bx-ax, by-ay) || 1, out = bend*Math.max(.25, 1-len/150);
-    const ex = (ax+bx)/2 + (by-ay)/len*out, ey = (ay+by)/2 - (bx-ax)/len*out;            // the elbow
-    g.save(); g.lineCap = g.lineJoin = 'round';
-    for (const [w, c] of colours) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.lineTo(bx, by); g.stroke(); }
-    g.fillStyle = '#2f7276'; g.strokeStyle = '#102a2c'; g.lineWidth = 2; g.beginPath(); g.arc(ex, ey, colours[0][0]*.55, 0, 7); g.fill(); g.stroke(); g.restore();
-  }
-  const STEEL = [[16,'#1d1610'],[12,'#777b7d'],[4,'#c3c7c8']], TEAL = [[15,'#0f2426'],[11,'#21575b'],[4,'#3f8a8d']];
+  // His picture only holds what showed from behind the placard, so a hand moved far from where it was painted comes away from its arm,
+  // and a big lift shows paint that was never finished. Every movement is kept inside what the art can carry.
+  const within = (v, a, b) => v < a ? a : v > b ? b : v;
+  const together = p => p.leaving ? p : ({...p, x:within(p.x, -10, 10), y:within(p.y, -6, 13), topY:within(p.topY, -5, 5), sideX:within(p.sideX, -3, 4), sideY:within(p.sideY, -5, 5), topA:within(p.topA, -.07, .07), sideA:within(p.sideA, -.07, .07)});
   const hands = (g, art, p) => { part(g, art.robot_top, 698, 217, 0, p.topY, p.topA); part(g, art.robot_side, 790, 316, p.sideX, p.sideY, p.sideA); };
   // While he falls nothing of him shows outside the placard's lower half, whose right corner curves in.
   const cover = g => { g.beginPath(); g.moveTo(-600, -400); g.lineTo(1624, -400); g.lineTo(1624, 318); g.lineTo(768, 318); g.lineTo(738, 372); g.lineTo(716, 412); g.lineTo(-600, 412); g.closePath(); g.clip(); };
@@ -115,9 +109,7 @@ const workshopRobot = (() => {
   function back(g, art, p, baked) {
     if (p.hidden) return;
     g.save(); if (p.falling) cover(g); whole(g, p);
-    limb(g, [714,236], joint(704,220, 698,217, 0,p.topY,p.topA), -7, TEAL);
-    baked(g, 'robot', [X,Y,S,S], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 32; q.shadowOffsetX = 10; q.shadowOffsetY = 16; q.drawImage(art.robot_torso, X, Y, S, S); });
-    limb(g, [791,279], joint(793,319, 790,316, p.sideX,p.sideY,p.sideA), 9, STEEL);
+    baked(g, 'robot', [X,Y,S,S], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 32; q.shadowOffsetX = 10; q.shadowOffsetY = 16; q.drawImage(art.robot_body, X, Y, S, S); });
     for (const k of ['l','r']) {
       const [x,y,rx,ry,a] = EYES[k], [ox,oy,r] = PUPIL[k];
       g.save(); g.translate(x, y); g.scale(1+(p.open-1)*.5, p.open); g.translate(-x, -y);
