@@ -108,11 +108,11 @@ const workshopDraw = (() => {
   function exitArt(g,gt,{x,y,w,h,s},dim,rail){
     const name=dim?'iron':gt.color,img=images['exit_'+gt.side+'_'+name];if(!img)return;const up=gt.side==='left'||gt.side==='right',len=gt.span*s+12,at=gt.start*s-6;
     const r=gt.side==='left'?[x-THICK+4,y+at,THICK,len]:gt.side==='right'?[x+w-4,y+at,THICK,len]:gt.side==='top'?[x+at,y-THICK+4,len,THICK]:[x+at,y+h-4,len,THICK];
-    baked(g,['exit',gt.side,name,len,+rail].join(),[-24,-24,r[2]+56,r[3]+56],q=>{
-      const W=r[2],H=r[3],sw=img.width,sh=img.height,k=THICK/(up?sw:sh),cap=CAP*(up?sh:sw),end=Math.min(cap*k,len/2),whole=memo(['exitw',gt.side,name,len].join(),()=>{
+    baked(g,['exit',gt.side,name,len,+rail].join(),[-10,-8,r[2]+32,r[3]+32],q=>{
+      const W=r[2],H=r[3],sw=img.width,sh=img.height,k=THICK/(up?sw:sh),cap=CAP*(up?sh:sw),end=Math.min(cap*k,len/2),whole=(()=>{
         const c=canvas(W*2,H*2),t=c.getContext('2d');t.scale(2,2);
         const part=(s0,sn,d0,dn)=>up?t.drawImage(img,0,s0,sw,sn,0,d0,W,dn):t.drawImage(img,s0,0,sn,sh,d0,0,dn,H),long=up?sh:sw;
-        part(0,cap,0,end);if(len>end*2)part(cap,long-cap*2,end-.5,len-end*2+1);part(long-cap,cap,len-end,end);return c;});
+        part(0,cap,0,end);if(len>end*2)part(cap,long-cap*2,end-.5,len-end*2+1);part(long-cap,cap,len-end,end);return c;})();
       const [fx,fy,fw,fh]=rail?RAIL[gt.side]:[0,0,1,1];
       q.shadowColor='rgba(0,0,0,.8)';q.shadowBlur=rail?14:10;q.shadowOffsetX=rail?9:5;q.shadowOffsetY=rail?12:7;
       q.drawImage(whole,fx*W*2,fy*H*2,fw*W*2,fh*H*2,fx*W,fy*H,fw*W,fh*H);
