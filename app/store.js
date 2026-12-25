@@ -28,12 +28,27 @@ const workshopStore = (() => {
       env.ad(() => { const made = save().makeUp(); if (!made) return calendar(); sfx('coin'); refresh(); calendar('Day '+made.day+' is made up.' + (made.got.length ? ' You reached a new prize!' : '')); }, () => calendar());
     }
 
+    // ----- the train: it comes every other day, with a name of its own. A car's lock teeters and drops once the car is open. -----
+    const WHAT = {coins:['coins', n => n.toLocaleString('en-US')+' coins'], hammer:['hammer', () => 'A hammer'], freeze:['freezeIcon', () => 'A freeze'], sand:['sand', () => 'An hourglass'], hint:['bulb', () => 'A hint'], unlimited:['heart', n => n+' minutes of unlimited lives']};
+    function train() {
+      const t = save().train(); if (!t) return;
+      const cars = t.cars.map((q, i) => {
+        const [pic, say] = WHAT[q.kind], how = q.got ? 'Collected' : q.price ? q.price + ' · soon' : q.open ? 'Tap to collect' : q.need ? 'Win ' + q.need + (q.need > 1 ? ' levels' : ' level') : 'Opens with the ' + t.cars[2].price + ' car';
+        const b = button('wagon' + (q.price ? ' pay' : '') + (q.got ? ' got' : q.open && !q.price ? ' open' : ''), '', () => { const got = save().claimCar(i); if (got) { sfx('coin'); refresh(); train(); } }); b.disabled = q.got || Boolean(q.price) || !q.open;
+        b.append(art(pic, q.price ? 54 : 44), el('span', 'what', el('b', '', say(q.amount)), el('span', '', how)));
+        if (!q.price && !q.got && (q.need || !q.open)) { const lock = el('i', 'lock' + (q.open ? ' falls' : '')); lock.setAttribute('aria-hidden', 'true'); b.append(lock); }
+        return b;
+      });
+      const fill = el('i'); fill.style.width = t.wins/t.of*100+'%';
+      info(t.name, 'Here today only: ' + workshopEvents.left(t.ends-Date.now()) + ' left.', [['Close', () => {}, 'go']], false, {parts:[el('div', 'meter', el('div', 'track', fill), el('span', '', t.wins+'/'+t.of+' wins')), el('div', 'train', ...cars)]});
+    }
+
     // ----- the store -----
     const each = n => [['hammer', n+' hammer'+(n > 1 ? 's' : '')], ['freezeIcon', n+' freeze'+(n > 1 ? 's' : '')], ['sand', n+' hourglass'+(n > 1 ? 'es' : '')]];
     function goods() {
       const s = save().peek(), list = [], on = save().live().find(e => e.token), tree = save().tree();
       if (on) list.push({id:'starter', pic:() => art('gift'), name:'Starter Pack', line:'A good beginning', tag:'Once', price:'$0.99', holds:[['heart', 'All 5 hearts'], ['coins', '1,000 coins'], ...each(2)]});
-      if (on) list.push({id:'season', pic:() => sticker(on, 46), name:on.name+' Bundle', line:'Only while the event is on', tag:workshopEvents.left(on.end-Date.now())+' left', price:'$4.99', holds:[['heart', 'All 5 hearts'], ['coins', '1,000 coins'], [null, '40 '+on.token.many], ...each(1)], on});
+      if (on) list.push({id:'season', pic:() => sticker(on, 46), name:on.name+' Special', line:'A holiday bundle, only while the event is on', tag:workshopEvents.left(on.end-Date.now())+' left', price:'$4.99', holds:[['coins', '1,000 coins'], ['heart', '1 hour of unlimited lives'], ['hammer', '1 hammer'], ['sand', '1 hourglass'], ['freezeIcon', '2 freezes'], ['bulb', '3 hints']]});
       list.push({id:'bundle', pic:() => art('coins'), name:'Workshop Bundle', line:'Hearts, coins and items', price:'$3.99', holds:[['heart', 'All 5 hearts'], ['coins', '500 coins'], ...each(1)]});
       list.push({id:'refill', pic:() => art('heart', 40), name:'Refill hearts', line:'All five, right now', price:C.REFILL+' coins', holds:[['heart', s.hearts >= C.HEARTS ? 'Your hearts are full' : 'Fills all 5 hearts'], ['coins', 'You have '+s.coins.toLocaleString('en-US')+' coins']], buy:() => save().refill(), off:s.hearts >= C.HEARTS || s.coins < C.REFILL});
       list.push({id:'ad', pic:() => art('heart', 40), name:'Watch a short ad', line:'One free heart', price:'Watch', holds:[['heart', '1 heart, free, when you choose to watch']]});
@@ -86,7 +101,7 @@ const workshopStore = (() => {
       shown = false;
     }
     let shown = false;
-    return {calendar:() => calendar(), store:open, noHearts};
+    return {calendar:() => calendar(), store:open, train, noHearts};
   }
   return {create};
 })();

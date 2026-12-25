@@ -26,7 +26,7 @@ const workshopGame = (() => {
     const PART = [[0, 0, 1], [0, 0, 1]];
     function seats() {
       if (!env.wide()) return {head:PART[0], tools:PART[1], board:0, pair:false, mid:512, note:shift().tools+1272, room:900};
-      const out = env.side(), free = Math.max(0, 2*out+1024-1400), board = 1024+out-455-free*.2-512, room = board+512-440+out, k = Math.min(1, room/930), pair = room < 860, mid = -out+room/2, z = pair ? Math.min(1.05, room/470) : Math.min(1.1, room/900), top = 455*k+70, tall = (pair ? 410 : 200)*z, y = top+(H()-top-tall)/2;
+      const out = env.side(), free = Math.max(0, 2*out+1024-1400), board = 1024+out-455-free*.2-512, room = board+512-440+out, k = Math.min(1, room/930), pair = room < 860, mid = -out+room/2, z = pair ? Math.min(1.05, room/600) : Math.min(1.1, room/940), top = 455*k+70, tall = (pair ? 410 : 200)*z, y = top+(H()-top-tall)/2;
       return {head:[free ? mid-512*k : -out-44*k, 0, k], tools:[mid-512*z, y-1297*z, z], board, pair, mid, note:y-46, room:room-30};
     }
     const within = ([x, y, k], draw) => { g.save(); g.translate(x, y); g.scale(k, k); draw(); g.restore(); };
@@ -37,7 +37,7 @@ const workshopGame = (() => {
     // ----- an attempt. fresh() is everything a restart clears -----
     const BUSY = 6;                                              // signs on a board that make it a busy one
     const fresh = () => ({offsets:new Map(), ghosts:new Set(), gulps:new Set(), shards:new Set(), cracks:new Set(), splits:new Set(), papers:new Set(), splashes:new Set(), ropes:new Set(), pops:new Set(), doors:new Map(), bolts:new Map(), turning:new Map(), shakes:new Map(), sunk:null,
-      uses:0, gold:0, falls:[], grief:0, lost:false, lostAt:undefined, idleAt:now(), armed:false, pointer:null, held:null, mate:null, finger:null, touchedAt:0, based:false, result:null, note:'', noteUntil:0, gain:null, second:null, ice:0, icedAt:now(), thawing:false,
+      uses:0, gold:0, falls:[], grief:0, lost:false, lostAt:undefined, idleAt:now(), armed:false, pointer:null, held:null, mate:null, finger:null, touchedAt:0, based:false, result:null, note:'', noteUntil:0, gain:null, hint:null, second:null, ice:0, icedAt:now(), thawing:false,
       blown:new Set(), burnt:0, rising:null, below:false, resting:new Map(), given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null, found:0, loot:[]});
     const setUp = p => { p.engine = GEO.create(p.level, shapes); p.below = p.engine.lifted().length > 0; p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
     function start(n) {
@@ -182,6 +182,7 @@ const workshopGame = (() => {
     }
     // Counts the move, then the alarms.
     function record(p, result) {
+      if (result.exited || result.peeled || result.destroyed || result.dx || result.dy) p.hint = null;
       const counts = result.exited || result.peeled || result.destroyed || result.dx || result.dy, round = p.session.record(result, p.engine.snapshot().length); if (round.state === 'won') return finish(round); if (!counts || result.destroyed) return;
       p.engine.countDrag(); const rung = p.engine.ringing(); if (rung.length) return fail(rung); if (p.engine.snapshot().some(q => p.engine.alarmLeft(q.id) <= 2 && q.alarm)) sfx('warn', {gain:.6});
     }
@@ -219,6 +220,30 @@ const workshopGame = (() => {
     function shop(tool, label) { const s = save().peek(); if (s.inventory[tool] > 0) return false; const price = C.PRICE[tool]; env.info('Out of ' + label, 'You have ' + s.coins + ' coins.', [['Buy one for ' + price, () => { if (save().buy(tool)) sfx('buy'); }, 'go', s.coins < price], ['Not now', () => {}]]); return true; }
     function useFreeze() { const p = play; if (!running() || shop('freeze', 'Freeze')) return; begin(p); if (p.session.activateFreeze(FREEZE, () => save().spend('freeze'))) { useItem(p); sfx('freeze'); note('The clock is frozen'); } }
     function useSand() { const p = play; if (!running() || shop('sand', 'Hourglass') || p.gain) return; begin(p); if (p.session.addTime(SAND, () => save().spend('sand'))) { useItem(p); sfx('sand'); note('+' + SAND + ' seconds'); p.gain = {ms:SAND*1000, text:'+' + SAND + 's', a:tween(1000, () => { p.gain = null; })}; } }
+    // The lightbulb shows a move that works from where the blocks stand now. Nothing is charged when there is none to show.
+    function useHint() {
+      const p = play; if (!running() || p.hint || shopHint()) return; const found = followRoute(p) ?? p.engine.hint(); if (!found) { sfx('bump'); return note('No easy move from here. Try starting the board over.'); }
+      begin(p); if (!p.session.canCommit() || !save().spend('hint')) return; const q = find(found.id); p.hint = {...found, cells:cellsOf(q), column:q.column, row:q.row, t0:now()}; useItem(p); sfx('sand'); note(found.turn ? 'Tap the shining block to turn it' : found.out ?? found.gateId ? 'Take the shining block out' : 'Move the shining block here', 4000);
+    }
+    // The next drag of the solved way, while the board still stands somewhere along it.
+    function followRoute(p) {
+      const routes = workshopCampaignData.routes, text = p.daily ? routes.daily[p.level.number-1] : routes.lines[p.n-1], step = text && workshopRoute.next(text, GEO.create(p.level, shapes), p.engine); if (!step) return null;
+      if (step.legs[0] === 'turn') return {id:step.id, at:[0, 0], path:[], turn:true};
+      const path = []; let x = 0, y = 0; for (const leg of step.legs) { if (leg === 'turn') break; x += leg[0]; y += leg[1]; path.push([x, y]); }
+      const last = step.legs.at(-1), probe = path.at(-2) ?? [0, 0], q = find(step.id), out = last !== 'turn' && p.engine.exitPath(step.id, last[0], last[1], {column:q.column+probe[0], row:q.row+probe[1]});
+      return {id:step.id, at:out ? probe : [x, y], way:out ? [Math.sign(last[0]), Math.sign(last[1])] : null, path:out ? path.slice(0, -1) : path, out:Boolean(out)};
+    }
+    function shopHint() { const s = save().peek(); if (s.inventory.hint > 0) return false; env.info('Out of Lightbulbs', 'You have ' + s.coins + ' coins.', [['Buy one for ' + C.HINT, () => { if (save().buy('hint')) sfx('buy'); }, 'go', s.coins < C.HINT], ['Not now', () => {}]]); return true; }
+    function drawHint(p, b, sq) {
+      const h = p.hint; if (!h) return; const k = calm() ? 1 : .5+.5*Math.sin((now()-h.t0)/180), [ax, ay] = h.at;
+      const shape = (dx, dy) => { g.beginPath(); for (const [c, r] of h.cells) { const [x, y] = sq(h.column+c+dx, h.row+r+dy); g.rect(x+3, y+3, b.s-6, b.s-6); } };
+      const mid = (dx, dy) => { const xs = h.cells.map(c => c[0]), ys = h.cells.map(c => c[1]); return sq(h.column+dx+(Math.max(...xs)+1)/2, h.row+dy+(Math.max(...ys)+1)/2); };
+      g.save(); g.lineJoin = 'round'; g.strokeStyle = '#fff1a8'; g.shadowColor = '#ffd23f'; g.shadowBlur = 14+18*k; g.lineWidth = 3+3*k; shape(0, 0); g.stroke(); g.fillStyle = 'rgba(255,236,150,' + (.18+.2*k) + ')'; g.fill();
+      if (ax || ay) { g.setLineDash([9, 8]); shape(ax, ay); g.stroke(); g.setLineDash([]); }
+      const path = [mid(0, 0), ...(h.path ?? [[ax, ay]]).map(([x, y]) => mid(x, y))]; if (h.way) { const [x, y] = mid(ax, ay); path.push([x+h.way[0]*b.s*1.6, y+h.way[1]*b.s*1.6]); }
+      g.lineWidth = 8; g.beginPath(); path.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+      if (path.length < 2 && !h.way) return void g.restore(); const [x, y] = path.at(-1), [px, py] = path.findLast(q => q[0] !== x || q[1] !== y) ?? [x, y-1], a = Math.atan2(y-py, x-px); g.fillStyle = '#fff1a8'; g.beginPath(); g.moveTo(x+Math.cos(a)*20, y+Math.sin(a)*20); g.lineTo(x+Math.cos(a+2.4)*20, y+Math.sin(a+2.4)*20); g.lineTo(x+Math.cos(a-2.4)*20, y+Math.sin(a-2.4)*20); g.closePath(); g.fill(); g.restore();
+    }
     function useHammer() { const p = play; if (!p || p.result) return; if (p.armed) { p.armed = false; sfx('tap'); return note('Hammer put away'); } if (!running() || shop('hammer', 'Hammer')) return; p.armed = true; sfx('swish'); note('Tap a block to break it', 8000); }
     function smash(id) {
       const p = play, engine = p.engine, piece = find(id); if (!piece || !engine.canDestroy(id)) return refuse('That block can’t be broken'); begin(p); if (!p.session.canCommit() || !save().spend('hammer')) return;
@@ -327,6 +352,7 @@ const workshopGame = (() => {
       g.save(); D.openings(g, gates, b); g.clip(); const up = q => +(q.id === p.held || q.id === p.mate);
       const coming = p.rising?.ids; for (const q of [...pieces].sort((a, c) => up(a)-up(c) || a.row-c.row)) { if (coming?.has(q.id)) continue; if (q.crate) { const [cx, cy] = cellsOf(q)[0]; if (engine.crateAt(q.column+cx, q.row+cy)) continue; } put(q, ...at(q), state(p, q)); }
       if (p.rising) workshopMech.shaft(g, b, L.lift, prog(p.rising.a), () => { for (const q of pieces) if (p.rising.ids.has(q.id)) put(q, ...at(q), state(p, q)); });
+      drawHint(p, b, sq);
       for (const ends of p.knots) { const [u, v] = ends.map(([id, c]) => { const q = pieces.find(k => k.id === id); if (!q) return null; const [x, y] = at(q); return [x+(c[0]+.5)*b.s, y+(c[1]+.5)*b.s]; }); if (u && v) X.rope(g, b.s, u, v); } for (const f of p.ropes) X.rope(g, b.s, ...f.ends.map(([x, y]) => sq(x, y)), prog(f.a));
       for (const c of L.crates ?? []) if (c.open > engine.exitCount()) D.crate(g, b, {...c, left:c.open-engine.exitCount()}); g.restore();
       // A departing block squares up with the opening, then accelerates over the chute floor and under the lip, as if drawn in.
@@ -354,21 +380,21 @@ const workshopGame = (() => {
       for (const f of p.shards) { const u = prog(f.a), [x, y] = sq(f.piece.column, f.piece.row); g.save(); g.globalAlpha = 1-u; g.fillStyle = D.PAINT[f.piece.color]; chips(f.cells, x, y, 6, (a, k) => { const r = u*b.s*(1+k%3*.5); g.translate(Math.cos(a)*r, Math.sin(a)*r+u*u*b.s); g.rotate(a+u*6); g.fillRect(-b.s*.12, -b.s*.1, b.s*.24, b.s*.2); }); g.restore();
         const swing = Math.min(1, u*3), hs = b.s*1.7, c = f.cells[0]; g.save(); g.globalAlpha = Math.min(1, (1-u)*2); g.translate(x+(c[0]+1.1)*b.s, y+(c[1]+.6)*b.s); g.rotate(.9-1.6*swing); g.drawImage(D.images.hammer, -hs*.8, -hs*.7, hs, hs); g.restore(); }
     }
-    const PAIR = [[402-199, 0], [622-409, 0], [402-612.5, 210], [622-820, 210]];                                    // in two rows: how far each tool moves
-    const TX = [112, 322, 526, 735], TW = [174, 174, 173, 170], ICONS = ['freezeIcon', 'hammer', 'sand', 'restartIcon'];
+    const PAIR = [[172, 0], [186, 0], [200, 0], [-286, 210], [-272, 210]];                                    // in two rows: how far each tool moves
+    const TX = [54, 240, 426, 612, 798], TW = [172, 172, 172, 172, 172], ICONS = ['freezeIcon', 'hammer', 'sand', 'bulb', 'restartIcon'];
     function drawTools(p, ice, top, frozen, pair) {
       const inv = save().peek().inventory, trays = (to, art) => TX.forEach((x, i) => to.drawImage(D.images[art], x+TW[i]/2-100, 1297)); if (ice > 0 && ice < 1 && !pair) { trays(g, 'tile'); frost.icy('tools', [0, 1280, 1024, 240], top, q => trays(q, 'tile_ice'), 1, .6); }
       TX.forEach((x, i) => {
-        g.save(); if (pair) g.translate(...PAIR[i]); D.baked(g, 'traycast'+i, [x+TW[i]/2-120, 1292, 260, 236], q => { q.shadowColor = 'rgba(0,0,0,.8)'; q.shadowBlur = 26; q.shadowOffsetX = 8; q.shadowOffsetY = 16; q.fillStyle = '#06282a'; D.round(q, x+TW[i]/2-86, 1312, 172, 170, 36); q.fill(); }); const active = (i === 0 && frozen) || (i === 1 && p.armed), mid = x+TW[i]/2, size = [132, 136, 134, 126][i]; if (active) { g.save(); g.shadowColor = i ? '#ffd65c' : '#46c8ff'; g.shadowBlur = 40; } if (ice <= 0 || ice >= 1 || active || pair) g.drawImage(D.images[ice > .5 ? 'tile_ice' : 'tile'], mid-100, 1297);
+        g.save(); if (pair) g.translate(...PAIR[i]); D.baked(g, 'traycast'+i, [x+TW[i]/2-120, 1292, 260, 236], q => { q.shadowColor = 'rgba(0,0,0,.8)'; q.shadowBlur = 26; q.shadowOffsetX = 8; q.shadowOffsetY = 16; q.fillStyle = '#06282a'; D.round(q, x+TW[i]/2-86, 1312, 172, 170, 36); q.fill(); }); const active = (i === 0 && frozen) || (i === 1 && p.armed), mid = x+TW[i]/2, size = [132, 136, 134, 138, 126][i]; if (active) { g.save(); g.shadowColor = i ? '#ffd65c' : '#46c8ff'; g.shadowBlur = 40; } if (ice <= 0 || ice >= 1 || active || pair) g.drawImage(D.images[ice > .5 ? 'tile_ice' : 'tile'], mid-100, 1297);
         if (active) { g.strokeStyle = i ? '#ffd65c' : '#7fdcff'; g.lineWidth = 5; D.round(g, mid-89, 1308, 178, 176, 36); g.stroke(); g.restore(); } g.save(); g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 16; g.shadowOffsetX = 9; g.shadowOffsetY = 15; g.translate(mid, 1397); if (i === 1 && active && !calm()) g.rotate(Math.sin(now()/160)*.12); g.drawImage(workshopLook.worn(D.images[ICONS[i]]), -size/2, -size/2, size, size); g.restore();
-        if (i < 3) D.badge(g, [264, 470, 677][i], 1322, [inv.freeze, inv.hammer, inv.sand][i]); g.restore();
+        if (i < 4) D.badge(g, mid+66, 1322, [inv.freeze, inv.hammer, inv.sand, inv.hint][i]); g.restore();
       });
     }
 
     // ----- buttons -----
     function place() {
       const s = shift(), seat = seats(), at = ([x0, y0, k], dy, label, x, y, w, h, fn) => button(label, x0+x*k, y0+dy+y*k, w*k, h*k, fn), top = (...a) => at(seat.head, s.head, ...a); top('Back to world map', 70, 22, 96, 96, () => { sfx('close'); env.home(); }); top('Settings', 868, 20, 96, 96, () => { sfx('open'); env.go('settings', 'game'); }); top('Pause', 246, 236, 530, 176, pause); top('The robot', 652, 116, 200, 118, poke);
-      [['Freeze timer', useFreeze], ['Hammer: break one block', useHammer], ['Hourglass: add time', useSand], ['Restart level', again]].forEach(([label, fn], i) => { const [dx, dy] = seat.pair ? PAIR[i] : [0, 0]; at(seat.tools, s.tools, label, TX[i]+dx, 1300+dy, 176, 182, fn); });
+      [['Freeze timer', useFreeze], ['Hammer: break one block', useHammer], ['Hourglass: add time', useSand], ['Lightbulb: show a move', useHint], ['Restart level', again]].forEach(([label, fn], i) => { const [dx, dy] = seat.pair ? PAIR[i] : [0, 0]; at(seat.tools, s.tools, label, TX[i]+dx, 1300+dy, 172, 182, fn); });
     }
     function pause() { const p = play; if (p && !p.result) { sfx('tap'); env.info('Paused', p.daily ? 'The daily puzzle never costs a heart.\nTry as often as you like.' : 'Each item you use costs a star.\nRunning out of time or leaving costs a heart.', [['Resume', () => {}, 'go'], ['Start over', again], ['World map', () => env.home()]]); } }
     return {start, startDaily, leave, restart, again, hold, draw, place, down, move, up, cancel, disarm:() => { if (play?.armed) play.armed = false; }, cogs, SAND, FLIP, get play() { return play; },

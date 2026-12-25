@@ -319,6 +319,35 @@ const workshopGeometry = (() => {
       version++;const up=rise();if(up)out.risen=up;
       return out;
     }
+    // For the hint. A block that can be carried to an exit as things stand; failing that, one block to move so that another can.
+    function places(id){
+      const p=pieces.get(id),ids=group(id),seen=new Set([key(0,0)]),queue=[[0,0]];
+      for(const [ox,oy] of queue){
+        if((ox||oy)&&dips(id,ox,oy))continue;
+        const cells=covers(ids,ox,oy);
+        for(const [sx,sy] of STEPS){const nx=ox+sx,ny=oy+sy;if(seen.has(key(nx,ny))||!permits(p,sx,sy)||hurdle(ids,cells,sx,sy))continue;seen.add(key(nx,ny));queue.push([nx,ny]);}
+      }
+      return queue;
+    }
+    function leaves(skip){
+      for(const [id,p] of pieces){
+        if(id===skip||held(id))continue;
+        for(const [ox,oy] of places(id))for(const [sx,sy] of STEPS){const path=exitPath(id,sx,sy,{column:p.column+ox,row:p.row+oy});if(path)return {id,at:[ox,oy],way:[sx,sy],gateId:path.gateId};}
+      }
+      return null;
+    }
+    function hint(){
+      const out=leaves(null);if(out)return out;
+      for(const id of [...pieces.keys()]){
+        if(held(id))continue;const ids=group(id);
+        for(const [ox,oy] of places(id)){
+          if(!ox&&!oy)continue;
+          carry(ids,ox,oy);let next=null;try{next=leaves(id);}finally{carry(ids,-ox,-oy);}
+          if(next)return {id,at:[ox,oy],gateId:null,frees:next.id};
+        }
+      }
+      return null;
+    }
     function carry(ids,dx,dy){
       for(const c of covers(ids))occupancy.delete(key(...c));
       for(const i of ids){const p=pieces.get(i);p.column+=dx;p.row+=dy;}
@@ -371,7 +400,7 @@ const workshopGeometry = (() => {
       if (!sides) return null;
       return sides.some(side=>side==='left'||side==='right')?'x':'y';
     }
-    return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,gateLeft:id=>gateLeft(gates.find(g=>g.id===id)),exitCount,movementAxis,inspect,move,glide,exitPath,exit,canDestroy,destroy,
+    return Object.freeze({columns,rows,snapshot,at,hint,isLocked,isFrozen,isScrewed,thawLeft,crateAt,gateLeft:id=>gateLeft(gates.find(g=>g.id===id)),exitCount,movementAxis,inspect,move,glide,exitPath,exit,canDestroy,destroy,
       wrapLeft,isWaiting,nextInLine,alarmLeft,countDrag:()=>++drags,ringing:()=>[...pieces.keys()].filter(id=>alarmLeft(id)===0),
       resting,lifted:()=>risen?[]:below.map(p=>({...p})),
       partner,turnable,turn,dips,pushes,barred,pressed:()=>pressed,ratchetAt:(x,y)=>ratchets.get(key(x,y))??null,

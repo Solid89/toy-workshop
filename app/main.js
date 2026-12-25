@@ -30,7 +30,7 @@ function refresh() { measure(); const at = document.activeElement?.getAttribute?
 
 // ---------- what every screen shares ----------
 const env = {g, D, C, now, calm, sfx, say, button, range, strip, refresh, info, save:() => { stock(); return save; }, H:() => H, view:() => ({scale, dpr, offX}), side:() => offX/scale, wide:sideways, apart:() => offX/scale > 180 ? Math.min(300, offX/scale*.5) : 0, go, home, daily:() => playDaily(), anew:() => { owed = null; openMap(); }, write:writeToHim, tune:applySound, music:sound.music, status, pep:() => pep(), won, lost, warm:() => map.warm(), expired:(p, offer) => expired(p, offer), ad:(finish, cancel) => ad(finish, cancel),
-  frames:workshopFrames, hearts:() => stock().hearts, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
+  frames:workshopFrames, hearts:() => stock().hearts, unlimited:() => { stock(); return save.unlimited(); }, current:() => save.current(), selected:() => selected, coins:() => stock().coins, through:() => stock().completedThrough, marks:() => stock().marks, stars:starTable};
 const F = env.F = workshopStage.create(env); workshopStickers.use(F, () => save.look()); let selected = 1, road = null, laid = null;
 let counted = {}; function starTable() { const all = stock().stars; if (counted.of !== all) { counted = {of:all, by:{}}; for (const id in all) counted.by[+id.slice(6)] = all[id]; } return counted.by; }
 const map = env.map = workshopMap.create(env), game = workshopGame.create(env), party = workshopParty.create(env), arcade = workshopArcade.create(env), bookcase = workshopBookcase.create(env), love = workshopLove.create(env), calendar = workshopCalendar.create(env), portrait = env.portrait = workshopPortrait.create(env), shop = workshopShop.create(env), store = env.store = workshopStore.create(env), letters = env.letters = workshopLetters.create(env), settings = workshopSettings.create(env), guide = workshopGuide.create(env), atlas = workshopAtlas.create(env);
@@ -173,7 +173,7 @@ function expired(p, {seconds, price, buy, quit}) {
   const add = put('button', {type:'button', id:'more-time', disabled:!own && s.coins < price}, own ? 'Use an hourglass: +' + seconds + ' seconds' : '+' + seconds + ' seconds · ' + price + ' coins'); add.onclick = () => { sfx('tap'); dialog.close(); if (!buy()) quit(); };
   info('Time’s up!', workshopStage.plural(p.engine.snapshot().length, 'block') + ' left.' + (own ? '' : ' You have ' + s.coins.toLocaleString('en-US') + ' coins.'),
     [['No thanks', quit]], true,
-    {parts:[add, offer('Workshop Bundle', '500 coins, all hearts, 1 of each item', 30, '$3.99'), offer('Holiday Bundle', 'Coins, 1 hour of lives, items and hints', 60, '$4.99'), look]});
+    {parts:[add, offer('Workshop Bundle', '500 coins, all hearts, 1 of each item', 30, '$3.99'), offer('Holiday Special', '1,000 coins, 1 hour of unlimited lives, items, 3 hints', 60, '$4.99'), look]});
 }
 function lost(p, {hearts, stamps}, title) {
   const near = p.blocksLeft <= Math.min(6, p.blocks*.4) ? 'Only ' + workshopStage.plural(p.blocksLeft, 'block') + ' left!\n' : ''; if (p.daily) return info(title, near + 'No hearts lost. Have another go!', [['Try again', game.restart, 'go'], ['World map', openMap]], true, {parts:[cheerUp(pep(), calm() ? 0 : 700)]});
@@ -199,13 +199,18 @@ function keepDraft() { const hot = globalThis.claude?.hot; hot?.snapshot?.(() =>
 function opening() {
   const sign = $('loading'), tap = $('start'), auto = navigator.webdriver && location.hash !== '#start', leave = () => { sign.classList.add('gone'); setTimeout(() => sign.remove(), 500); };
   if (auto) return leave();
-  tap.hidden = false; sign.classList.add('ready'); tap.focus(); tap.onclick = () => { sound.wake(); leave(); checkIn(); };
+  tap.hidden = false; sign.classList.add('ready'); tap.focus(); tap.onclick = () => { sound.wake(); leave(); checkIn(); dialog.addEventListener('close', () => setTimeout(checkIn, 450)); };
 }
 // The first time each day, she is taken straight to the calendar to claim the day's gift.
 let asked = '';
 function checkIn() {
-  const day = new Date().toDateString(); if (asked === day || screen !== 'map' || open() || F.prize || map.moving || party.busy || !save.giftReady()) return; asked = day; store.calendar();
+  const day = new Date().toDateString(); if (screen !== 'map' || open() || F.prize || map.moving || party.busy) return;
+  if (asked !== day && save.giftReady()) { asked = day; return store.calendar(); }
+  // then, on a train's day, the train, once
+  if (save.train() && trained() !== day) { try { localStorage.setItem('toy-workshop.train-seen', day); } catch { trainSeen = day; } store.train(); }
 }
+let trainSeen = '';
+function trained() { try { return localStorage.getItem('toy-workshop.train-seen') ?? trainSeen; } catch { return trainSeen; } }
 function whoPlays() {
   if (save.chosen() || stock().completedThrough) return; const A = workshopAvatar, row = put('div', {id:'who'}), faces = ['woman', 'man'].map(sex => { const c = put('canvas', {width:300, height:372}), b = put('button', {type:'button'}, c, sex === 'man' ? 'Man' : 'Woman'); b.onclick = () => { save.become(sex); sfx('dress'); dialog.close(); portrait.cheer(); }; row.append(b); return [c.getContext('2d'), save.look(sex === 'man'), sex]; });
   const step = () => { if (!row.isConnected) return; for (const [q, l, sex] of faces) { q.clearRect(0, 0, 300, 372); A.draw(q, l, 150, 188, 250, {now:now()+(sex === 'man' ? 1700 : 0), calm:calm(), mood:.8, cache:'pick'}); } requestAnimationFrame(step); };

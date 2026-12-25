@@ -163,3 +163,15 @@ dialog[open].peek{opacity:.06}
 dialog[open].peek::backdrop{background:transparent;backdrop-filter:none}
 #extras #more-time{width:100%;min-height:56px;border-radius:17px;border:2px solid #ffd88a;background:linear-gradient(#ffad35,#dd6c00);color:#fff;font:800 20px Toy,'Trebuchet MS',sans-serif;text-shadow:0 2px #0006;box-shadow:0 3px 0 #7c3900}
 #extras #more-time:disabled{opacity:.45}
+/* the train */
+#extras .train{display:grid;gap:14px;padding:4px 0 8px;background:linear-gradient(90deg,transparent 22px,#c99a48 22px 27px,transparent 27px 45px,#c99a48 45px 50px,transparent 50px),repeating-linear-gradient(transparent 0 14px,#6b4a20 14px 21px) 14px 0/44px 100% no-repeat}
+#extras .wagon{position:relative;display:flex;align-items:center;gap:12px;margin-left:8px;min-height:68px;padding:8px 14px;border:3px solid #e8c36a;border-radius:14px;background:linear-gradient(#2a7a78,#175052);color:#fbefd2;text-align:left;font:700 16px Toy,'Trebuchet MS',sans-serif}
+#extras .wagon::after{content:'';position:absolute;left:22px;right:22px;bottom:-11px;height:14px;background:radial-gradient(circle 7px at 8px 7px,#3a240f 40%,#e8b84a 45% 98%,transparent) left/50% 100%}
+#extras .wagon:disabled{color:#fbefd2;opacity:1}#extras .wagon .what{display:grid;flex:1}#extras .wagon .what span{font-weight:400;font-size:13px;opacity:.85}
+#extras .wagon.pay{min-height:88px;background:linear-gradient(#c8452f,#8c2a1c)}
+#extras .wagon.open{border-color:#fff1a8;box-shadow:0 0 16px #ffd23f}#extras .wagon.got{opacity:.5}
+#extras .wagon .lock{position:relative;width:26px;height:21px;border-radius:5px;background:linear-gradient(#ffd86a,#b9811c);margin-top:9px;transform-origin:50% -9px}
+#extras .wagon .lock::before{content:'';position:absolute;left:5px;top:-12px;width:10px;height:12px;border:3px solid #d9d9d9;border-bottom:0;border-radius:9px 9px 0 0}
+#extras .wagon .lock.falls{animation:unlock 1.6s ease-in forwards .25s}
+@keyframes unlock{12%{transform:rotate(22deg)}26%{transform:rotate(-20deg)}40%{transform:rotate(16deg)}52%{transform:rotate(-12deg)}62%{transform:rotate(6deg)}100%{transform:translateY(90px) rotate(70deg);opacity:0}}
+dialog.still .wagon .lock.falls{animation:none;opacity:0}

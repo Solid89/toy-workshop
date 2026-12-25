@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP, DIST = ROOT / "app", ROOT / "dist"
 SCRIPTS = ["geometry.js", "session.js", "saves.js", *(f"app/{n}.js" for n in (
-    "files levels events deeds campaign sound draw look mech fittings robot stars hearts glide gears worlds sheets avatar stage land map arcade unpack toyplay bookcase love letters calendar portrait shop store party gates jar guide backup settings frost game main").split())]
+    "route files levels events deeds campaign sound draw look mech fittings robot stars hearts glide gears worlds sheets avatar stage land map arcade unpack toyplay bookcase love letters calendar portrait shop store party gates jar guide backup settings frost game main").split())]
 FOLDERS = {"art": "*.webp", "audio": "*.mp3", "toys": "*.webp", "avatar": "*.webp", "scenes": "*.webp", "cars": "*.webp"}
 
 
@@ -23,7 +23,8 @@ def campaign():
     if len(lines) != 1000:
         raise SystemExit("content/campaign must hold levels 1-1000")
     return {"shapes": json.loads(node("console.log(JSON.stringify(require('./tools/shapes.cjs')))")), "lines": lines,
-            "daily": json.loads(subprocess.check_output(["node", "tools/pack-levels.cjs", "daily"], cwd=ROOT, text=True))}
+            "daily": json.loads(subprocess.check_output(["node", "tools/pack-levels.cjs", "daily"], cwd=ROOT, text=True)),
+            "routes": json.loads(subprocess.check_output(["node", "tools/pack-levels.cjs", "routes"], cwd=ROOT, text=True))}
 
 
 def game_html():
