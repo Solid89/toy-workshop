@@ -11,15 +11,24 @@ const workshopStore = (() => {
 
     // ----- the calendar -----
     const WON = {coins:['coins', n => n+' coins'], hammer:['hammer', () => 'Hammer'], tools:['freezeIcon', () => '3 items'], scratch:['gift', n => n+' scratches'], toy:['gift', () => 'A toy']};
-    function calendar() {
+    function calendar(note) {
       const m = save().month(), today = new Date(), name = MONTHS[today.getMonth()], count = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate(), first = new Date(today.getFullYear(), today.getMonth(), 1).getDay();
       const grid = el('div', 'cal', ...[...'SMTWTFS'].map(d => el('b', '', d)), ...Array.from({length:first}, () => el('span')));
       for (let d = 1; d <= count; d++) { const came = m.seen & 2**(d-1), now = d === m.day, cell = el('div', 'day' + (now && m.ready ? ' now' : came ? ' got' : d < m.day ? ' miss' : ''), String(d));
         cell.append(now && m.ready ? art('gift', 22) : el('i', '', came ? '✓' : '')); cell.setAttribute('aria-label', name+' '+d+(came ? ', visited' : '')); grid.append(cell); }
-      const fill = el('i'); fill.style.width = Math.min(100, m.visits/C.MILES.at(-1)[0]*100)+'%';
+      const fill = el('i'); fill.style.width = Math.min(100, m.visits/m.miles.at(-1).days*100)+'%';
       const miles = m.miles.map(q => { const [pic, say] = WON[q.kind]; return el('div', 'mile' + (q.won ? ' won' : ''), art(pic, 30), el('span', '', say(q.amount)), el('b', '', q.days+' days'), el('em', '', q.won ? '✓ won' : Math.max(0, q.days-m.visits)+' to go')); });
-      info(name+' Calendar', 'Come by every day. More days, bigger prizes.', m.ready ? [['Open today’s gift', () => go('gift', 'map'), 'go'], ['Not now', () => {}]] : [['Come back tomorrow', () => {}, 'go']], false,
+      const again = m.missed ? [['Watch an ad to make up '+name.slice(0, 3)+' '+m.missed, watch]] : [];
+      info(name+' Calendar', note ?? 'Come by every day. More days, bigger prizes.', m.ready ? [['Open today’s gift', () => go('gift', 'map'), 'go'], ...again, ['Not now', () => {}]] : [['Come back tomorrow', () => {}, 'go'], ...again], false,
         {parts:[grid, el('div', 'cal-track', el('strong', '', m.visits + (m.visits === 1 ? ' visit' : ' visits') + ' this month'), el('div', 'track', fill), el('div', 'miles', ...miles))]});
+    }
+
+    // Stands where the iPhone app will play its ad. Leaving early gives nothing.
+    function watch() {
+      info('Advertisement', 'A short ad will play here in the iPhone app.', [['Finish the ad', () => {
+        const made = save().makeUp(); if (!made) return calendar(); sfx('coin'); refresh();
+        calendar('Day '+made.day+' is made up.' + (made.got.length ? ' You reached a new prize!' : ''));
+      }, 'go'], ['Cancel', () => calendar()]]);
     }
 
     // ----- the store -----
@@ -69,7 +78,7 @@ const workshopStore = (() => {
       shown = false;
     }
     let shown = false;
-    return {calendar, store:open, noHearts};
+    return {calendar:() => calendar(), store:open, noHearts};
   }
   return {create};
 })();

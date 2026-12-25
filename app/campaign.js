@@ -56,7 +56,7 @@ const workshopCampaign = (() => {
     [['stars', 7, 'Earn 7 stars on new levels'], ['stars', 12, 'Earn 12 stars on new levels'], ['full', 2, 'Win 2 levels with all three stars']],
     [['clean', 1, 'Win a new level without using items'], ['clean', 3, 'Win 3 new levels without using items']]];
   // The calendar: [visits in the month, what it wins, how many]. And what hearts cost in coins.
-  const MILES = [[5,'coins',200], [10,'hammer',1], [15,'tools',1], [20,'scratch',2], [28,'toy',1]], REFILL = 900;
+  const MILES = [[5,'coins',200], [10,'hammer',1], [15,'tools',1], [20,'scratch',2], [31,'toy',1]], REFILL = 900;
   // The family's word, kept only as a fingerprint.
   const FAMILY = '8c75bd4a', print = w => { let h = 2166136261; for (const c of String(w).toLowerCase().replace(/[^a-z0-9]/g, '')) h = Math.imul(h^c.charCodeAt(0), 16777619) >>> 0; return h.toString(16); };
   const daresOf = day => { const n = Math.round(Date.parse(day+'T00:00:00Z')/864e5); return DARES.map((row, i) => row[(n+i)%row.length]); };
@@ -203,10 +203,15 @@ const workshopCampaign = (() => {
     // ----- the calendar of the month: every day she comes by is kept, and enough of them win something -----
     const visits = seen => seen.toString(2).split('1').length-1;
     function came(s) { const month = today().slice(0, 7), bit = 2**(+today().slice(8)-1); if (s.cal.month !== month) s.cal = {...s.cal, month, seen:0, won:0}; if (s.cal.seen & bit) return false; s.cal = {...s.cal, seen:s.cal.seen+bit}; return true; }
-    const reached = s => MILES.flatMap(([days, kind, amount], i) => { if (visits(s.cal.seen) < days || s.cal.won & 1 << i) return []; s.cal = {...s.cal, won:s.cal.won | 1 << i}; return kind === 'toy' ? anyToy(s) : kind === 'tools' ? TOOLS.flatMap(t => plain(s, t, amount)) : plain(s, kind, amount); });
+    // The last prize is for every day of the month, however many days that month has.
+    const miles = () => { const [y, m] = today().split('-').map(Number), all = new Date(y, m, 0).getDate(); return MILES.map((q, i) => i === MILES.length-1 ? [all, q[1], q[2]] : q); };
+    // A missed day is one before today without a visit; watching an ad brings back the latest of them.
+    const missed = (seen, day) => { for (let d = day-1; d > 0; d--) if (!(seen & 2**(d-1))) return d; return 0; };
+    function makeUp() { const s = state(); came(s); const d = missed(s.cal.seen, +today().slice(8)); if (!d) return null; s.cal = {...s.cal, seen:s.cal.seen+2**(d-1)}; const got = reached(s); commit(s); return {day:d, got}; }
+    const reached = s => miles().flatMap(([days, kind, amount], i) => { if (visits(s.cal.seen) < days || s.cal.won & 1 << i) return []; s.cal = {...s.cal, won:s.cal.won | 1 << i}; return kind === 'toy' ? anyToy(s) : kind === 'tools' ? TOOLS.flatMap(t => plain(s, t, amount)) : plain(s, kind, amount); });
     function checkIn() { const s = state(); if (!came(s)) return false; commit(s); return true; }
     function month() { const s = peek(), now = s.cal.month === today().slice(0, 7), seen = now ? s.cal.seen : 0, won = now ? s.cal.won : 0;
-      return {day:+today().slice(8), seen, visits:visits(seen), ready:giftReady(), miles:MILES.map(([days, kind, amount], i) => ({days, kind, amount, won:Boolean(won & 1 << i)}))}; }
+      return {day:+today().slice(8), seen, visits:visits(seen), ready:giftReady(), missed:missed(seen, +today().slice(8)), miles:miles().map(([days, kind, amount], i) => ({days, kind, amount, won:Boolean(won & 1 << i)}))}; }
 
     // ----- the family's word opens the love notes; who has used them keeps them -----
     const family = () => { const s = peek(); return Boolean(s.marks.family) || s.love.total > 0 || s.love.done.length > 0; };
@@ -256,7 +261,7 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, checkIn, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, checkIn, makeUp, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
   }
   // The seventh level of every section is a hard one, from the second world's second section on: marked on the map, and it pays double.
   const hard = n => n > 60 && n % SECTION === 7;
