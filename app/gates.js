@@ -22,7 +22,7 @@ const workshopGates = (() => {
     }
     // Slides to `to`; past an end it leaves, and the way it left by is taken.
     function slide(to, way) {
-      const from = dx, t0 = performance.now(); if (way) { gone = true; sfx('rush'); }
+      const from = dx, t0 = performance.now(); if (way) { gone = true; box.dataset.leaving = ''; sfx('rush'); }
       const step = () => { const u = calm ? 1 : Math.min(1, (performance.now()-t0)/(way ? MS : 180)); dx = from+(to-from)*(way ? u*u : 1-(1-u)**2); draw(); if (u < 1 && box.isConnected) requestAnimationFrame(step); else if (way) way.go(); }; step();
     }
     const out = side => { if (!gone) slide(side ? far : -far, ways[side]); };

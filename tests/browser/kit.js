@@ -12,15 +12,17 @@ function saved(through=0,edit,date='2026-08-20T12:00:00'){
   s.completedThrough=through;for(let n=1;n<=through;n++){const id='level-'+String(n).padStart(3,'0');s.stars[id]=3;s.practiceBestMoves[id]=9;}
   s.day='';s.love.day=s.love.day||'';edit?.(s);s.revision=1;return JSON.stringify(s);
 }
+// TODAY=2026-12-23T12:00:00 runs the checks as on that day: a big day's greeting covers the map and hides the buttons they press.
+const asToday=async ctx=>{if(process.env.TODAY)await ctx.addInitScript(by=>{const D=Date;globalThis.Date=class extends D{constructor(...a){super(...(a.length?a:[D.now()+by]));}static now(){return D.now()+by;}};},new Date(process.env.TODAY)-Date.now());};
 async function open({save=null,date=null,w=390,h=844,dpr=1,motion='no-preference',dir,touch=true,init,who='Woman'}={}){
   const server=await serve(dir),browser=await chromium.launch(),ctx=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,hasTouch:touch,reducedMotion:motion}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errors.push(r.status()+' '+r.url());});
   if(date)await p.clock.install({time:new Date(date)});
-  // TODAY=2026-12-23T12:00:00 runs the checks as on that day: a big day's greeting covers the map and hides the buttons they press.
-  if(!date&&process.env.TODAY)await p.addInitScript(by=>{const D=Date;globalThis.Date=class extends D{constructor(...a){super(...(a.length?a:[D.now()+by]));}static now(){return D.now()+by;}};},new Date(process.env.TODAY)-Date.now());if(init)await p.addInitScript(init);const url=`http://127.0.0.1:${server.port}/index.html`,ready=async()=>{await p.waitForSelector('body[data-ready]',{timeout:30000});if(who&&await p.$('#who'))await p.click(`#who >> text="${who}"`);};   // a new game asks who is playing
+  if(!date)await asToday(ctx);
   await p.addInitScript(v=>{if(v&&!localStorage.getItem('toy-workshop.save'))localStorage.setItem('toy-workshop.save',v);},save);await p.goto(url);await ready();
   const use=async raw=>{await p.evaluate(r=>{localStorage.clear();if(r)localStorage.setItem('toy-workshop.save',r);},raw);await p.reload();await ready();};
-  const press=label=>p.evaluate(l=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label').startsWith(l));if(!b)throw Error('no button '+l);b.click();if(l==='Back to world map')document.querySelector('dialog[open] .leave')?.click();},label),dialog=()=>p.evaluate(()=>document.getElementById('dialog').open);
+  const through=()=>p.waitForFunction(()=>!document.querySelector('dialog[open] .gates[data-leaving]'));   // a block is on its way out through a gate
+  const press=async label=>{await through();return p.evaluate(l=>{const b=[...document.querySelectorAll('#hits button')].find(b=>b.getAttribute('aria-label').startsWith(l));if(!b)throw Error('no button '+l);b.click();if(l==='Back to world map')document.querySelector('dialog[open] .leave')?.click();},label);},dialog=()=>p.evaluate(()=>document.getElementById('dialog').open);
   const start=async()=>{await press('Play level');if(await dialog())await p.evaluate(()=>document.querySelector('#dialog-actions .go').click());await p.waitForFunction(()=>!workshopDebug.play?.session.snapshot().suspended);};   // the clock may start once the dialog has finished closing
   return {p,errors,url,use,press,dialog,start,ready,solve:(n,o)=>solve(p,n,o),server,browser,ctx,close:async()=>{await browser.close();await server.close();}};
 }
@@ -36,4 +38,4 @@ async function solve(p,n,{each=()=>{},upTo=Infinity,steps=1,from='campaign'}={})
   }
   return null;
 }
-module.exports={root,serve,saved,open,solve,C};
+module.exports={asToday,root,serve,saved,open,solve,C};
