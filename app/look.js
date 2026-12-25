@@ -35,12 +35,12 @@ const workshopLook = (() => {
   // Its shadow and thickness are drawn once for each block picture and kept: a live blur on every block on every frame is too much for a phone.
   const stacks = [new WeakMap(), new WeakMap()], PAD = 64;
   function under(g, q, cells, s, x, y, lift) {
-    const b = workshopDraw.block(cells, q.color, s); let c = stacks[+lift].get(b.c);
+    const b = workshopDraw.block(cells, q.color, s); let c = stacks[lift ? 1 : 0].get(b.c);
     if (!c) {
       const d = s*.13; c = document.createElement('canvas'); c.width = b.c.width+PAD*2; c.height = b.c.height+PAD*2; const to = c.getContext('2d');
       to.save(); to.shadowColor = 'rgba(0,0,0,.75)'; to.shadowBlur = lift ? 30 : 18; to.shadowOffsetX = lift ? 18 : 10; to.shadowOffsetY = lift ? 30 : 17; to.drawImage(side(b.c), PAD, PAD+d); to.restore();
       for (let k = d; k > 2; k -= 3) to.drawImage(side(b.c), PAD, PAD+k);
-      stacks[+lift].set(b.c, c);
+      stacks[lift ? 1 : 0].set(b.c, c);
     }
     g.drawImage(c, x-b.M-PAD, y-b.M-PAD);
   }

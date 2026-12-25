@@ -102,23 +102,23 @@ const workshopDraw = (() => {
   // Light always comes from the screen's top left, whichever way the exit faces.
   const lit=(q,gt,x0,y0,x1,y1,stops)=>{const flip=gt.side==='right'||gt.side==='bottom',v=q.createLinearGradient(...(flip?[x1,y1,x0,y0]:[x0,y0,x1,y1]));stops.forEach(([t,c])=>v.addColorStop(t,c));return v;};
   const IRON='#4d585b',hue=(gt,dim)=>dim?IRON:PAINT[gt.color];   // an exit with no blocks left goes cold and grey
-  function gateFloor(g,gt,board,{dim=false,pull=0}={}){
-    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board),ink=mix(p,'#000000',.55);
-    baked(g,['plate',p,len,turn(gt),+signs].join(),box(len),q=>{
-      const x=-OUT+14,y=5,w=OUT-12,h=len-10,path=(i,r)=>{q.beginPath();q.roundRect(x,y+i,w-i,h-2*i,[2,r,r,2]);};
-      q.save();q.shadowColor='rgba(0,0,0,.7)';q.shadowBlur=10;q.shadowOffsetX=5;q.shadowOffsetY=7;path(0,17);q.fillStyle=ink;q.fill();q.restore();
-      path(1.5,16);q.fillStyle=lit(q,gt,x,0,x+w,0,[[0,mix(p,'#000000',.2)],[.45,mix(p,'#ffffff',.12)],[1,mix(p,'#000000',.08)]]);q.fill();
-      path(6,12);q.lineWidth=2;q.strokeStyle=ink;q.globalAlpha=.75;q.stroke();q.globalAlpha=1;path(8,10);q.strokeStyle='rgba(255,255,255,.35)';q.lineWidth=1.5;q.stroke();
-      for(const ry of [y+12,y+h-12]){const cx=x+w-13;q.fillStyle=ink;q.beginPath();q.arc(cx,ry,4.4,0,7);q.fill();q.fillStyle=mix(p,'#ffffff',.5);q.beginPath();q.arc(cx-1,ry-1.2,2.6,0,7);q.fill();}
-      if(!signs){const cx=x+w*.54,cy=len/2,arm=Math.min(17,len*.18);q.lineCap=q.lineJoin='round';
-        for(const [c,lw,dy] of [[ink,13,1.5],['#fbeccb',8,0]]){q.strokeStyle=c;q.lineWidth=lw;q.beginPath();q.moveTo(cx+6,cy-arm+dy);q.lineTo(cx-7,cy+dy);q.lineTo(cx+6,cy+arm+dy);q.stroke();}}
-      // used: scuffs and grain worn into the paint
-      q.save();path(2,15);q.clip();let k=len*7+turn(gt)+1;const R=()=>(k=(k*48271)%2147483647)/2147483647;
-      for(let i=0;i<len*1.1;i++){q.fillStyle=R()>.5?'rgba(255,240,200,.16)':'rgba(60,20,0,.2)';q.fillRect(x+R()*w,y+R()*h,1+R()*2.2,1+R()*1.4);}
-      q.restore();
-    });
-    g.restore();
+  // The exits are the pictures in art/exit_*: a plate that sits in the wall and a rail that stands over it. Corners keep their shape and the
+  // middle stretches, so an exit of any length looks right.
+  const RAIL={left:[0,0,.4,1],right:[.6,0,.4,1],top:[0,0,1,.3],bottom:[0,.54,1,.46]},THICK=OUT+6,CAP=.3;
+  function exitArt(g,gt,{x,y,w,h,s},dim,rail){
+    const name=dim?'iron':gt.color,img=images['exit_'+gt.side+'_'+name];if(!img)return;const up=gt.side==='left'||gt.side==='right',len=gt.span*s+12,at=gt.start*s-6;
+    const r=gt.side==='left'?[x-THICK+4,y+at,THICK,len]:gt.side==='right'?[x+w-4,y+at,THICK,len]:gt.side==='top'?[x+at,y-THICK+4,len,THICK]:[x+at,y+h-4,len,THICK];
+    baked(g,['exit',gt.side,name,len,+rail].join(),[-24,-24,r[2]+56,r[3]+56],q=>{
+      const W=r[2],H=r[3],sw=img.width,sh=img.height,k=THICK/(up?sw:sh),cap=CAP*(up?sh:sw),end=Math.min(cap*k,len/2),whole=memo(['exitw',gt.side,name,len].join(),()=>{
+        const c=canvas(W*2,H*2),t=c.getContext('2d');t.scale(2,2);
+        const part=(s0,sn,d0,dn)=>up?t.drawImage(img,0,s0,sw,sn,0,d0,W,dn):t.drawImage(img,s0,0,sn,sh,d0,0,dn,H),long=up?sh:sw;
+        part(0,cap,0,end);if(len>end*2)part(cap,long-cap*2,end-.5,len-end*2+1);part(long-cap,cap,len-end,end);return c;});
+      const [fx,fy,fw,fh]=rail?RAIL[gt.side]:[0,0,1,1];
+      q.shadowColor='rgba(0,0,0,.8)';q.shadowBlur=rail?14:10;q.shadowOffsetX=rail?9:5;q.shadowOffsetY=rail?12:7;
+      q.drawImage(whole,fx*W*2,fy*H*2,fw*W*2,fh*H*2,fx*W,fy*H,fw*W,fh*H);
+    },r[0],r[1]);
   }
+  function gateFloor(g,gt,board,{dim=false}={}){exitArt(g,gt,board,dim,false);}
   // A closed exit: a slatted door in the exit's own colour, with the number of blocks still to leave on a brass dial.
   // `open` runs 0-1 while the two halves slide apart.
   function shutter(g,gt,board,left,open=0){
@@ -134,19 +134,7 @@ const workshopDraw = (() => {
     g.restore();
   }
   function gateLip(g,gt,board,{dim=false,pull=0}={}){
-    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board),ink=mix(p,'#000000',.55);
-    baked(g,['rail',p,len,turn(gt)].join(),box(len),q=>{
-      const x=-OUT-3,y=-7,w=BAR+4,h=len+14,r=13,body=()=>{q.beginPath();q.roundRect(x,y,w,h,r);};
-      q.save();q.shadowColor='rgba(0,0,0,.85)';q.shadowBlur=14;q.shadowOffsetX=9;q.shadowOffsetY=12;body();q.fillStyle=ink;q.fill();q.restore();
-      q.beginPath();q.roundRect(x+2,y+2,w-4,h-5,r-2);q.fillStyle=lit(q,gt,x,0,x+w,0,[[0,mix(p,'#ffffff',.18)],[.35,mix(p,'#ffffff',.3)],[.6,p],[1,mix(p,'#000000',.35)]]);q.fill();
-      q.lineCap='round';const flip=gt.side==='right'||gt.side==='bottom',hx=flip?x+w-9:x+8;
-      q.strokeStyle='rgba(255,255,255,.75)';q.lineWidth=4.5;q.beginPath();q.moveTo(hx,y+15);q.lineTo(hx,y+Math.min(h*.42,h-24));q.stroke();
-      q.strokeStyle='rgba(255,255,255,.35)';q.lineWidth=3;q.beginPath();q.moveTo(hx,y+h*.56);q.lineTo(hx,y+h-16);q.stroke();
-      for(const cy of [y+17,y+h-21]){q.fillStyle=ink;q.fillRect(x+1,cy,w-2,2.5);q.fillStyle='rgba(255,255,255,.28)';q.fillRect(x+2,cy+2.5,w-4,1.8);}
-      q.save();body();q.clip();let k=len*11+turn(gt)+3;const R=()=>(k=(k*48271)%2147483647)/2147483647;
-      for(let i=0;i<len*.6;i++){q.fillStyle=R()>.55?'rgba(255,240,200,.2)':'rgba(60,20,0,.22)';q.fillRect(x+R()*w,y+R()*h,1+R()*2,1+R()*1.3);}
-      q.restore();
-    });
+    exitArt(g,gt,board,dim,true);const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
     if(pull>0){g.globalAlpha=pull*.55;g.shadowColor=mix(p,'#ffffff',.4);g.shadowBlur=26;g.fillStyle=mix(p,'#ffffff',.45);round(g,-OUT-2,-5,BAR+2,len+10,12);g.fill();}
     g.restore();
   }
