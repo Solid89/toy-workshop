@@ -59,6 +59,8 @@ const workshopCampaign = (() => {
   const MILES = [[5,'coins',200], [10,'hammer',1], [15,'tools',1], [20,'scratch',2], [31,'toy',1]], REFILL = 900;
   // The family's word, kept only as a fingerprint.
   const FAMILY = '8c75bd4a', print = w => { let h = 2166136261; for (const c of String(w).toLowerCase().replace(/[^a-z0-9]/g, '')) h = Math.imul(h^c.charCodeAt(0), 16777619) >>> 0; return h.toString(16); };
+  // The five places along the track, coins at both ends; the arrow is fastest over the middle one.
+  const WINDFALL = [['coins', 150], ['freeze', 1], ['hammer', 1], ['sand', 1], ['coins', 150]];
   const daresOf = day => { const n = Math.round(Date.parse(day+'T00:00:00Z')/864e5); return DARES.map((row, i) => row[(n+i)%row.length]); };
   function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random, puzzles = typeof workshopCampaignData === 'undefined' ? [] : workshopCampaignData.daily.needs} = {}) {
     const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand}; return raise(s); };
@@ -135,13 +137,17 @@ const workshopCampaign = (() => {
     const help = n => { const q = peek().stuck; return q.n === n ? Math.min(MOST, Math.floor(q.count/HELP)*MORE) : 0; };
 
     // ----- the daily challenges -----
-    function dares() { const s = peek(), day = today(), mine = s.dare.day === day ? s.dare : {a:0, b:0, c:0, paid:0}; return {paid:mine.paid, list:daresOf(day).map(([, goal, text], i) => ({text, goal, done:Math.min(goal, mine['abc'[i]])}))}; }
+    function dares() { const s = peek(), day = today(), mine = s.dare.day === day ? s.dare : {a:0, b:0, c:0, paid:0}; const list = daresOf(day).map(([, goal, text], i) => ({text, goal, done:Math.min(goal, mine['abc'[i]])})); return {paid:mine.paid, ready:!mine.paid && list.every(q => q.done >= q.goal), list}; }
+    // All three done: the prize is whatever the arrow is stopped on. Watching an ad pays the same again, once.
+    let won = null;
+    function claimDare(i) { const s = state(), prize = WINDFALL[i]; if (!prize || !dares().ready) return null; s.dare = {...s.dare, paid:1}; const got = plain(s, ...prize); won = {day:today(), prize}; commit(s); return got; }
+    function doubleDare() { if (!won || won.day !== today()) return false; const s = state(); plain(s, ...won.prize); won = null; commit(s); return true; }
     // Only new levels count (and the day's puzzle), except for three stars, which can also be won on a level that had one or two.
     // Once every level is won, replays count. The round that completes today's three brings an item.
     function dared(s, {stars, items, fresh, better}) {
       const day = today(), now = s.dare.day === day ? {...s.dare} : {day, a:0, b:0, c:0, paid:0}, list = daresOf(day), counts = fresh || s.completedThrough >= LAST, add = {wins:counts ? 1 : 0, stars:counts ? stars : 0, full:stars === 3 && better ? 1 : 0, clean:counts && !items ? 1 : 0};
       list.forEach(([kind, goal], i) => { const k = 'abc'[i]; now[k] = Math.min(goal, now[k]+add[kind]); }); s.dare = now;
-      if (now.paid || !list.every(([, goal], i) => now['abc'[i]] >= goal)) return []; now.paid = 1; return plain(s, pick(TOOLS), 1);
+      return [];
     }
     // ----- the daily puzzle: a board of its own every day, only with kinds of blocks she has met. Trying costs nothing; solving it pays once. -----
     function puzzle() {
@@ -261,13 +267,13 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, checkIn, makeUp, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, claimDare, doubleDare, checkIn, makeUp, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
   }
   // The seventh level of every section is a hard one, from the second world's second section on: marked on the map, and it pays double.
   const hard = n => n > 60 && n % SECTION === 7;
   // Every fifth level hides a square for the toy hunt.
   const squareLevel = n => n % 5 === 0 && n % SECTION !== 0;
   const lot = k => { const [kind] = LOTS[(k-1)%LOTS.length]; return {scratch:'a scratch', coins:LOTS[(k-1)%LOTS.length][1] + ' coins', tool:'a tool'}[kind]; };   // the k-th prize of a month's tokens, in words
-  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES, DARES, MILES, REFILL};
+  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES, DARES, WINDFALL, MILES, REFILL};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

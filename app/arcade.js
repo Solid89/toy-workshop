@@ -11,7 +11,7 @@ const workshopArcade = (() => {
     const ICONS = () => {
       const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = save().family() ? [{id:'love', label:'Love notes: win back hearts', ready:s.hearts < 1}] : [], right = [];
       if (save().spins()) left.push({id:'wheel', label:'Prize wheel', n:save().spins(), hot:true}); const month = save().month(); left.push({id:'gift', label:'Calendar, '+month.visits+' visits this month', hot:month.ready, visits:month.visits});
-      const dare = save().dares(), done = dare.list.map(q => q.done >= q.goal), met = done.filter(Boolean).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met, ticks:done}); left.push({id:'store', label:'Workshop store'});
+      const dare = save().dares(), done = dare.list.map(q => q.done >= q.goal), met = done.filter(Boolean).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met, ticks:done, ready:dare.ready}); left.push({id:'store', label:'Workshop store'});
       if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, events}); right.push({id:'hunt', label:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', n:toys, hot:toys > 0}); const day = save().puzzle(); if (day) right.push({id:'daily', label:day.done ? 'Daily puzzle, solved' : 'Daily puzzle', done:day.done, ready:!day.done});
       left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*(left.length > 4 ? 174 : 206); }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); const out = env.apart(), all = [...left, ...right];
       if (out) { left.forEach((c, i) => { c.x = 94-out; c.y = (left.length > 4 ? 330 : 460)+i*(left.length > 4 ? 225 : 270); }); right.forEach((c, i) => { c.x = 930+out; c.y = 300+i*270; }); } for (const c of all) c.k = out ? 1.3 : 1; return all;   // a wide screen: out beside the track, and larger
@@ -105,14 +105,36 @@ const workshopArcade = (() => {
     // The green box and as much of its check mark as has been drawn.
     function tick(q, y, fill, drawn) { q.save(); q.globalAlpha = fill; q.fillStyle = '#2f9e4f'; D.round(q, -28, y, 19, 19, 5); q.fill(); q.strokeStyle = '#6b4a20'; q.lineWidth = 2.5; q.stroke();
       if (drawn > 0) { q.strokeStyle = '#fff'; q.lineWidth = 3.5; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(-24, y+10); const a = clamp(drawn/.4), b = clamp((drawn-.4)/.6); q.lineTo(-24+4*a, y+10+4*a); if (b > 0) q.lineTo(-20+7*b, y+14-9*b); q.stroke(); } q.restore(); }
-    // What opens when it is tapped: each with a bar if it takes more than one, and the items to be won.
+    // What opens when it is tapped: each with a bar if it takes more than one, and the prizes. With all three done, the prize is played for.
+    const PICS = ['coins', 'freezeIcon', 'hammer', 'sand', 'coins'], SAY = ['150 coins', 'a freeze', 'a hammer', 'an hourglass', '150 coins'];
+    const make = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
+    // The five prizes on their track with the arrow over them: at `at` (0 to 1), or wherever `at()` says while it runs.
+    function track(at, chosen = -1) {
+      const c = make('canvas', 'windfall'); c.width = 900; c.height = 300; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Prizes: 150 coins, freeze, hammer, hourglass, 150 coins'); const q = c.getContext('2d');
+      const paint = () => { const x = 30+(typeof at === 'function' ? at() : at)*840; q.clearRect(0, 0, 900, 300);
+        q.fillStyle = '#3a240f'; D.round(q, 24, 100, 852, 22, 11); q.fill(); q.strokeStyle = '#c99a48'; q.lineWidth = 5; q.stroke();
+        PICS.forEach((n, i) => { const L = 30+i*168; q.fillStyle = i === chosen ? '#ffd65c' : '#fbefd2'; D.round(q, L+6, 140, 156, 150, 24); q.fill(); const im = D.images[n], k = 118/Math.max(im.width, im.height); q.drawImage(im, L+84-im.width*k/2, 215-im.height*k/2, im.width*k, im.height*k); });
+        q.fillStyle = '#ff9a1f'; q.strokeStyle = '#fff2c4'; q.lineWidth = 6; q.lineJoin = 'round'; q.beginPath(); [[-16, 14], [16, 14], [16, 74], [38, 74], [0, 132], [-38, 74], [-16, 74]].forEach(([a, b], i) => q[i ? 'lineTo' : 'moveTo'](x+a, b)); q.closePath(); q.fill(); q.stroke(); };
+      paint(); c.paint = paint; return c;
+    }
     function showDares() {
-      const {list, paid} = save().dares(), at = new Date(), rest = new Date(at.getFullYear(), at.getMonth(), at.getDate()+1)-at, el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
+      const {list, paid, ready} = save().dares(), at = new Date(), rest = new Date(at.getFullYear(), at.getMonth(), at.getDate()+1)-at, el = make;
       const rows = list.map(q => { const full = q.done >= q.goal, what = el('div', 'what', el('b', '', q.text));
         if (q.goal > 1) { const fill = el('i', ''); fill.style.width = q.done/q.goal*100+'%'; const bar = el('div', 'track', fill); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', q.done); bar.setAttribute('aria-valuemax', q.goal); bar.setAttribute('aria-label', q.text); what.append(el('div', 'meter', bar, el('span', '', q.done+'/'+q.goal))); }
         const mark = el('span', full ? 'mark done' : 'mark', full ? '✓' : ''); if (full) mark.setAttribute('aria-label', 'Done'); return el('div', 'dare', what, mark); });
-      const prizes = ['freezeIcon', 'hammer', 'sand'].map(n => { const c = document.createElement('canvas'); c.width = c.height = 120; const q = c.getContext('2d'), im = D.images[n], k = 112/Math.max(im.width, im.height); q.drawImage(im, 60-im.width*k/2, 60-im.height*k/2, im.width*k, im.height*k); return c; });
-      env.info('Daily Challenges', 'New ones in ' + workshopEvents.left(rest), [[paid ? 'Well done!' : 'Keep playing', () => {}, 'go']], false, {parts:[...rows, el('div', 'dare-prize', el('b', '', paid ? 'All three done. Your item is in the tray.' : 'Finish all three to win one item'), el('div', '', ...prizes))]});
+      // Back and forth, easing in and out at both ends, so it is quickest over the middle.
+      const t0 = performance.now(), sweep = calm() ? 1600 : 900; let spot = 0; const run = ready ? () => spot = (1-Math.cos(Math.PI*(performance.now()-t0)/sweep))/2 : 0;
+      const slots = track(ready ? () => spot : .5, -1); if (!ready) slots.classList.add('idle');
+      env.info('Daily Challenges', 'New ones in ' + workshopEvents.left(rest), ready ? [['Stop', () => stop(spot), 'go']] : [[paid ? 'Close' : 'Keep playing', () => {}, 'go']], false, {parts:[...rows, el('div', 'dare-prize', el('b', '', ready ? 'All three done. Stop the arrow on your prize!' : paid ? 'Today’s prize is claimed.' : 'Finish all three to play for a prize'), slots)]});
+      if (run) { let shown = false; const step = () => { if (slots.isConnected) { shown = true; run(); slots.paint(); } else if (shown) return; requestAnimationFrame(step); }; requestAnimationFrame(step); }
+    }
+    function stop(spot) {
+      const i = Math.min(4, Math.floor(spot*5)); if (!save().claimDare(i)) return; sfx('coin'); refresh();
+      const result = (title, line, actions) => env.info(title, line, actions, false, {parts:[make('div', 'dare-prize', track(spot, i))]});
+      const offer = () => result('You won ' + SAY[i] + '!', 'Watch a short ad to double it.', [['Watch an ad to double it', ad, 'go'], ['Keep it', () => {}]]);
+      // Stands where the iPhone app will play its ad. Leaving early keeps the single prize.
+      const ad = () => env.info('Advertisement', 'A short ad will play here in the iPhone app.', [['Finish the ad', () => { if (save().doubleDare()) { sfx('coin'); refresh(); result('Doubled!', 'You got ' + SAY[i] + ', twice over.', [['Done', () => {}, 'go']]); } }, 'go'], ['Cancel', offer]]);
+      offer();
     }
     function shelfIcon() { D.baked(g, 'caseicon', [-64,-62,128,124], q => { q.drawImage(img.case_top, 0, 0, img.case_top.width, img.case_top.height, -58, -60, 116, 21); q.drawImage(img.case_unit, 0, 0, img.case_unit.width, img.case_unit.height*.86, -58, -40, 116, 92); q.fillStyle = '#4c2a17'; q.fillRect(-58, 50, 116, 8); }); for (const [id, x, y, s] of [['duck',-28,-19,40],['rocket',8,-21,44],['cupcake',36,-18,36],['teddybrown',-20,25,44],['redracer',24,29,46]]) S.toy(g, id, x, y, s); }
     function eventCard(e) { const t = e.prizes.find(p => p[1] === 'toy')?.[2], [dark, light] = e.colors; shadowed('eventcard'+e.key, [-52,-60,104,118], q => { q.fillStyle = light; D.round(q, -52, -60, 104, 118, 18); q.fill(); q.shadowColor = 'transparent'; const v = q.createLinearGradient(0, -56, 0, 54); v.addColorStop(0, D.mix(dark, '#ffffff', .22)); v.addColorStop(1, D.mix(dark, '#000000', .15)); q.fillStyle = v; D.round(q, -46, -54, 92, 106, 13); q.fill(); }, 8, 4); if (t) S.toy(g, t, 0, -2, 94); }

@@ -98,7 +98,7 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #extras .dare .mark{flex:none;width:30px;height:30px;border-radius:50%;border:2px dashed #a9814e;display:grid;place-items:center;font-weight:800;font-size:18px}
 #extras .dare .mark.done{border:2px solid #1d6b33;background:#2f9e4f;color:#fff}
 #extras .dare-prize{margin-top:12px;padding:8px;border:2px dashed #c99a48;border-radius:16px;background:rgba(0,0,0,.22);font-size:14px}
-#extras .dare-prize div{display:flex;justify-content:center;gap:16px;margin-top:4px}#extras .dare-prize canvas{width:52px;height:52px}
+#extras .dare-prize canvas.windfall{display:block;width:100%;height:auto;margin-top:6px}#extras .dare-prize canvas.idle{clip-path:inset(46% 0 0 0);margin-top:-36px}#extras .dare-prize b{position:relative;z-index:1}
 /* the calendar */
 #extras .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:2px}#extras .cal>b{font-size:11px;opacity:.85}
 #extras .cal .day{height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.1;background:#0b3f42;box-shadow:inset 0 2px 4px #0009}
