@@ -75,7 +75,7 @@ const workshopMech = (() => {
     q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.drawImage(b.c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .72; q.save(); q.translate(W/2, H/2); q.rotate(-.7);
     const n = Math.ceil((W+H)/w)+6; for (let i = -n; i < n; i++) { q.fillStyle = COLORS[((i%6)+6)%6]; q.fillRect(i*w+run, -W-H, w+1, (W+H)*2); } q.restore(); q.globalAlpha = 1;
     g.drawImage(pad, x-b.M, y-b.M);
-    const u = (t/1300)%1; g.save(); g.globalAlpha = Math.sin(u*Math.PI)*.85; workshopStars.star(g, x+s*.3+u*s*.6, y+s*.3, s*.11); g.restore();
+    const u = (t/1300)%1; g.save(); g.globalAlpha = Math.sin(u*Math.PI)*.85; workshopStars.star(g, x+(cells[0][0]+.2+u*.6)*s, y+(cells[0][1]+.3)*s, s*.11); g.restore();
   }
   return {barriers, shutter, seam, shaft, bomb, rainbow};
 })();

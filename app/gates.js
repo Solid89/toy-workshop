@@ -1,5 +1,5 @@
 /* The way on from a won level: a small stitched tray with an exit at each end and one rainbow block of one of the game's shapes, which may leave by either colour,
-   wearing the sideways arrow that such blocks wear in the levels.
+   It wears no arrow.
    Dragging it out through an exit is the only way on. Tapping an exit's name goes nowhere: the block wiggles and a hint shows. Each exit's name is written in the exit's colour. */
 const workshopGates = (() => {
   const EXITS = ['blue', 'green'], S = 90, PAD = 84, EDGE = 88, MS = 320;
@@ -16,9 +16,9 @@ const workshopGates = (() => {
       g.clearRect(0, 0, W, H);
       workshopLook.floor(g, b); workshopLook.bezel(g, b, gates, false);   // the same floor and border as a level
       for (const gt of gates) D.gateFloor(g, gt, b);
-      g.save(); D.openings(g, gates, b); g.clip(); const block = () => D.piece(g, {id:'way', color, movement:'horizontal'}, shape.cells, S, b.x+home+dx, b.y, {}); block();
-      // the colours run across it as they do in a level, and the arrow is laid back on top
-      if (!calm) { workshopMech.rainbow(g, shape.cells, S, b.x+home+dx, b.y, performance.now()); const [l, t, r, u] = D.kit.plate(shape.cells); g.save(); g.beginPath(); g.rect(b.x+home+dx+l*S, b.y+t*S, (r-l)*S, (u-t)*S); g.clip(); block(); g.restore(); }
+      g.save(); D.openings(g, gates, b); g.clip(); D.piece(g, {id:'way', color}, shape.cells, S, b.x+home+dx, b.y, {});
+      // the colours run across it as they do in a level
+      if (!calm) workshopMech.rainbow(g, shape.cells, S, b.x+home+dx, b.y, performance.now());
       g.restore();
       for (const gt of gates) D.gateLip(g, gt, b);
     }
