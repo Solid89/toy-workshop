@@ -52,9 +52,9 @@ const workshopCampaign = (() => {
   const shuffle = (list, roll) => { const a = [...list]; for (let i = a.length-1; i > 0; i--) { const j = Math.floor(roll()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const localDay = d => d.getFullYear() + '-' + two(d.getMonth()+1) + '-' + two(d.getDate());
   // Three challenges a day, one out of each row: [what is counted, how many, what it says]. All three done wins one item.
-  const DARES = [[['wins', 3, 'Win 3 levels'], ['wins', 5, 'Win 5 levels']],
-    [['stars', 7, 'Earn 7 stars'], ['stars', 12, 'Earn 12 stars'], ['full', 2, 'Win 2 levels with all three stars']],
-    [['clean', 1, 'Win a level without using items'], ['clean', 3, 'Win 3 levels without using items'], ['fresh', 2, 'Win 2 new levels'], ['fresh', 4, 'Win 4 new levels']]];
+  const DARES = [[['wins', 3, 'Win 3 new levels'], ['wins', 5, 'Win 5 new levels']],
+    [['stars', 7, 'Earn 7 stars on new levels'], ['stars', 12, 'Earn 12 stars on new levels'], ['full', 2, 'Win 2 levels with all three stars']],
+    [['clean', 1, 'Win a new level without using items'], ['clean', 3, 'Win 3 new levels without using items']]];
   const daresOf = day => { const n = Math.round(Date.parse(day+'T00:00:00Z')/864e5); return DARES.map((row, i) => row[(n+i)%row.length]); };
   function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random, puzzles = typeof workshopCampaignData === 'undefined' ? [] : workshopCampaignData.daily.needs} = {}) {
     const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand}; return raise(s); };
@@ -126,7 +126,7 @@ const workshopCampaign = (() => {
       // a section, or a whole world, with every star
       const sec = sectionOf(n), w = worldOf(n); if (stars > had) { if (all3(s, sec*SECTION-SECTION+1, sec*SECTION) && mark(s, 'section-'+sec)) prizes.push({kind:'perfect', name:'section'}, ...plain(s, 'scratch', CLEAN)); if (all3(s, w*WORLD-WORLD+1, w*WORLD) && mark(s, 'world-'+w)) prizes.push({kind:'perfect', name:'world'}, ...Array.from({length:WORLD_TOYS}, () => anyToy(s)).flat()); }
       let stamp = null; if (first || s.completedThrough === LAST) { s.stamps = stars === 3 ? s.stamps+1 : Math.max(0, s.stamps-1); stamp = s.stamps; if (s.stamps === STAMPS) { s.stamps = 0; prizes.push(...plain(s, 'scratch', 1)); } }
-      prizes.push(...dared(s, {stars, items, fresh:first}));
+      prizes.push(...dared(s, {stars, items, fresh:first, better:had < 3 || s.completedThrough >= LAST}));
       prizes.push(...cheer(s, first || stars > had ? stars : 1), ...gather(s, Math.min(first || s.completedThrough === LAST ? 5 : 1, found)));
       commit(s); return {coins, bonus, first, stars, stamp, prizes:heap(prizes), section:first && n % SECTION === 0, world:first && n % WORLD === 0};
     }
@@ -136,9 +136,10 @@ const workshopCampaign = (() => {
 
     // ----- the daily challenges -----
     function dares() { const s = peek(), day = today(), mine = s.dare.day === day ? s.dare : {a:0, b:0, c:0, paid:0}; return {paid:mine.paid, list:daresOf(day).map(([, goal, text], i) => ({text, goal, done:Math.min(goal, mine['abc'[i]])}))}; }
-    // A won round counts towards today's three; the one that completes them brings an item.
-    function dared(s, {stars, items, fresh}) {
-      const day = today(), now = s.dare.day === day ? {...s.dare} : {day, a:0, b:0, c:0, paid:0}, list = daresOf(day), add = {wins:1, stars, full:stars === 3 ? 1 : 0, clean:items ? 0 : 1, fresh:fresh || s.completedThrough >= LAST ? 1 : 0};
+    // Only new levels count (and the day's puzzle), except for three stars, which can also be won on a level that had one or two.
+    // Once every level is won, replays count. The round that completes today's three brings an item.
+    function dared(s, {stars, items, fresh, better}) {
+      const day = today(), now = s.dare.day === day ? {...s.dare} : {day, a:0, b:0, c:0, paid:0}, list = daresOf(day), counts = fresh || s.completedThrough >= LAST, add = {wins:counts ? 1 : 0, stars:counts ? stars : 0, full:stars === 3 && better ? 1 : 0, clean:counts && !items ? 1 : 0};
       list.forEach(([kind, goal], i) => { const k = 'abc'[i]; now[k] = Math.min(goal, now[k]+add[kind]); }); s.dare = now;
       if (now.paid || !list.every(([, goal], i) => now['abc'[i]] >= goal)) return []; now.paid = 1; return plain(s, pick(TOOLS), 1);
     }
@@ -150,7 +151,7 @@ const workshopCampaign = (() => {
     }
     function winPuzzle(moves, items = 0, found = 0) {
       const q = puzzle(); if (!q || !Number.isSafeInteger(moves) || moves < 1) throw Error('No puzzle today'); const stars = rate(items); if (q.done) return {coins:0, bonus:0, first:false, stars, stamp:null, prizes:[], total:q.total};
-      const s = state(), prizes = []; s.puzzle = {...s.puzzle, done:1, total:s.puzzle.total+1}; s.coins += PUZZLE; prizes.push(...plain(s, 'scratch', s.puzzle.total%PUZZLE_BIG ? 1 : 2)); prizes.push(...dared(s, {stars, items, fresh:true}), ...cheer(s, stars), ...gather(s, Math.min(5, found))); commit(s); return {coins:PUZZLE, bonus:0, first:true, stars, stamp:null, prizes:heap(prizes), total:s.puzzle.total};
+      const s = state(), prizes = []; s.puzzle = {...s.puzzle, done:1, total:s.puzzle.total+1}; s.coins += PUZZLE; prizes.push(...plain(s, 'scratch', s.puzzle.total%PUZZLE_BIG ? 1 : 2)); prizes.push(...dared(s, {stars, items, fresh:true, better:true}), ...cheer(s, stars), ...gather(s, Math.min(5, found))); commit(s); return {coins:PUZZLE, bonus:0, first:true, stars, stamp:null, prizes:heap(prizes), total:s.puzzle.total};
     }
 
     // ----- the shop: a few outfits a day, never the ones only an event brings -----

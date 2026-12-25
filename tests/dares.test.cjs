@@ -9,6 +9,12 @@ test('three challenges a day; all three done pays one item, once, and the next d
   now=new Date(2026,7,4,12);g.forget();a.equal(g.dares().paid,0);a.ok(g.dares().list.every(q=>q.done===0));
 });
 test('every challenge can be counted, and an older save without them opens',()=>{
-  for(const k of kinds())a.ok(['wins','stars','full','clean','fresh'].includes(k),k);
+  for(const k of kinds())a.ok(['wins','stars','full','clean'].includes(k),k);
   const m=mem(),g=C.open(m),s=g.state();delete s.dare;m.setItem('toy-workshop.save',JSON.stringify(s));a.equal(C.open(m).state().dare.paid,0);
+});
+test('wins and stars count on new levels only; three stars also on a level that had fewer',()=>{
+  let now=new Date(2026,7,3,12);const m=mem(),g=C.open(m,{clock:()=>now,random:()=>0});g.win(1,9,2);g.win(2,9,0);
+  const day=want=>{for(let d=4;d<40;d++){now=new Date(2026,7,d,12);g.forget();if(g.dares().list[1].text===want)return;}a.fail(want);},done=()=>g.dares().list.map(q=>q.done);
+  day('Win 2 levels with all three stars');g.win(2,9,0);a.deepEqual(done(),[0,0,0],'a level already won with three counts for nothing');
+  g.win(1,9,1);a.equal(done()[1],0,'two stars is not three');g.win(1,9,0);a.deepEqual(done(),[0,1,0],'it had fewer, now three');g.win(3,9,0);a.equal(done()[1],2);a.equal(done()[0],1);
 });
