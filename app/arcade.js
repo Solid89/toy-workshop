@@ -38,10 +38,14 @@ const workshopArcade = (() => {
     const RIM = 87, TURN = 36, ROUND = 8*(RIM-TURN)+TAU*TURN;
     function countdown(events) {
       const e = events[0]; if (retired || !e) { if (!e) F.tick(0, 80, 26); return; }
-      const left = Math.max(0, e.end-Date.now()), part = clamp(left/(e.end-e.start)), soon = left < 864e5, rim = () => { g.beginPath(); g.moveTo(0, -RIM); g.arcTo(RIM, -RIM, RIM, RIM, TURN); g.arcTo(RIM, RIM, -RIM, RIM, TURN); g.arcTo(-RIM, RIM, -RIM, -RIM, TURN); g.arcTo(-RIM, -RIM, RIM, -RIM, TURN); g.closePath(); };
-      g.save(); g.lineCap = 'round'; rim(); g.lineWidth = 15; g.strokeStyle = '#2b1605'; g.stroke(); g.setLineDash([Math.max(1, part*ROUND), ROUND]); g.lineWidth = 9; g.strokeStyle = soon ? '#ff6a4d' : '#b9f25a'; g.stroke(); g.restore();
-      const word = workshopEvents.short(left); g.font = `800 29px ${D.FONT}`; const w = Math.max(82, g.measureText(word).width+34);
-      g.fillStyle = '#8a4f1d'; D.round(g, -w/2, RIM-19, w, 40, 20); g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffd88a'; g.stroke(); D.text(g, word, 0, RIM+2, 29);
+      const left = Math.max(0, e.end-Date.now()), part = clamp(left/(e.end-e.start)), soon = left < 864e5, word = workshopEvents.short(left), step = Math.round(part*200)/200;
+      // drawn once for each step it runs down, not on every frame
+      D.baked(g, ['rim', step, word, soon].join(), [-96, -96, 192, 208], q => {
+        const rim = () => { q.beginPath(); q.moveTo(0, -RIM); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.closePath(); };
+        q.save(); q.lineCap = 'round'; rim(); q.lineWidth = 15; q.strokeStyle = '#2b1605'; q.stroke(); q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.lineWidth = 9; q.strokeStyle = soon ? '#ff6a4d' : '#b9f25a'; q.stroke(); q.restore();
+      q.font = `800 29px ${D.FONT}`; const w = Math.max(82, q.measureText(word).width+34);
+      q.fillStyle = '#8a4f1d'; D.round(q, -w/2, RIM-19, w, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = '#ffd88a'; q.stroke(); D.text(q, word, 0, RIM+2, 29);
+      });
     }
     // A page of the calendar with a block on it.
     function dailyIcon(done) { D.baked(g, 'dailyicon', [-62,-64,124,130], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#fffaf0'; D.round(q, -50, -52, 100, 104, 14); q.fill(); q.shadowColor = 'transparent'; q.save(); D.round(q, -50, -52, 100, 104, 14); q.clip(); q.fillStyle = '#d8342b'; q.fillRect(-50, -52, 100, 26); q.restore(); q.strokeStyle = '#d9e2e6'; q.lineWidth = 6; q.lineCap = 'round'; for (const x of [-26, 26]) { q.beginPath(); q.moveTo(x, -60); q.lineTo(x, -44); q.stroke(); } const b = D.block([[0,0],[0,1],[1,1]], 'purple', 34); q.drawImage(b.c, -34-b.M, -20-b.M); }); if (done) F.tick(34, 36, 20); }
