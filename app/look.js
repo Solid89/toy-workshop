@@ -44,6 +44,25 @@ const workshopLook = (() => {
     }
     g.drawImage(c, x-b.M-PAD, y-b.M-PAD);
   }
+  // The wear the floor has, for anything else: pale rubbed patches, darker stains, scratches and grain, only where something is already drawn.
+  function grime(g, w, h, seed, s, soft = 1) {
+    const R = rnd(seed*7919+13), area = w*h/(s*s); g.save(); g.globalCompositeOperation = 'source-atop';
+    const blot = (n, col, a, lo, hi) => { for (let i = 0; i < n; i++) { const x = R()*w, y = R()*h, r = s*(lo+R()*(hi-lo)), v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${col},${a*soft*(.5+R()*.5)})`); v.addColorStop(1, `rgba(${col},0)`); g.fillStyle = v; g.fillRect(x-r, y-r, r*2, r*2); } };
+    blot(Math.ceil(area*.7), '255,240,215', .24, .15, .7); blot(Math.ceil(area*.9), '35,14,0', .34, .2, .8);
+    g.lineCap = 'round'; for (let i = 0; i < area*5; i++) { const x = R()*w, y = R()*h, a = R()*3.1, len = 3+R()*s*.22; g.strokeStyle = R() > .5 ? `rgba(255,240,215,${.3*soft})` : `rgba(30,10,0,${.34*soft})`; g.lineWidth = .7+R(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x+Math.cos(a)*len*.5+R()*4, y+Math.sin(a)*len*.5, x+Math.cos(a)*len, y+Math.sin(a)*len); g.stroke(); }
+    for (let i = 0; i < w*h/38; i++) { g.fillStyle = R() > .5 ? `rgba(255,240,215,${.16*soft})` : `rgba(20,8,0,${.24*soft})`; g.fillRect(R()*w, R()*h, 1.6, 1.6); }
+    g.restore();
+  }
+  // a square of wear that repeats over the fabric around the board
+  let weave;
+  function cloth() {
+    if (weave) return weave; const N = 512, one = document.createElement('canvas'); one.width = one.height = N; const q = one.getContext('2d'), R = rnd(4242);
+    const wrap = f => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) f(dx, dy); };
+    for (let i = 0; i < 70; i++) { const x = R()*N, y = R()*N, r = 25+R()*90, col = R() > .5 ? '150,200,185' : '0,0,0', a = col === '0,0,0' ? .12+R()*.14 : .04+R()*.06; wrap((dx, dy) => { const v = q.createRadialGradient(x+dx, y+dy, 0, x+dx, y+dy, r); v.addColorStop(0, `rgba(${col},${a})`); v.addColorStop(1, `rgba(${col},0)`); q.fillStyle = v; q.fillRect(x+dx-r, y+dy-r, r*2, r*2); }); }
+    q.lineCap = 'round'; for (let i = 0; i < 260; i++) { const x = R()*N, y = R()*N, a = R()*3.1, len = 5+R()*30, st = R() > .45 ? 'rgba(175,215,200,.12)' : 'rgba(0,0,0,.34)', lw = .8+R(); wrap((dx, dy) => { q.strokeStyle = st; q.lineWidth = lw; q.beginPath(); q.moveTo(x+dx, y+dy); q.lineTo(x+dx+Math.cos(a)*len, y+dy+Math.sin(a)*len); q.stroke(); }); }
+    for (let i = 0; i < 5200; i++) { q.fillStyle = R() > .5 ? 'rgba(200,235,220,.09)' : 'rgba(0,0,0,.26)'; q.fillRect(R()*N, R()*N, 1.8, 1.8); }
+    return weave = one;
+  }
   // a used finish for the item art: speckle, scratches and a darker edge, only where the picture is
   const old = new WeakMap();
   function worn(img) {
@@ -54,5 +73,5 @@ const workshopLook = (() => {
     const v = q.createRadialGradient(c.width*.42, c.height*.38, c.width*.15, c.width/2, c.height/2, c.width*.62); v.addColorStop(0, 'rgba(60,30,0,0)'); v.addColorStop(1, 'rgba(40,18,0,.3)'); q.fillStyle = v; q.fillRect(0, 0, c.width, c.height);
     old.set(img, c); return c;
   }
-  return {floor, under, worn};
+  return {floor, under, worn, grime, cloth};
 })();

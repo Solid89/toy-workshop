@@ -68,6 +68,7 @@ const workshopDraw = (() => {
       fg.globalCompositeOperation='source-atop';fg.drawImage(dark,0,0);fg.drawImage(lit,0,0);
       g.drawImage(face,0,0);
       for(const [x,y] of cells)for(const dx of [.28,.72])for(const dy of [.27,.69])if(!bare.some(b=>x+dx>b[0]&&x+dx<b[2]&&y+dy>b[1]&&y+dy<b[3]))stud(g,M+(x+dx)*s,M+(y+dy)*s,s*.135,p);
+      if(typeof workshopLook==='object')workshopLook.grime(g,W,H,cells.length*31+cells.join('').length+color.length,s);
       return {c,M};
     });
   }
@@ -102,38 +103,22 @@ const workshopDraw = (() => {
   // Light always comes from the screen's top left, whichever way the exit faces.
   const lit=(q,gt,x0,y0,x1,y1,stops)=>{const flip=gt.side==='right'||gt.side==='bottom',v=q.createLinearGradient(...(flip?[x1,y1,x0,y0]:[x0,y0,x1,y1]));stops.forEach(([t,c])=>v.addColorStop(t,c));return v;};
   const IRON='#4d585b',hue=(gt,dim)=>dim?IRON:PAINT[gt.color];   // an exit with no blocks left goes cold and grey
-  // The exits are the pictures in art/exit_*: a plate that sits in the wall and a rail that stands over it. Corners keep their shape and the
-  // middle stretches, so an exit of any length looks right.
-  const RAIL={left:[0,0,.4,1],right:[.6,0,.4,1],top:[0,0,1,.3],bottom:[0,.54,1,.46]},THICK=OUT-9,CAP=.3;
-  // the slot: open toward the board, its walls shaded where light cannot reach and lit on the far lip
-  const PAD=4,hole=(side,[x,y,w,h])=>side==='left'?[x-PAD,y-PAD,w+PAD-1,h+PAD*2,[10,0,0,10]]:side==='right'?[x+1,y-PAD,w+PAD-1,h+PAD*2,[0,10,10,0]]:side==='top'?[x-PAD,y-PAD,w+PAD*2,h+PAD-1,[10,10,0,0]]:[x-PAD,y+1,w+PAD*2,h+PAD-1,[0,0,10,10]];
-  function slot(g,side,r){
-    const [x,y,w,h,c]=hole(side,r);g.save();g.beginPath();g.roundRect(x-2,y-2,w+4,h+4,c);g.fillStyle='rgba(150,215,200,.22)';g.fill();
-    g.beginPath();g.roundRect(x,y,w,h,c);g.fillStyle='#010b0c';g.fill();g.restore();
-  }
-  function walls(g,side,r){   // the leather's edge throws its shadow over whatever sits in the slot
-    const [x,y,w,h,c]=hole(side,r);g.save();g.beginPath();g.roundRect(x,y,w,h,c);g.clip();
-    const shade=(x0,y0,x1,y1,a,rx,ry,rw,rh)=>{const v=g.createLinearGradient(x0,y0,x1,y1);v.addColorStop(0,`rgba(0,0,0,${a})`);v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(rx,ry,rw,rh);};
-    if(side!=='bottom')shade(0,y,0,y+13,.75,x,y,w,13);
-    if(side!=='right')shade(x,0,x+13,0,.75,x,y,13,h);
-    if(side!=='top')shade(0,y+h,0,y+h-7,.45,x,y+h-7,w,7);
-    if(side!=='left')shade(x+w,0,x+w-7,0,.45,x+w-7,y,7,h);
-    g.restore();
-  }
+  // The exits are the pictures in art/exit_*, in two parts: a flat piece lying on the floor and, further out, a longer raised bar resting on
+  // the leather and throwing a heavy shadow. Ends keep their shape and the middle stretches, so an exit of any length looks right.
+  // Where each part is in the picture, as fractions of the picture from the board side outward; and where it lies, from the board's edge outward.
+  const EXIT_SRC={left:[[.38,.62],[0,.4]],right:[[0,.62],[.6,.4]],top:[[.28,.72],[0,.3]],bottom:[[0,.56],[.54,.46]]},LIE=[[-3,44],[35,28]],EXIT_OVER=[-10,10],EXIT_CAP=[.3,.16];
   function exitArt(g,gt,{x,y,w,h,s},dim,rail){
-    const name=dim?'iron':gt.color,img=images['exit_'+gt.side+'_'+name];if(!img)return;const up=gt.side==='left'||gt.side==='right',len=gt.span*s-2,at=gt.start*s+1;
-    const r=gt.side==='left'?[x-THICK+1,y+at,THICK,len]:gt.side==='right'?[x+w-1,y+at,THICK,len]:gt.side==='top'?[x+at,y-THICK+1,len,THICK]:[x+at,y+h-1,len,THICK];
-    if(!rail)slot(g,gt.side,r);
-    baked(g,['exit',gt.side,name,len,+rail].join(),[-10,-8,r[2]+32,r[3]+32],q=>{
-      const W=r[2],H=r[3],sw=img.width,sh=img.height,k=THICK/(up?sw:sh),cap=CAP*(up?sh:sw),end=Math.min(cap*k,len/2),whole=(()=>{
-        const c=canvas(W*2,H*2),t=c.getContext('2d');t.scale(2,2);
-        const part=(s0,sn,d0,dn)=>up?t.drawImage(img,0,s0,sw,sn,0,d0,W,dn):t.drawImage(img,s0,0,sn,sh,d0,0,dn,H),long=up?sh:sw;
-        part(0,cap,0,end);if(len>end*2)part(cap,long-cap*2,end-.5,len-end*2+1);part(long-cap,cap,len-end,end);return c;})();
-      const [fx,fy,fw,fh]=rail?RAIL[gt.side]:[0,0,1,1];
-      q.shadowColor='rgba(0,0,0,.7)';q.shadowBlur=rail?6:0;q.shadowOffsetX=rail?3:0;q.shadowOffsetY=rail?4:0;
-      q.drawImage(whole,fx*W*2,fy*H*2,fw*W*2,fh*H*2,fx*W,fy*H,fw*W,fh*H);
+    const name=dim?'iron':gt.color,img=images['exit_'+gt.side+'_'+name];if(!img)return;const side=gt.side,up=side==='left'||side==='right',part=rail?1:0;
+    const len=gt.span*s+EXIT_OVER[part],at=gt.start*s-EXIT_OVER[part]/2,[from,deep]=LIE[part],[s0,sd]=EXIT_SRC[side][part];
+    const r=side==='left'?[x-from-deep,y+at,deep,len]:side==='right'?[x+w+from,y+at,deep,len]:side==='top'?[x+at,y-from-deep,len,deep]:[x+at,y+h+from,len,deep];
+    baked(g,['exit',side,name,len,part].join(),[-14,-10,r[2]+44,r[3]+44],q=>{
+      const [W,H]=[r[2],r[3]],c=canvas(W*2,H*2),t=c.getContext('2d');t.scale(2,2);
+      const long=up?img.height:img.width,across=up?img.width:img.height,cap=EXIT_CAP[part]*long,end=Math.min(cap*deep/(sd*across),len/2);
+      const put=(a0,an,d0,dn)=>up?t.drawImage(img,s0*across,a0,sd*across,an,0,d0,W,dn):t.drawImage(img,a0,s0*across,an,sd*across,d0,0,dn,H);
+      put(0,cap,0,end);if(len>end*2)put(cap,long-cap*2,end-.5,len-end*2+1);put(long-cap,cap,len-end,end);
+      if(!rail){t.globalCompositeOperation='source-atop';t.fillStyle='rgba(20,6,0,.24)';t.fillRect(0,0,W,H);}
+      q.shadowColor=rail?'rgba(0,0,0,.85)':'rgba(0,0,0,.7)';q.shadowBlur=rail?16:8;q.shadowOffsetX=rail?9:3;q.shadowOffsetY=rail?13:5;q.drawImage(c,0,0,W,H);
     },r[0],r[1]);
-    if(rail)walls(g,gt.side,r);
   }
   function gateFloor(g,gt,board,{dim=false}={}){exitArt(g,gt,board,dim,false);}
   // A closed exit: a slatted door in the exit's own colour, with the number of blocks still to leave on a brass dial.
