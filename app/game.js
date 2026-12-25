@@ -296,8 +296,7 @@ const workshopGame = (() => {
     const state = (p, q) => { const e = p.engine; return {locked:e.isLocked(q.id), screwed:e.isScrewed(q.id), thaw:e.thawLeft(q.id), wrap:e.wrapLeft(q.id), alarm:q.alarm ? e.alarmLeft(q.id) : null, next:q.order ? !e.isWaiting(q.id) : false, token:p.tokens.has(q.id)}; };
     function drawBoard(p, ice, top, dt, aside = 0) {
       const b = p.board, L = p.level, engine = p.engine, pieces = engine.snapshot(), t = now(), sq = (c, r) => [b.x+c*b.s, b.y+r*b.s];
-      const bed = (to, cold) => workshopMech.cut(to, b, L, q => { D.frame(q, b, cold); const tile = D.tile(b.s, cold); for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) q.drawImage(tile, ...sq(x, y)); }); if (ice < 1) bed(g, false); if (ice >= 1) bed(g, true); else if (ice > 0) frost.icy('board', [b.x-90, b.y-78, b.w+184, b.h+160], top, q => bed(q, true), 1, 1, aside);
-      workshopMech.lips(g, b, L);
+      const bed = (to, cold) => { if (L.holes) return workshopMech.shaped(to, b, L, cold, D.tile(b.s, cold)); D.frame(to, b, cold); const tile = D.tile(b.s, cold); for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) to.drawImage(tile, ...sq(x, y)); }; if (ice < 1) bed(g, false); if (ice >= 1) bed(g, true); else if (ice > 0) frost.icy('board', [b.x-90, b.y-78, b.w+184, b.h+160], top, q => bed(q, true), 1, 1, aside);
       if (p.below && !engine.lifted().length) { p.below = false; const up = new Set(L.pieces.filter(q => q.lifted).map(q => q.id)); p.rising = {ids:up, a:tween(calm() ? 1 : 1300, () => { p.rising = null; })}; sfx('door', {rate:.7}); note('Up comes more!'); }
       if (p.below) workshopMech.seam(g, b, L.lift, t);
       // built into the bench

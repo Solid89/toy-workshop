@@ -323,7 +323,7 @@ const workshopDraw = (() => {
     const lampArt=(q,i,fill,col,glow,shine,w,thin)=>{const pts=LAMPS[i](fill);q.lineCap=q.lineJoin='round';q.strokeStyle=col;q.shadowColor=col;q.shadowBlur=glow;stroke(q,pts,w*thin);
       q.shadowBlur=0;q.strokeStyle=`rgba(255,255,255,${shine})`;stroke(q,pts,5*thin);};
     baked(g,'track',FACE,q=>{q.lineCap=q.lineJoin='round';q.strokeStyle='#40372c';for(const lamp of LAMPS)stroke(q,lamp(1),15);});
-    const full=Math.floor(level),ice=frozen?'#4fd8ff':'#ffbc2b';
+    const full=Math.floor(level),ice=frozen?'#4fd8ff':seconds<=10?'#f03a30':'#ffbc2b';
     if(full>1)baked(g,'lamps'+ice+full,FACE,q=>{for(let i=1;i<full;i++)lampArt(q,i,1,ice,14,.45,15,1);});
     for(let i=0;i<Math.min(16,Math.ceil(level));i++){
       if(i>0&&i<full)continue;

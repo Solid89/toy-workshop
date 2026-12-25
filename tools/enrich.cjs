@@ -137,6 +137,7 @@ function shape(entry,most){
   const fixed=new Set([...(L.posts??[]),...(L.barriers??[]),...[...(L.pots??[]),...(L.ratchets??[]),...(L.button?[L.button]:[])].map(p=>[p.column,p.row])].map(key));
   for(const c of L.crates??[])for(let x=c.column;x<c.column+c.width;x++)for(let y=c.row;y<c.row+c.height;y++)fixed.add(key([x,y]));
   if(L.lift)for(let x=L.lift.column;x<L.lift.column+L.lift.width;x++)for(let y=L.lift.row;y<L.lift.row+L.lift.height;y++)fixed.add(key([x,y]));
+  for(const g of L.gates)for(let i=g.start;i<g.start+g.span;i++)fixed.add(key(g.side==='left'?[0,i]:g.side==='right'?[L.columns-1,i]:g.side==='top'?[i,0]:[i,L.rows-1]));
   const holes=[],has=new Set();
   const rim=(x,y)=>x===0||y===0||x===L.columns-1||y===L.rows-1||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has.has(key([x+a,y+b])));
   const corner=(x,y)=>Math.min(x,L.columns-1-x)+Math.min(y,L.rows-1-y);
@@ -146,18 +147,35 @@ function shape(entry,most){
   if(holes.length<2)return false;
   const level={...copy(L),holes};if(!ok(level,entry.replay))return false;entry.level=level;return true;
 }
+// Ice and crates must be earned: three blocks out where the board allows it, never fewer than two. Failing both, the ice or crate goes.
+function earn(entry){
+  const low=l=>l.pieces.some(p=>p.thaw&&p.thaw<3)||(l.crates??[]).some(c=>c.open<3);if(!low(entry.level))return false;
+  const raise=(l,to)=>{for(const p of l.pieces)if(p.thaw&&p.thaw<to)p.thaw=to;for(const c of l.crates??[])if(c.open<to)c.open=to;return l;};
+  const take=(level,replay,drags)=>{const more=drags?Math.max(0,drags.length-entry.par):0;if(drags){entry.drags=drags;entry.par=drags.length;}level.countdownSeconds+=more*4;entry.level=level;entry.replay=replay;};
+  for(const to of [3,2]){
+    const level=raise(copy(entry.level),to);let run=play(level,entry.replay.moves);
+    if(run&&!run.board.snapshot().length){const replay={...entry.replay,moves:run.moves};if(ok(level,replay)){take(level,replay);return true;}}
+    try{G.create(level,shapes);const found=solveDrags(level,shapes,{ms:to===3?2500:5000});if(!found)continue;const replay={...entry.replay,moves:found.drags.flat()};if(ok(level,replay)){take(level,replay,found.drags.map(d=>d.length));return true;}}catch{}
+  }
+  const level=copy(entry.level);for(const p of level.pieces)if(p.thaw<3)delete p.thaw;
+  if(level.crates){const gone=level.crates.filter(c=>c.open<3);level.crates=level.crates.filter(c=>c.open>=3);if(!level.crates.length)delete level.crates;for(const p of level.pieces)if(gone.some(c=>c.id===p.crate))delete p.crate;}
+  const run=play(level,entry.replay.moves);if(run&&!run.board.snapshot().length){const replay={...entry.replay,moves:run.moves};if(ok(level,replay)){take(level,replay);return true;}}
+  const found=solveDrags(level,shapes,{ms:8000}),replay=found&&{...entry.replay,moves:found.drags.flat()};if(replay&&ok(level,replay)){take(level,replay,found.drags.map(d=>d.length));return true;}
+  throw Error('level '+entry.level.number+' still has ice or a crate that opens too soon');
+}
 function enrich(n,stored){
   seed=(n*7919+13)%2147483646+1;for(let i=0;i<5;i++)rand();
   const e=copy(stored),has=[],due=(kind,every)=>n===FROM[kind]||(n>FROM[kind]&&every);
   const tried=(kind,f)=>{if(f())has.push(kind);};
+  const earned=earn(e);
   if(due('t',n%3===0))tried('t',()=>{if(!grow(e,'t'))return false;if(n>=200)grow(e,'t');return true;});
   if(due('z',n%4===1))tried('z',()=>grow(e,'z')||n>=FROM.lift&&lift(e,n,4,'z'));
   if(due('x',n%5===2))tried('x',()=>grow(e,'x')||lift(e,n,4,'x'));
   if(due('lift',n%6===4))tried('lift',()=>lift(e,n,Math.min(7,4+Math.floor(n/250))));
   if(due('rest',n%3===2))tried('rest',()=>rest(e,n>150?2:1));
   if(due('bomb',n%4===3))tried('bomb',()=>bomb(e,n>300&&n%8===7?2:1));
-  if(n!==FROM.shape&&n%3===1||n===FROM.shape||n%3===0)tried('shape',()=>shape(e,n<50?6:10));
-  return has.length?{entry:{...e,has},has}:{entry:null,has};
+  if(n>=FROM.shape&&(n===FROM.shape||n%3!==2))tried('shape',()=>shape(e,n<50?6:10));
+  return has.length||earned?{entry:{...e,has},has}:{entry:null,has};
 }
 module.exports={enrich,FROM};
 // node tools/enrich.cjs from to step  (levels from, from+step, …)   then: node tools/enrich.cjs news
@@ -168,9 +186,13 @@ if(require.main===module&&process.argv[2]==='news'){ // the first level to have 
     const e=JSON.parse(fs.readFileSync(path.join(dir,name))),has=e.level.lift?['lift',...e.has.filter(k=>k!=='lift')]:e.has,first=has.find(k=>!seen.has(k));e.has=has;if(first)seen.add(first);
     e.news=first??null;fs.writeFileSync(path.join(dir,name),JSON.stringify(e)+'\n');if(first)console.log(first,'first on level',parseInt(name));
   }
+}else if(require.main===module&&process.argv[2]==='daily'){ // the daily puzzles keep the same rule about ice and crates
+  const days=path.join(root,'content/daily');let changed=0;
+  for(const name of fs.readdirSync(days).filter(f=>/^\d+\.json$/.test(f))){const e=JSON.parse(fs.readFileSync(path.join(days,name)));if(earn(e)){changed++;fs.writeFileSync(path.join(days,name),JSON.stringify(e)+'\n');}}
+  console.log('daily',changed);
 }else if(require.main===module){
-  const [from=10,to=1000,step=1]=process.argv.slice(2).map(Number),count={};fs.mkdirSync(dir,{recursive:true});
-  for(let n=from;n<=to;n+=step){
+  const [from=1,to=1000,step=1]=process.argv.slice(2).map(Number),count={};fs.mkdirSync(dir,{recursive:true});
+  for(let n=from;n<=to;n+=step){ // levels 1-9 only get the ice and crate rule
     const name=String(n).padStart(3,'0')+'.json',r=enrich(n,JSON.parse(fs.readFileSync(path.join(root,'content/campaign',name))));
     if(!r.entry)continue;
     if(!ok(r.entry.level,r.entry.replay))throw Error('level '+n+' does not play through');

@@ -3,31 +3,35 @@
 const workshopMech = (() => {
   const D = workshopDraw, COLORS = ['#ff3b30', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2'];
   const has = list => new Set((list ?? []).map(c => c.join()));
-  // Draws the bench with the cut-out squares left open, so the leather behind shows through them.
-  function cut(to, b, level, draw) {
-    const holes = level.holes; if (!holes?.length) return draw(to);
-    const edge = (side, at) => level.gates.some(g => g.side === side && at >= g.start && at < g.start+g.span), OUT = 90;
-    to.save(); to.beginPath(); to.rect(-2000, -2000, 6000, 7000);
-    for (const [c, r] of holes) {
-      const l = c === 0 && !edge('left', r) ? OUT : 0, rt = c === b.columns-1 && !edge('right', r) ? OUT : 0, t = r === 0 && !edge('top', c) ? OUT : 0, bt = r === b.rows-1 && !edge('bottom', c) ? OUT : 0;
-      to.rect(b.x+c*b.s-l, b.y+r*b.s-t, b.s+l+rt, b.s+t+bt);
+  // The outline of the squares a shaped board keeps, as closed loops of corners (in squares), the board on the right of the way round.
+  function outline(b, level) {
+    const gone = has(level.holes), on = (c, r) => c >= 0 && r >= 0 && c < b.columns && r < b.rows && !gone.has(c+','+r), next = new Map(), add = (x, y, X, Y) => { const k = x+','+y; if (!next.has(k)) next.set(k, []); next.get(k).push([X, Y]); };
+    for (let c = 0; c < b.columns; c++) for (let r = 0; r < b.rows; r++) if (on(c, r)) {
+      if (!on(c, r-1)) add(c, r, c+1, r); if (!on(c+1, r)) add(c+1, r, c+1, r+1); if (!on(c, r+1)) add(c+1, r+1, c, r+1); if (!on(c-1, r)) add(c, r+1, c, r);
     }
-    to.clip('evenodd'); draw(to); to.restore();
+    const loops = [];
+    while (next.size) {
+      let [k] = next.keys(), at = k.split(',').map(Number); const loop = [];
+      while (next.has(k)) { const list = next.get(k), to = list.pop(); if (!list.length) next.delete(k); loop.push(at); at = to; k = at.join(); }
+      loops.push(loop.filter((p, i) => { const q = loop[(i+loop.length-1)%loop.length], n = loop[(i+1)%loop.length]; return (p[0]-q[0])*(n[1]-p[1]) !== (p[1]-q[1])*(n[0]-p[0]); }));
+    }
+    return loops;
   }
-  // The leather lip round each cut.
-  function lips(g, b, level) {
-    const gone = has(level.holes); if (!gone.size) return;
-    g.save(); g.lineCap = 'round';
-    for (const [w, style] of [[16, 'rgba(0,0,0,.45)'], [11, '#13686a'], [2.5, 'rgba(190,240,225,.5)']]) {
-      g.lineWidth = w; g.strokeStyle = style; g.beginPath();
-      for (let c = 0; c < b.columns; c++) for (let r = 0; r < b.rows; r++) {
-        if (gone.has(c+','+r)) continue;
-        const x = b.x+c*b.s, y = b.y+r*b.s;
-        if (gone.has((c-1)+','+r)) { g.moveTo(x, y); g.lineTo(x, y+b.s); } if (gone.has((c+1)+','+r)) { g.moveTo(x+b.s, y); g.lineTo(x+b.s, y+b.s); }
-        if (gone.has(c+','+(r-1))) { g.moveTo(x, y); g.lineTo(x+b.s, y); } if (gone.has(c+','+(r+1))) { g.moveTo(x, y+b.s); g.lineTo(x+b.s, y+b.s); }
-      }
-      g.stroke();
+  // One path round the board, `d` out from the squares, with rounded corners.
+  function path(g, b, loops, d) {
+    g.beginPath();
+    for (const loop of loops) {
+      const n = loop.length, pts = loop.map((p, i) => { const q = loop[(i+n-1)%n], m = loop[(i+1)%n], inX = Math.sign(p[0]-q[0]), inY = Math.sign(p[1]-q[1]), outX = Math.sign(m[0]-p[0]), outY = Math.sign(m[1]-p[1]); return [b.x+p[0]*b.s+d*(inY+outY), b.y+p[1]*b.s-d*(inX+outX)]; });
+      const mid = (p, q) => [(p[0]+q[0])/2, (p[1]+q[1])/2]; g.moveTo(...mid(pts[n-1], pts[0]));
+      pts.forEach((p, i) => g.arcTo(...p, ...mid(p, pts[(i+1)%n]), Math.max(6, Math.min(30, d*.8)))); g.closePath();
     }
+  }
+  function shaped(g, b, level, ice, tile) {
+    const loops = outline(b, level), fill = (d, style) => { path(g, b, loops, d); g.fillStyle = style; g.fill(); }, line = (d, width, style, dash = []) => { path(g, b, loops, d); g.lineWidth = width; g.strokeStyle = style; g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+    const leather = g.createLinearGradient(b.x, b.y-40, b.x+b.w*.4, b.y+b.h+40); for (const [at, c] of ice ? [[0, '#1d6b80'], [1, '#0b3f52']] : [[0, '#145a58'], [1, '#0a3537']]) leather.addColorStop(at, c);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 22; g.shadowOffsetY = 10; fill(34, '#05191b'); g.shadowColor = 'transparent';
+    fill(31, leather); line(30, 2.5, 'rgba(170,230,215,.28)'); line(20, 3.5, '#e6d3a3', [11, 9]); line(8, 7, '#06292b'); line(10.5, 2, 'rgba(170,230,215,.22)'); fill(5, '#012624');
+    for (let r = 0; r < b.rows; r++) for (let c = 0; c < b.columns; c++) if (!level.holes.some(h => h[0] === c && h[1] === r)) g.drawImage(tile, b.x+c*b.s, b.y+r*b.s, b.s, b.s);
     g.restore();
   }
   // Where a shutter lies over an exit.
@@ -78,5 +82,5 @@ const workshopMech = (() => {
     g.drawImage(pad, x-b.M, y-b.M);
     const u = (t/1300)%1; g.save(); g.globalAlpha = Math.sin(u*Math.PI)*.85; workshopStars.star(g, x+s*.3+u*s*.6, y+s*.3, s*.11); g.restore();
   }
-  return {cut, lips, shutter, seam, shaft, bomb, rainbow};
+  return {shaped, shutter, seam, shaft, bomb, rainbow};
 })();
