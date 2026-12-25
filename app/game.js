@@ -57,7 +57,7 @@ const workshopGame = (() => {
     function hide(p, many) {
       const e = many && save().live().find(e => e.token); p.tokens = new Set(); if (!e) return; const plain = p.engine.snapshot().filter(q => !['inner', 'core', 'movement', 'order', 'raw', 'turns', 'alarm', 'bonus', 'gold', 'driver', 'keyId', 'lockId', 'screwed', 'thaw', 'wrap', 'crate', 'tied'].some(k => q[k]) && D.SIGNS[q.color]); let r = (p.level.number*2654435761 ^ (e.token.i+1)*40503) >>> 0; const roll = () => { r = (Math.imul(r, 1664525)+1013904223) >>> 0; return r/4294967296; };
       const L = p.level, signs = p.engine.snapshot().length-plain.length+['crates', 'pots', 'ratchets', 'posts', 'barriers'].reduce((n, k) => n+(L[k]?.length ?? 0), 0)+(L.button ? 1 : 0), n = signs >= BUSY ? 1 : many;
-      p.token = e.token.i; for (let i = 0; i < n && plain.length; i++) p.tokens.add(plain.splice(Math.floor(roll()*plain.length), 1)[0].id);
+      p.token = e.token.i; p.jar = {was:save().peek().tokens?.[e.key] ?? 0, again:!p.daily && p.n <= save().peek().completedThrough, landedAt:-1e9}; for (let i = 0; i < n && plain.length; i++) p.tokens.add(plain.splice(Math.floor(roll()*plain.length), 1)[0].id);
     }
     function leave() { play = null; anims = []; }
     // A new attempt: every block, a full clock and three stars.
@@ -164,7 +164,7 @@ const workshopGame = (() => {
       for (const id of r.opened ?? []) { p.doors.set(id, tween(620)); sfx('door'); news[3] = 'Exit open'; }
       for (const id of r.unbolted ?? []) { p.bolts.set(id, tween(700)); news[2] = 'Exit unlocked'; }
       if (r.driver) { sfx('screw'); news[1] = 'Unscrewed'; } if (r.keyId) { sfx('unlock'); news[2] ??= 'Lock opened'; } if (piece.alarm) sfx('calmed');
-      if (r.bonus && !p.given.has(piece.id) && p.session.addTime(r.bonus, () => true)) { p.given.add(piece.id); p.gain = {ms:r.bonus*1000, a:tween(1000, () => { p.gain = null; })}; pop(p, '+' + r.bonus + 's', gate, '#8ff0a8'); sfx('bonus'); } if (p.tokens.has(piece.id)) { const [x, y] = X.mouth(gate, p.board); p.found++; p.loot.push({i:p.token, x:Math.max(150, Math.min(874, x)), y, t0:now()}); sfx('coin'); }
+      if (r.bonus && !p.given.has(piece.id) && p.session.addTime(r.bonus, () => true)) { p.given.add(piece.id); p.gain = {ms:r.bonus*1000, a:tween(1000, () => { p.gain = null; })}; pop(p, '+' + r.bonus + 's', gate, '#8ff0a8'); sfx('bonus'); } if (p.tokens.has(piece.id)) { const [x, y] = X.mouth(gate, p.board); p.found++; p.loot.push({i:p.token, x:Math.max(30, Math.min(994, x)), y, t0:now()}); sfx('coin'); }
       if (piece.gold) { p.gold += workshopGuide.GOLD; pop(p, '+' + workshopGuide.GOLD, gate, '#ffd65c'); sfx('gold'); }
       const text = news.find(Boolean); if (text) note(text);
     }
@@ -240,7 +240,7 @@ const workshopGame = (() => {
         for (const right of [0, 1]) { const m = D.canvas(260, h), y = m.getContext('2d'), v = y.createLinearGradient(right ? 0 : 260, 0, right ? 80 : 180, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); y.drawImage(c, right ? 764 : 0, 0, 260, h, 0, 0, 260, h); y.globalCompositeOperation = 'destination-in'; y.fillStyle = v; y.fillRect(0, 0, 260, h); const x = right ? 764+out : -out; q.globalCompositeOperation = 'destination-out'; const w = q.createLinearGradient(right ? x : x+260, 0, right ? x+80 : x+180, 0); w.addColorStop(0, 'rgba(0,0,0,0)'); w.addColorStop(1, '#000'); q.fillStyle = w; q.fillRect(x, 0, 260, h); q.globalCompositeOperation = 'source-over'; q.drawImage(m, x, 0); } });
       if (solid) rime(g); else if (!bare) for (const [i, edge] of [[-out, 0, 200, h], [824+out, 0, 200, h], [200-out, h-170, 624+2*out, 170], [200-out, 0, 624+2*out, 60+s.head]].entries()) frost.icy('frost'+i, edge, 0, rime, .7);   // it only touches the edges
       if (p.thawing) { g.save(); g.translate(seat.board, 0); frost.water(ice, p.board, wideOn ? {...s, head:-9e3} : s); g.restore(); } if (p.lost && !wideOn) lose();
-      within(seat.head, () => drawFalls(p, s)); if (p.word) { const u = t-p.word.t0, ms = p.word.ms ?? 2100, k = calm() ? 1 : u < 420 ? workshopStage.spring(u/420) : u > ms-140 ? (ms-u)/140 : 1; if (u > ms) p.word = null; else within([seat.head[0]+704*seat.head[2], 204*seat.head[2]+s.head, Math.min(1, seat.head[2]*1.35)], () => F.bubble(p.word.text, 0, 0, k, {size:33, wide:330, side:-1})); }
+      if (p.jar) drawJar(p, s, seat, t); within(seat.head, () => drawFalls(p, s)); if (p.word) { const u = t-p.word.t0, ms = p.word.ms ?? 2100, k = calm() ? 1 : u < 420 ? workshopStage.spring(u/420) : u > ms-140 ? (ms-u)/140 : 1; if (u > ms) p.word = null; else within([seat.head[0]+704*seat.head[2], 204*seat.head[2]+s.head, Math.min(1, seat.head[2]*1.35)], () => F.bubble(p.word.text, 0, 0, k, {size:33, wide:330, side:-1})); }
       if (tick.state === 'ready' && !tick.suspended && !p.yawned && t-p.idleAt > YAWN) { p.yawned = true; p.robot.poke('wave', t); p.word = {text:'Take your time… yaaawn.', t0:t}; sfx('bot_yawn'); } const msg = t < p.noteUntil ? p.note : ''; if (msg) { g.font = `800 30px ${D.FONT}`; const w = g.measureText(msg).width+48; within([seat.mid, seat.note, Math.min(1, seat.room/w)], () => { g.fillStyle = 'rgba(3,24,28,.92)'; D.round(g, -w/2, -26, w, 50, 25); g.fill(); D.text(g, msg, 0, 0, 30); }); }
     }
     // What the running clock drives: two-colour exits, and the last ten seconds.
@@ -252,6 +252,17 @@ const workshopGame = (() => {
     // The painted header stops at the sides of a phone. On a wider screen its edges, and the light falling across it, melt into the leather.
     const edged = key => { const im = D.images[key], low = env.wide(); return env.side() < 4 ? im : D.memo('edged'+low+key, () => { const w = im.width, h = im.height, c = D.canvas(w, h), q = c.getContext('2d'), wash = (x0, x1, y0, y1) => { const m = D.canvas(w, h), z = m.getContext('2d'), v = z.createLinearGradient(x0, 0, x1, 0), u = z.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, '#000'); v.addColorStop(.35, 'rgba(0,0,0,.72)'); v.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = v; z.fillRect(0, 0, w, h); u.addColorStop(0, 'rgba(0,0,0,0)'); u.addColorStop(1, '#000'); z.globalCompositeOperation = 'destination-in'; z.fillStyle = u; z.fillRect(0, 0, w, h); q.drawImage(m, 0, 0); };
       q.drawImage(im, 0, 0); q.globalCompositeOperation = 'destination-out'; wash(0, 66, -2, -1); wash(0, 330, 112, 190); wash(w, w-(low ? 150 : 50), -2, -1); if (low) { const v = q.createLinearGradient(0, h, 0, h-150); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, 0, w, h); } return c; }); };
+    // The collectibles: each lifts off its block's exit, floats across and drops into the jar beside the clock.
+    const JAR = {x:142, y:400, w:138}, FLIGHT = 950;
+    function drawJar(p, s, seat, t) {
+      const [hx, hy, k] = seat.head, to = [hx+JAR.x*k, hy+s.head+(JAR.y-JAR.w)*k], icon = (x, y, z) => F.token(p.token, x, y, z);
+      p.loot = p.loot.filter(f => { if (t-f.t0 < (calm() ? 250 : FLIGHT)) return true; p.jar.landedAt = t; sfx('put'); return false; });
+      const lot = workshopEvents.LOT, was = p.jar.was, n = was+Math.max(0, (p.jar.again ? Math.min(1, p.found) : p.found)-p.loot.length), of = (Math.floor(was/lot)+1)*lot, bump = calm() ? 0 : Math.max(0, Math.sin(Math.PI*Math.min(1, (t-p.jar.landedAt)/260)));
+      within(seat.head, () => workshopJar.draw(g, D, icon, {...JAR, y:JAR.y+s.head, n, of, bump}));
+      for (const f of p.loot) { if (calm()) continue; const u = (t-f.t0)/FLIGHT, pop = Math.min(1, u/.22), v = Math.max(0, (u-.22)/.78), e = v*v*(3-2*v), x0 = f.x+seat.board, y0 = f.y+s.board;
+        const x = x0+(to[0]-x0)*e, y = y0-70*ease(pop)*(1-e)+(to[1]-y0)*e-170*Math.sin(Math.PI*e), z = (70+55*Math.sin(Math.PI*Math.min(1, u*1.5)))*(1-.45*Math.max(0, (v-.8)/.2));
+        g.save(); g.translate(x, y); g.rotate(e*Math.PI*2); g.shadowColor = 'rgba(255,220,120,.9)'; g.shadowBlur = 18; icon(0, 0, z); g.restore(); }
+    }
     function drawHead(p, snap, ice, s, cog) {
       const solid = ice >= 1, bare = ice <= 0, t = now(), eager = snap.state === 'ready' && !snap.suspended ? Math.max(0, t-p.idleAt-WAIT) : 0, robot = p.robot.update(snap, p.level.countdownSeconds, {now:t, look:p.lost ? mourn(p) : gaze(p), calm:calm(), hold:p.grief, wait:eager}), early = p.lost && bare;
       // the moves and stars sit on a plate of their own; the robot passes in front of it on his way out
@@ -307,8 +318,6 @@ const workshopGame = (() => {
       }
       drawEffects(p, b, pieces, at, sq); if (L.misty) X.mist(g, b, gates.filter(gt => !p.retired.has(gt.id)), t, p.seen);
       if (L.dark) { const to = p.lampTo ?? [b.x+b.w/2, b.y+b.h/2], k = calm() ? 1 : 1-Math.exp(-dt/70); p.lamp = p.lamp ? [p.lamp[0]+(to[0]-p.lamp[0])*k, p.lamp[1]+(to[1]-p.lamp[1])*k] : to; const lift = p.result === 'won' ? 1 : 0; if (!lift) X.dark(g, b, p.lamp, gates.filter(gt => !p.retired.has(gt.id)), calm() ? 0 : t, gt => gt.color); }
-      // a token won jumps out of the exit and hangs there for a moment
-      p.loot = p.loot.filter(f => { const u = (t-f.t0)/1300; if (u >= 1) return false; const k = calm() ? 1 : workshopStage.spring(Math.min(1, u*2.4)), y = f.y-30-100*ease(Math.min(1, u*1.3)); g.save(); g.globalAlpha = Math.min(1, 3.5*(1-u)); F.token(f.i, f.x-26, y, 92*k); D.text(g, '+1', f.x+48, y+4, 50*k, '#ffe27a'); g.restore(); return true; });
       for (const f of p.pops) { const u = prog(f.a); g.globalAlpha = Math.min(1, 3*(1-u)); D.text(g, f.text, f.x, f.y-18-70*ease(u), 52*workshopStage.spring(Math.min(1, u*3)), f.color); g.globalAlpha = 1; }
     }
     function drawEffects(p, b, pieces, at, sq) {

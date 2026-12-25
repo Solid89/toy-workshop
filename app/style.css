@@ -77,3 +77,11 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #save-status:empty{display:none}
 @media (max-height:720px){#stars{height:88px}#stickers{--z:.82}dialog h2{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#stickers .sticker,#stickers .sticker.on{transition:none;animation:none}}
+/* A won level: stars are never by themselves, and the way on is through an exit */
+#stars[aria-label*=star]{position:relative;border-radius:56px;background:linear-gradient(#052a2e,#0a3a3e);box-shadow:inset 0 3px 10px #0008,0 0 0 3px #c99a48,0 4px 0 3px #0005}
+#stars[aria-label*=star]::after{content:'';position:absolute;inset:7px;border-radius:50px;border:2px dashed #e8d6ad99}
+#dialog-actions .gates{display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:2px 8px}
+#dialog-actions .gates canvas{grid-column:1/-1;width:min(100%,calc(var(--cells)*40px));height:auto;touch-action:none;cursor:grab}
+#dialog-actions .gates button{min-height:44px;width:100%;border:0;background:none;box-shadow:none;text-shadow:0 2px 0 #0008;color:#bfe0ff;font-size:21px}
+#dialog-actions .gates button.go{color:#ffd65c}
+@media (max-height:720px){#dialog-actions .gates canvas{width:min(100%,calc(var(--cells)*29px))}}
