@@ -41,31 +41,38 @@ const workshopDraw = (() => {
       if(has.has(x+','+(y+1))){g.fillRect(X+inset,Y+s/2,s-2*inset,s);}
       if(has.has((x+1)+','+y)&&has.has(x+','+(y+1))&&has.has((x+1)+','+(y+1)))g.fillRect(X+s/2,Y+s/2,s,s);
     }
+    // where three squares meet at a point, the inside corner is filled in as a curve
+    const R=Math.min(s*.22,radius*1.5),done=new Set();
+    for(const [x,y] of cells)for(const [vx,vy] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){
+      if(done.has(vx+','+vy))continue;done.add(vx+','+vy);const gone=[[-1,-1],[0,-1],[-1,0],[0,0]].filter(([i,j])=>!has.has((vx+i)+','+(vy+j)));if(gone.length!==1)continue;
+      const sx=gone[0][0]?-1:1,sy=gone[0][1]?-1:1,cx=ox+vx*s-sx*inset,cy=oy+vy*s-sy*inset;
+      g.beginPath();g.moveTo(cx-sx,cy-sy);g.lineTo(cx+sx*R,cy-sy);g.lineTo(cx+sx*R,cy);g.arcTo(cx,cy,cx,cy+sy*R,R);g.lineTo(cx-sx,cy+sy*R);g.closePath();g.fill();
+    }
   }
   function layer(w,h,cells,s,inset,radius,ox,oy,fill){
     const c=canvas(w,h),g=c.getContext('2d');g.fillStyle='#000';silhouette(g,cells,s,inset,radius,ox,oy);
     g.globalCompositeOperation='source-in';g.fillStyle=fill(g);g.fillRect(0,0,w,h);return c;
   }
   function stud(g,x,y,r,color){
-    g.fillStyle=mix(color,'#000000',.38);g.globalAlpha=.55;g.beginPath();g.arc(x+r*.14,y+r*.34,r*1.03,0,7);g.fill();g.globalAlpha=1;
-    g.fillStyle=mix(color,'#000000',.2);g.beginPath();g.arc(x,y+r*.17,r,0,7);g.fill();
-    const gr=g.createLinearGradient(x-r,y-r,x+r,y+r);gr.addColorStop(0,mix(color,'#ffffff',.42));gr.addColorStop(.55,mix(color,'#ffffff',.1));gr.addColorStop(1,color);
-    g.fillStyle=gr;g.beginPath();g.arc(x,y-r*.06,r*.93,0,7);g.fill();
-    g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=Math.max(1,r*.13);g.beginPath();g.arc(x,y-r*.06,r*.72,3.5,4.9);g.stroke();
+    const soft=(cx,cy,r0,r1,c0,c1)=>{const v=g.createRadialGradient(cx,cy,r0,cx,cy,r1);v.addColorStop(0,c0);v.addColorStop(1,c1);g.fillStyle=v;g.beginPath();g.arc(cx,cy,r1,0,7);g.fill();};
+    soft(x+r*.28,y+r*.42,r*.6,r*1.45,'rgba(0,0,0,.36)','rgba(0,0,0,0)');
+    const gr=g.createLinearGradient(x-r*.7,y-r*.7,x+r*.7,y+r*.8);gr.addColorStop(0,mix(color,'#ffffff',.24));gr.addColorStop(.5,mix(color,'#ffffff',.05));gr.addColorStop(1,mix(color,'#000000',.14));
+    g.fillStyle=gr;g.beginPath();g.arc(x,y,r*.96,0,7);g.fill();
+    soft(x-r*.32,y-r*.36,0,r*.6,'rgba(255,255,255,.34)','rgba(255,255,255,0)');
   }
   // Glossy raised block: shadow, side wall, lit top face, rim light and four studs per cell.
   // `bare`: areas [x0,y0,x1,y1] in cells that are moulded without studs, to carry an emblem.
   function block(cells,color,s,bare=[]){
     return memo('b'+color+s+cells.join(';')+'|'+bare.join(';'),()=>{
       const p=PAINT[color]??color,w=(Math.max(...cells.map(c=>c[0]))+1)*s,h=(Math.max(...cells.map(c=>c[1]))+1)*s,M=16;
-      const W=w+2*M,H=h+2*M,c=canvas(W,H),g=c.getContext('2d'),inset=s*.035,rad=s*.15,depth=s*.085;
+      const W=w+2*M,H=h+2*M,c=canvas(W,H),g=c.getContext('2d'),inset=s*.035,rad=s*.19,depth=s*.085;
       const shape=(fill)=>layer(W,H,cells,s,inset,rad,M,M,fill);
       g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=s*.1;g.shadowOffsetY=s*.09;g.drawImage(shape(()=>mix(p,'#000000',.45)),0,0);g.restore();
       const face=shape(q=>{const gr=q.createLinearGradient(M,M,M+w*.3,M+h);gr.addColorStop(0,mix(p,'#ffffff',.14));gr.addColorStop(.5,p);gr.addColorStop(1,mix(p,'#000000',.08));return gr;});
       const fg=face.getContext('2d');
       const rim=(dy,dx,style)=>{const r=shape(()=>style),q=r.getContext('2d');q.globalCompositeOperation='destination-out';q.drawImage(face,dx,dy);return r;};
-      const lit=rim(s*.05,s*.035,'rgba(255,255,255,.55)'),dark=rim(-depth,-s*.02,mix(p,'#000000',.3));
-      fg.globalCompositeOperation='source-atop';fg.drawImage(dark,0,0);fg.drawImage(lit,0,0);
+      const shade=[1.9,1.55,1.2,.9,.6,.35].map(k=>rim(-depth*k,-depth*k*.6,mix(p,'#000000',.62))),glow=[1.7,1.25,.85,.5,.25].map(k=>rim(depth*k,depth*k*.75,'#ffffff'));
+      fg.globalCompositeOperation='source-atop';for(const r of shade){fg.globalAlpha=.2;fg.drawImage(r,0,0);}for(const r of glow){fg.globalAlpha=.15;fg.drawImage(r,0,0);}fg.globalAlpha=1;
       g.drawImage(face,0,0);
       for(const [x,y] of cells)for(const dx of [.28,.72])for(const dy of [.27,.69])if(!bare.some(b=>x+dx>b[0]&&x+dx<b[2]&&y+dy>b[1]&&y+dy<b[3]))stud(g,M+(x+dx)*s,M+(y+dy)*s,s*.135,p);
       if(typeof workshopLook==='object')workshopLook.grime(g,W,H,cells.length*31+cells.join('').length+color.length,s);

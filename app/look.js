@@ -27,7 +27,8 @@ const workshopLook = (() => {
       g.strokeStyle = 'rgba(190,240,225,.14)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x+6, y+H-8); g.lineTo(x+6, y+6); g.lineTo(x+W-8, y+6); g.stroke();
       g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x+W-3, y+6); g.lineTo(x+W-3, y+H-3); g.lineTo(x+6, y+H-3); g.stroke();
       for (let i = 0; i < w*2; i++) for (let j = 0; j < h*2; j++) { const cx = x+s*(.27+i*.46+(i > 1 ? .08 : 0)), cy = y+s*(.27+j*.46+(j > 1 ? .08 : 0)), rr = s*.105;
-        g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(cx+3, cy+4, rr, 0, 7); g.fill(); const u = g.createLinearGradient(cx-rr, cy-rr, cx+rr, cy+rr); u.addColorStop(0, `hsl(${hue},42%,${l+11}%)`); u.addColorStop(1, `hsl(${hue},55%,${l-3}%)`); g.fillStyle = u; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); }
+        const sh = g.createRadialGradient(cx+3, cy+4, rr*.5, cx+3, cy+4, rr*1.5); sh.addColorStop(0, 'rgba(0,0,0,.4)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.beginPath(); g.arc(cx+3, cy+4, rr*1.5, 0, 7); g.fill();
+        const u = g.createLinearGradient(cx-rr, cy-rr, cx+rr, cy+rr); u.addColorStop(0, `hsl(${hue},42%,${l+7}%)`); u.addColorStop(1, `hsl(${hue},55%,${l-2}%)`); g.fillStyle = u; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); }
       g.save(); g.beginPath(); g.roundRect(x+2, y+2, W-4, H-4, s*.1); g.clip(); g.translate(x+W/2, y+H/2); g.rotate((R()*4|0)*Math.PI/2); g.scale(R() < .5 ? -1 : 1, 1);
       // a window of the sheet that no other piece is likely to share, never wrapping round inside one piece
       const span = Math.ceil(Math.max(W, H)), room = Math.max(1, 512-span); g.drawImage(leather(), R()*room|0, R()*room|0, span, span, -span/2, -span/2, span, span); g.restore();
@@ -100,6 +101,14 @@ const workshopLook = (() => {
     const R = rnd(seed*7919+13), ox = R()*512|0, oy = R()*512|0; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .6*soft; g.translate(-ox, -oy); g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(ox, oy, w, h); g.restore();
   }
   const cloth = () => leather();
+  let calm;
+  function haze() {
+    if (calm) return calm; const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d'); let seed = 71; const R = () => (seed = seed*16807%2147483647)/2147483647;
+    // soft patches only, each drawn again across the edges so that the repeat does not show
+    for (let i = 0; i < 150; i++) { const x = R()*n, y = R()*n, r = 26+R()*58, ink = i%2 ? '120,190,180' : '0,8,10', a = (i%2 ? .05 : .13)*(.5+R());
+      for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) { if (x+dx+r < 0 || x+dx-r > n || y+dy+r < 0 || y+dy-r > n) continue; const v = q.createRadialGradient(x+dx, y+dy, 0, x+dx, y+dy, r); v.addColorStop(0, `rgba(${ink},${a})`); v.addColorStop(1, `rgba(${ink},0)`); q.fillStyle = v; q.fillRect(x+dx-r, y+dy-r, 2*r, 2*r); } }
+    return calm = c;
+  }
   // a used finish for the item art: speckle, scratches and a darker edge, only where the picture is
   const old = new WeakMap();
   function worn(img) {
@@ -109,5 +118,5 @@ const workshopLook = (() => {
     const v = q.createRadialGradient(c.width*.42, c.height*.38, c.width*.15, c.width/2, c.height/2, c.width*.62); v.addColorStop(0, 'rgba(60,30,0,0)'); v.addColorStop(1, 'rgba(40,18,0,.3)'); q.fillStyle = v; q.fillRect(0, 0, c.width, c.height);
     old.set(img, c); return c;
   }
-  return {floor, bezel, under, worn, grime, cloth};
+  return {floor, bezel, under, worn, grime, cloth, haze};
 })();
