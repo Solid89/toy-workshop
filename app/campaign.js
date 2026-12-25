@@ -80,18 +80,22 @@ const workshopCampaign = (() => {
     // Which of his cheering lines comes next: they go round, also from one day to the next.
     function pep() { const s = state(), n = s.pep; s.pep = n+1; commit(s); return n; }
     const mark = (s, k) => { if (s.marks[k]) return false; s.marks = {...s.marks, [k]:1}; return true; };
-    const live = () => events.active(clock(), peek().days, isMan(peek()));
+    // finished with: every prize won and, for what the screens show, celebrated too. A month is never finished with: its tokens go on.
+    const live = () => events.active(clock(), peek().days, isMan(peek()), e => e.kind !== 'month' && whole(e) && peek().feted[e.key]);
     // Stars go to the events in turn: the first takes what it still needs, the rest goes on to the next, and the month comes last. Each rung is paid once, in the commit that reaches it.
     // An event is whole once its last prize is won. `running` are the ones with something left to win; `unfeted` the whole ones still waiting for their party.
     const top = e => e.prizes.at(-1)[0], whole = e => (peek().events[e.key] ?? 0) >= top(e), running = () => { const all = live(); return [...all.filter(e => !whole(e)), ...all.filter(e => whole(e) && e.token)]; },   // a month goes on for its tokens
       unfeted = () => live().filter(e => whole(e) && !peek().feted[e.key]);
     const fete = key => { const s = state(); s.feted = {...s.feted, [key]:1}; commit(s); };
-    function cheer(s, stars) { return events.active(clock(), s.days, isMan(s)).flatMap((e, i, all) => { const was = s.events[e.key] ?? 0, take = i === all.length-1 ? stars : Math.min(stars, Math.max(0, top(e)-was)), now = was+take; if (!take) return []; stars -= take; s.events = {...s.events, [e.key]:now}; return [{kind:'event', id:e.id, key:e.key, name:e.name, amount:take, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))]; }); }
+    // one event at a time: what a finished one has no room for goes on to the one that was waiting
+    function cheer(s, stars) { const out = []; while (stars > 0) { const e = events.active(clock(), s.days, isMan(s), q => q.kind !== 'month' && (s.events[q.key] ?? 0) >= top(q))[0]; if (!e) break;
+      const was = s.events[e.key] ?? 0, take = e.kind === 'month' ? stars : Math.min(stars, top(e)-was), now = was+take; stars -= take; s.events = {...s.events, [e.key]:now};
+      out.push({kind:'event', id:e.id, key:e.key, name:e.name, amount:take, points:now, whole:was < top(e) && now >= top(e)}, ...e.prizes.filter(([need]) => was < need && need <= now).flatMap(([, kind, k]) => (kind === 'toy' ? giveToy : giveItem)(s, k)).map(p => ({...p, event:e.id}))); } return out; }
     // What the workshop greets her with today, once: on the day of a holiday itself, her birthday or the anniversary.
     const holiday = () => events.greetings(clock(), peek().days, isMan(peek())).find(e => !peek().feted['day-'+e.key]) ?? null, greet = key => fete('day-'+key);
     // The month's tokens carried home on the blocks, one for one.
     function gather(s, n) {
-      const on = events.active(clock(), s.days, isMan(s)), e = on.find(q => q.token); if (!e || n < 1) return []; const was = s.tokens[e.key] ?? 0, now = was+n, got = [{kind:'token', i:e.token.i, id:e.id, key:e.key, amount:n, points:now}]; s.tokens = {...s.tokens, [e.key]:now};
+      const e = events.active(clock(), s.days, isMan(s), q => q.kind !== 'month' && (s.events[q.key] ?? 0) >= top(q)).find(q => q.token); if (!e || n < 1) return []; const was = s.tokens[e.key] ?? 0, now = was+n, got = [{kind:'token', i:e.token.i, id:e.id, key:e.key, amount:n, points:now}]; s.tokens = {...s.tokens, [e.key]:now};
       for (let k = Math.floor(was/events.LOT); k < Math.floor(now/events.LOT); k++) { const [kind, many] = LOTS[k%LOTS.length]; got.push(...plain(s, kind === 'tool' ? TOOLS[Math.floor(k/LOTS.length)%3] : kind, many)); }
       if (now >= events.GOLDEN && !s.shelf[e.token.toy]) got.push(...giveToy(s, e.token.toy).map(p => ({...p, event:e.id}))); return got;
     }

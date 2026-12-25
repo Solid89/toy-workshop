@@ -100,19 +100,19 @@ test('another idea costs nothing and pays nothing, and a finished task is not of
   const mine=g.deeds('hers')[1];g.deed(mine.id);for(let i=0;i<200;i++){a.notEqual(g.deeds('hers')[1].id,mine.id);g.another(g.deeds('hers')[1].id);}
 });
 test('two events at once: the first to end comes first, a finished one steps aside after one party',()=>{
-  let now=new Date(2026,11,22,12);const g=game(()=>now),names=l=>l.map(e=>e.id).join();a.equal(names(g.running()),'christmas,dec');a.equal(names(g.unfeted()),'');const r=climb(g,1,30);a.equal(r.flatMap(q=>q.prizes).filter(p=>p.kind==='event'&&p.whole).map(p=>p.id).join(),'christmas');
-  a.equal(names(g.running()),'dec');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');climb(g,31,164);a.equal(names(g.running()),'dec','a month stays on the map: its tokens go on');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,2);
+  let now=new Date(2026,11,22,12);const g=game(()=>now),names=l=>l.map(e=>e.id).join();a.equal(names(g.running()),'christmas');a.equal(names(g.unfeted()),'');const r=climb(g,1,30);a.equal(r.flatMap(q=>q.prizes).filter(p=>p.kind==='event'&&p.whole).map(p=>p.id).join(),'christmas');
+  a.equal(names(g.running()),'');a.equal(names(g.unfeted()),'christmas');g.fete('christmas-2026');a.equal(names(g.unfeted()),'');a.equal(names(g.running()),'dec','the month takes over once it has had its party');climb(g,31,164);a.equal(names(g.running()),'dec','a month stays on the map: its tokens go on');a.equal(names(g.unfeted()),'dec');g.fete('dec-2026');a.equal(g.unfeted().length,0);a.equal(g.live().length,1);
 });
 test('the daily gift is paid once a day through a week of gifts, with two scratches on the seventh',()=>{
   let day=1;const g=game(()=>new Date(2026,7,day,12)),got=[];for(day=1;day<=14;day++){a.ok(g.giftReady());got.push(g.claimGift()[0]);a.equal(g.claimGift(),null);}
   a.deepEqual(got.map(p=>[p.kind,p.amount??1]),[...C.GIFTS,...C.GIFTS]);
 });
 test('events take turns: a star counts for one of them, the big day before its month; each rung pays once, and never after the event ends',()=>{
-  let now=new Date(2026,11,22,12);const g=game(()=>now),won=q=>q.prizes.filter(p=>p.event).map(p=>p.id).join();a.deepEqual(g.live().map(e=>e.key),['christmas-2026','dec-2026']);let r=climb(g,1,29);
+  let now=new Date(2026,11,22,12);const g=game(()=>now),won=q=>q.prizes.filter(p=>p.event).map(p=>p.id).join();a.deepEqual(g.live().map(e=>e.key),['christmas-2026'],'never two at once');let r=climb(g,1,29);
   a.equal(g.state().events['christmas-2026'],87);a.ok(!g.state().events['dec-2026'],'the month waits');a.equal(won(r[14]),'stockingkitten');a.equal(r.filter(won).length,1,'one prize at a time');a.ok(r.every(q=>q.prizes.filter(p=>p.kind==='event').length===1));
   r=climb(g,30,30);a.equal(won(r[0]),'body-xmas');
   climb(g,31,64);const s=g.state();a.ok(s.shelf.stockingkitten&&s.closet['body-xmas']&&s.shelf.xmastree&&!s.shelf.nutcracker);a.equal(s.events['christmas-2026'],90);a.equal(s.events['dec-2026'],102);
-  now=new Date(2026,11,30,12);a.deepEqual(g.live().map(e=>e.id),['newyear','dec'],'the month comes last even when it ends first');climb(g,65,66);a.equal(g.state().events['newyear-2026'],6);a.equal(g.state().events['dec-2026'],102);
+  now=new Date(2026,11,30,12);a.deepEqual(g.live().map(e=>e.id),['newyear'],'the month waits out a big day');climb(g,65,66);a.equal(g.state().events['newyear-2026'],6);a.equal(g.state().events['dec-2026'],102);
   now=new Date(2027,0,28);climb(g,67,80);a.equal(g.state().events['dec-2026'],102);a.equal(g.state().events['jan-2027'],42);a.ok(g.state().shelf.snowglobe&&!g.state().shelf.nutcracker);
   now=new Date(2027,11,2);climb(g,81,141);a.ok(g.state().shelf.nutcracker,'next year brings another chance');
 });
@@ -131,7 +131,7 @@ test('her birthday and the anniversary each bring a week of their own once the d
 });
 test('every event prize exists, limited toys are never handed out elsewhere, and every month has exactly one event',()=>{
   for(const e of E.all(new Date(2026,0,1),{birthday:'03-04',anniversary:'05-06'}).concat(...Array.from({length:12},(_,m)=>E.all(new Date(2026,m,15)))))for(const [,kind,k] of e.prizes){a.ok(kind==='toy'?C.toy(k):k in C.NAMES,k);if(kind==='toy')a.equal(C.SHELVES[C.toy(k).shelf].id,e.shelf);else a.ok(!C.PRIZES.includes(k),k);}
-  a.equal(C.FESTIVE.length,44);a.equal(new Set(C.FESTIVE).size,44);for(let i=0;i<800;i++)a.equal(E.active(new Date(2026,0,1+i,12)).filter(e=>e.kind==='month').length,1);
+  a.equal(C.FESTIVE.length,44);a.equal(new Set(C.FESTIVE).size,44);for(let i=0;i<800;i++){const d=new Date(2026,0,1+i,12);a.equal(E.active(d,{birthday:'12-28',anniversary:'02-13'}).length,1,'one event at a time, '+d.toDateString());a.equal(E.all(d).filter(e=>e.kind==='month'&&e.start<=+d&&+d<e.end).length,1);}
   a.ok(C.SHELVES.flatMap(q=>q.items).length>=680&&C.SHOP.length===49&&C.SHOP.every(q=>q.items.length===12));
 });
 test('older saves gain the new fields, scratches count over into single squares, and damaged saves are refused',()=>{

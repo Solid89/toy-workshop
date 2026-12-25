@@ -1,5 +1,5 @@
 /* The calendar: one event for every month, a short one for every big day, and two private ones, her birthday and the anniversary.
-   Pure rules. Events take turns: a star counts for one of them only, a big day before the month it falls in, and an event's toys can only be won while it lasts. */
+   Pure rules. Only one event is on at a time, and an event's toys can only be won while it lasts. */
 const workshopEvents = (() => {
   const two = v => String(v).padStart(2, '0'), at = (y, m, d) => new Date(y, m-1, d), plus = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate()+n);
   const nth = (y, m, weekday, n) => { const first = at(y, m, 1).getDay(); return at(y, m, 1+(weekday-first+7)%7+7*(n-1)); };
@@ -82,7 +82,7 @@ const workshopEvents = (() => {
   // Every day that can still be looked forward to, the nearest first: [id, title, date].
   const upcoming = (now, days) => Object.keys(GREET).map(id => [id, GREET[id][0], nextTime(id, now, days)]).filter(q => q[2]).sort((a, b) => a[2]-b[2]);
   // Whatever is celebrated on the very day of `now`: the events of today that have a greeting.
-  const greetings = (now, days, man) => active(now, days, man).filter(e => GREET[e.id]).map(e => ({...e, on:on(e.id, +e.key.slice(-4), days)})).filter(e => e.on.toDateString() === now.toDateString()).map(e => { const [title, , hello, line, air, quiet = false] = GREET[e.id]; return {...e, title, hello, line, air, quiet}; });
+  const greetings = (now, days, man) => current(now, days, man).filter(e => GREET[e.id]).map(e => ({...e, on:on(e.id, +e.key.slice(-4), days)})).filter(e => e.on.toDateString() === now.toDateString()).map(e => { const [title, , hello, line, air, quiet = false] = GREET[e.id]; return {...e, title, hello, line, air, quiet}; });
   // What a man's portrait wins where hers wins something that is only for her.
   const HIS = {'hat-earmuffs':'hat-trapper', 'face-hearts':'neck-lovetie', 'hat-bunnyears':'hat-duckcap', 'hat-flowers':'hat-boater', 'hat-witchhat':'hat-pumpkin', 'hat-leaves':'hat-pilgrim', 'ears-heartdrops':'body-velvet',
     'ears-gems':'body-luckyvest', 'hat-candy':'neck-eggtie', 'neck-locket':'neck-carnation', 'face-mask':'face-phantom', 'hat-veil':'body-groom'};
@@ -102,7 +102,14 @@ const workshopEvents = (() => {
     kept = key; return keptList = list;
   }
   const rank = {ours:0, day:1, month:2};
-  const active = (now, days, man) => all(now, days, man).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => (a.kind === 'month')-(b.kind === 'month') || a.end-b.end || rank[a.kind]-rank[b.kind]);     // whose turn it is: the one that ends first, and the month last
+  const current = (now, days, man) => all(now, days, man).filter(e => e.start <= now.getTime() && now.getTime() < e.end).sort((a, b) => rank[a.kind]-rank[b.kind] || a.start-b.start || a.end-b.end);
+  // Events never overlap: one is on at a time. Her days come before a big day, a big day before the month; of two alike, the one already going
+  // finishes first. The month waits, keeping what was won, and its time left is shown only up to the next pause.
+  // `done` marks events that are finished with and step aside early, so that the one that was waiting can go on.
+  function active(now, days, man, done = () => false) {
+    const e = current(now, days, man).find(q => !done(q)); if (!e) return [];
+    const cut = Math.min(e.end, ...all(now, days, man).filter(o => rank[o.kind] < rank[e.kind] && o.start > now.getTime()).map(o => o.start)); return [cut < e.end ? {...e, end:cut} : e];
+  }
   // The next one to look forward to, within three weeks.
   const next = (now, days, man) => all(now, days, man).filter(e => e.start > now.getTime() && e.start-now.getTime() < 21*864e5).sort((a, b) => a.start-b.start || rank[a.kind]-rank[b.kind])[0] ?? null;
   // How long is left, in the largest units that matter.
