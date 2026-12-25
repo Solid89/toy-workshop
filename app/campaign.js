@@ -55,6 +55,10 @@ const workshopCampaign = (() => {
   const DARES = [[['wins', 3, 'Win 3 new levels'], ['wins', 5, 'Win 5 new levels']],
     [['stars', 7, 'Earn 7 stars on new levels'], ['stars', 12, 'Earn 12 stars on new levels'], ['full', 2, 'Win 2 levels with all three stars']],
     [['clean', 1, 'Win a new level without using items'], ['clean', 3, 'Win 3 new levels without using items']]];
+  // The calendar: [visits in the month, what it wins, how many]. And what hearts cost in coins.
+  const MILES = [[5,'coins',200], [10,'hammer',1], [15,'tools',1], [20,'scratch',2], [28,'toy',1]], REFILL = 900;
+  // The family's word, kept only as a fingerprint.
+  const FAMILY = '8c75bd4a', print = w => { let h = 2166136261; for (const c of String(w).toLowerCase().replace(/[^a-z0-9]/g, '')) h = Math.imul(h^c.charCodeAt(0), 16777619) >>> 0; return h.toString(16); };
   const daresOf = day => { const n = Math.round(Date.parse(day+'T00:00:00Z')/864e5); return DARES.map((row, i) => row[(n+i)%row.length]); };
   function open(storage, {clock = () => new Date(), today = () => localDay(clock()), random = Math.random, puzzles = typeof workshopCampaignData === 'undefined' ? [] : workshopCampaignData.daily.needs} = {}) {
     const api = saves.open(storage), kit = s => { s.coins = GIFT.coins; s.inventory = {freeze:GIFT.freeze, hammer:GIFT.hammer, sand:GIFT.sand}; return raise(s); };
@@ -96,7 +100,7 @@ const workshopCampaign = (() => {
     const holiday = () => events.greetings(clock(), peek().days, isMan(peek())).find(e => !peek().feted['day-'+e.key]) ?? null, greet = key => fete('day-'+key);
     // The month's tokens carried home on the blocks, one for one.
     function gather(s, n) {
-      const on = events.active(clock(), s.days, isMan(s)), e = on.find(q => q.token); if (!e || n < 1) return []; const was = s.tokens[e.key] ?? 0, now = was+n, got = [{kind:'token', i:e.token.i, id:e.id, key:e.key, amount:n, points:now}]; s.tokens = {...s.tokens, [e.key]:now};
+      const on = events.active(clock(), s.days, isMan(s)), e = on.find(q => q.token); if (!e || n < 1) return []; const was = s.tokens[e.key] ?? 0, now = was+n, got = [{kind:'token', i:e.token.i, id:e.id, key:e.key, amount:n, points:now}]; s.tokens = {...s.tokens, [e.key]:now}; s.tree = {key:e.key, canes:(s.tree.key === e.key ? s.tree.canes : 0)+n};
       for (let k = Math.floor(was/events.LOT); k < Math.floor(now/events.LOT); k++) { const [kind, many] = LOTS[k%LOTS.length]; got.push(...plain(s, kind === 'tool' ? TOOLS[Math.floor(k/LOTS.length)%3] : kind, many)); }
       if (now >= events.GOLDEN && !s.shelf[e.token.toy]) got.push(...giveToy(s, e.token.toy).map(p => ({...p, event:e.id}))); return got;
     }
@@ -175,7 +179,7 @@ const workshopCampaign = (() => {
     function buy(tool) { const s = state(); if (!(tool in PRICE) || s.coins < PRICE[tool]) return false; s.coins -= PRICE[tool]; s.inventory[tool]++; commit(s); return true; }
     function setting(name, value) { const s = state(); s.settings = {...s.settings, [name]:value}; commit(s); }
     function special(name, value) { const s = state(); if (!(name in s.days)) return false; s.days = {...s.days, [name]:value}; commit(s); return true; }
-    function reset() { const s = state(); commit(kit({...saves.defaults(), revision:s.revision, settings:s.settings, days:s.days, look:s.look})); }
+    function reset() { const s = state(); commit(kit({...saves.defaults(), revision:s.revision, settings:s.settings, days:s.days, look:s.look, ...s.marks.family ? {marks:{family:1}} : {}})); }
 
     // All of it as text, for another phone; and back again. This phone keeps its own sound and motion settings, and the save that was here stays
     // behind as the backup until the next change.
@@ -194,7 +198,25 @@ const workshopCampaign = (() => {
     // ----- daily gift -----
     const giftReady = () => peek().daily.day !== today();
     const nextGift = () => GIFTS[peek().daily.count % GIFTS.length];
-    function claimGift() { const s = state(); if (s.daily.day === today()) return null; const [kind, amount] = GIFTS[s.daily.count % GIFTS.length], got = kind === 'toy' ? anyToy(s) : plain(s, kind, amount); s.daily = {day:today(), count:s.daily.count+1}; commit(s); return got; }
+    function claimGift() { const s = state(); if (s.daily.day === today()) return null; const [kind, amount] = GIFTS[s.daily.count % GIFTS.length], got = kind === 'toy' ? anyToy(s) : plain(s, kind, amount); s.daily = {day:today(), count:s.daily.count+1}; came(s); got.push(...reached(s)); commit(s); return got; }
+
+    // ----- the calendar of the month: every day she comes by is kept, and enough of them win something -----
+    const visits = seen => seen.toString(2).split('1').length-1;
+    function came(s) { const month = today().slice(0, 7), bit = 2**(+today().slice(8)-1); if (s.cal.month !== month) s.cal = {...s.cal, month, seen:0, won:0}; if (s.cal.seen & bit) return false; s.cal = {...s.cal, seen:s.cal.seen+bit}; return true; }
+    const reached = s => MILES.flatMap(([days, kind, amount], i) => { if (visits(s.cal.seen) < days || s.cal.won & 1 << i) return []; s.cal = {...s.cal, won:s.cal.won | 1 << i}; return kind === 'toy' ? anyToy(s) : kind === 'tools' ? TOOLS.flatMap(t => plain(s, t, amount)) : plain(s, kind, amount); });
+    function checkIn() { const s = state(); if (!came(s)) return false; commit(s); return true; }
+    function month() { const s = peek(), now = s.cal.month === today().slice(0, 7), seen = now ? s.cal.seen : 0, won = now ? s.cal.won : 0;
+      return {day:+today().slice(8), seen, visits:visits(seen), ready:giftReady(), miles:MILES.map(([days, kind, amount], i) => ({days, kind, amount, won:Boolean(won & 1 << i)}))}; }
+
+    // ----- the family's word opens the love notes; who has used them keeps them -----
+    const family = () => { const s = peek(); return Boolean(s.marks.family) || s.love.total > 0 || s.love.done.length > 0; };
+    function redeem(word) { if (print(word) !== FAMILY) return false; const s = state(); s.marks = {...s.marks, family:1}; commit(s); return true; }
+    function refill() { const s = state(); if (s.hearts >= HEARTS || s.coins < REFILL) return false; s.coins -= REFILL; s.hearts = HEARTS; commit(s); return true; }
+    // Whether today's one offer is still to be shown; asking uses it up.
+    function offer() { const s = state(); if (s.cal.offered === today()) return false; s.cal = {...s.cal, offered:today()}; commit(s); return true; }
+    // The bonus pile: a copy of every token carried home this month, and what it would win.
+    function tree() { const s = peek(), e = events.active(clock(), s.days, isMan(s)).find(q => q.token); if (!e) return null; const canes = s.tree.key === e.key ? s.tree.canes : 0, have = s.tokens[e.key] ?? 0, lots = [];
+      for (let k = Math.floor(have/events.LOT); k < Math.floor((have+canes)/events.LOT); k++) lots.push(lot(k+1)); return {e, canes, have, lots, golden:have < events.GOLDEN && have+canes >= events.GOLDEN && !s.shelf[e.token.toy], need:events.LOT-have%events.LOT}; }
 
     // ----- prize wheel -----
     const spins = () => peek().wheel.spins;
@@ -234,13 +256,13 @@ const workshopCampaign = (() => {
     function look(his = man()) { const l = peek().look, out = {...(his ? MAN : PORTRAIT), sex:his ? 'man' : 'woman'}; for (const k of ['skin', 'tint', 'eyes', 'pal', 'scene', 'frame', ...OWN]) { const v = l[slotOf(k, his)]; if (v !== undefined) out[k] = v; } if (!his) delete out.beard; return out; }
     function become(sex) { const s = state(); s.look = {...s.look, sex:sex === 'man' ? 'man' : 'woman'}; commit(s); }
     function wear(slot, k) { if (k && /^(hat|face|neck|ears|body|beard|scene|frame)$/.test(slot) && !(k.startsWith(slot+'-') && owns(k) && fits(k, man()))) return false; if (k && slot === 'pal' && !peek().shelf[k]) return false; const s = state(); s.look = {...s.look, [slotOf(slot, isMan(s))]:k ?? ''}; if (slot !== 'pal' && s.fresh[k]) { s.fresh = {...s.fresh}; delete s.fresh[k]; } commit(s); return true; }
-    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, goods, buyItem, holiday, greet};
+    return {state, peek, forget, clock, current, unlocked, pay, win, lose, deeds, deed, another, mood, moodReady, spend, buy, setting, special, reset, copy, read, visit, paste, giftReady, nextGift, claimGift, spins, slices, odds, spin, hunt, scratch, chestReady, openChest, orderable, order, live, running, unfeted, fete, coming:() => events.next(clock(), peek().days, isMan(peek())), owns, look, man, chosen, become, wear, waiting, put, pep, help, puzzle, winPuzzle, dares, checkIn, month, family, redeem, refill, offer, tree, goods, buyItem, holiday, greet};
   }
   // The seventh level of every section is a hard one, from the second world's second section on: marked on the map, and it pays double.
   const hard = n => n > 60 && n % SECTION === 7;
   // Every fifth level hides a square for the toy hunt.
   const squareLevel = n => n % 5 === 0 && n % SECTION !== 0;
   const lot = k => { const [kind] = LOTS[(k-1)%LOTS.length]; return {scratch:'a scratch', coins:LOTS[(k-1)%LOTS.length][1] + ' coins', tool:'a tool'}[kind]; };   // the k-th prize of a month's tokens, in words
-  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES, DARES};
+  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES, DARES, MILES, REFILL};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

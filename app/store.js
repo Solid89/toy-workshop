@@ -1,0 +1,75 @@
+/* The calendar of the month and the workshop store: both are pop-ups. Money can't be taken on the web, so what costs money says it is coming;
+   hearts can be had for coins. Every card in the store opens up to say exactly what it holds. */
+const workshopStore = (() => {
+  function create(env) {
+    const {D, C, save, info, sfx, go, refresh} = env, img = D.images, MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls ?? ''; e.append(...kids); return e; };
+    const art = (name, size = 46) => { const c = el('canvas'); c.width = c.height = size*3; c.style.width = c.style.height = size+'px'; const q = c.getContext('2d'), i = img[name], k = c.width/Math.max(i.width, i.height); q.drawImage(i, (c.width-i.width*k)/2, (c.height-i.height*k)/2, i.width*k, i.height*k); return c; };
+    // The month's token itself, drawn again if its picture was not ready.
+    const sticker = (e, size) => { const c = el('canvas'); c.width = c.height = 170; c.style.width = c.style.height = size+'px'; let tries = 0; const paint = () => { const q = c.getContext('2d'); q.clearRect(0, 0, 170, 170); env.F.token(e.token.i, 85, 85, 160, q); if (++tries < 6) setTimeout(paint, 150); }; paint(); return c; };
+    const button = (cls, label, fn, off = false) => { const b = el('button', cls, label); b.type = 'button'; b.disabled = off; b.onclick = () => { sfx('tap'); fn(); }; return b; };
+
+    // ----- the calendar -----
+    const WON = {coins:['coins', n => n+' coins'], hammer:['hammer', () => 'Hammer'], tools:['freezeIcon', () => '3 items'], scratch:['gift', n => n+' scratches'], toy:['gift', () => 'A toy']};
+    function calendar() {
+      const m = save().month(), today = new Date(), name = MONTHS[today.getMonth()], count = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate(), first = new Date(today.getFullYear(), today.getMonth(), 1).getDay();
+      const grid = el('div', 'cal', ...[...'SMTWTFS'].map(d => el('b', '', d)), ...Array.from({length:first}, () => el('span')));
+      for (let d = 1; d <= count; d++) { const came = m.seen & 2**(d-1), now = d === m.day, cell = el('div', 'day' + (now && m.ready ? ' now' : came ? ' got' : d < m.day ? ' miss' : ''), String(d));
+        cell.append(now && m.ready ? art('gift', 22) : el('i', '', came ? '✓' : '')); cell.setAttribute('aria-label', name+' '+d+(came ? ', visited' : '')); grid.append(cell); }
+      const fill = el('i'); fill.style.width = Math.min(100, m.visits/C.MILES.at(-1)[0]*100)+'%';
+      const miles = m.miles.map(q => { const [pic, say] = WON[q.kind]; return el('div', 'mile' + (q.won ? ' won' : ''), art(pic, 30), el('span', '', say(q.amount)), el('b', '', q.days+' days'), el('em', '', q.won ? '✓ won' : Math.max(0, q.days-m.visits)+' to go')); });
+      info(name+' Calendar', 'Come by every day. More days, bigger prizes.', m.ready ? [['Open today’s gift', () => go('gift', 'map'), 'go'], ['Not now', () => {}]] : [['Come back tomorrow', () => {}, 'go']], false,
+        {parts:[grid, el('div', 'cal-track', el('strong', '', m.visits + (m.visits === 1 ? ' visit' : ' visits') + ' this month'), el('div', 'track', fill), el('div', 'miles', ...miles))]});
+    }
+
+    // ----- the store -----
+    const each = n => [['hammer', n+' hammer'+(n > 1 ? 's' : '')], ['freezeIcon', n+' freeze'+(n > 1 ? 's' : '')], ['sand', n+' hourglass'+(n > 1 ? 'es' : '')]];
+    function goods() {
+      const s = save().peek(), list = [], on = save().live().find(e => e.token), tree = save().tree();
+      if (on) list.push({id:'starter', pic:() => art('gift'), name:'Starter Pack', line:'A good beginning', tag:'Once', price:'$0.99', holds:[['heart', 'All 5 hearts'], ['coins', '1,000 coins'], ...each(2)]});
+      if (on) list.push({id:'season', pic:() => sticker(on, 46), name:on.name+' Bundle', line:'Only while the event is on', tag:workshopEvents.left(on.end-Date.now())+' left', price:'$4.99', holds:[['heart', 'All 5 hearts'], ['coins', '1,000 coins'], [null, '40 '+on.token.many], ...each(1)], on});
+      list.push({id:'bundle', pic:() => art('coins'), name:'Workshop Bundle', line:'Hearts, coins and items', price:'$3.99', holds:[['heart', 'All 5 hearts'], ['coins', '500 coins'], ...each(1)]});
+      list.push({id:'refill', pic:() => art('heart', 40), name:'Refill hearts', line:'All five, right now', price:C.REFILL+' coins', holds:[['heart', s.hearts >= C.HEARTS ? 'Your hearts are full' : 'Fills all 5 hearts'], ['coins', 'You have '+s.coins.toLocaleString('en-US')+' coins']], buy:() => save().refill(), off:s.hearts >= C.HEARTS || s.coins < C.REFILL});
+      list.push({id:'ad', pic:() => art('heart', 40), name:'Watch a short ad', line:'One free heart', price:'Watch', holds:[['heart', '1 heart, free, when you choose to watch']]});
+      return {list, tree};
+    }
+    // A tree hung with the month's tokens; outside December, a jar of them.
+    function stash(t, size) {
+      const box = el('div', 'stash' + (t.e.id === 'dec' || t.e.key.startsWith('dec') ? ' fir' : ' jar')); box.style.width = size+'px'; box.style.height = size*1.12+'px';
+      const spots = [[50,26],[38,42],[62,44],[50,56],[28,62],[72,62],[40,74],[61,75],[22,80],[78,80]], n = Math.min(spots.length, Math.ceil(t.canes/8));
+      for (let i = 0; i < n; i++) { const c = sticker(t.e, size*.25); c.style.left = spots[i][0]+'%'; c.style.top = spots[i][1]+'%'; c.style.transform = 'translate(-50%,-50%) rotate('+(i%3-1)*16+'deg)'; box.append(c); }
+      return box;
+    }
+    function treeCard(t) {
+      const name = t.e.key.startsWith('dec') ? 'Candy Cane Tree' : t.e.token.many.replace(/^./, c => c.toUpperCase())+' Jar';
+      const holds = t.canes ? [[null, t.canes+' '+t.e.token.many+' added to your event'], ...tally(t.lots).map(l => [null, l]), ...t.golden ? [['gift', 'The golden toy']] : []] : [[null, 'Empty so far']];
+      return {id:'tree', pic:() => stash(t, 84), name, line:t.lots.length || t.golden ? t.canes+' '+t.e.token.many+' · '+(t.lots.length ? t.lots.length+' prize'+(t.lots.length > 1 ? 's' : '') : 'golden toy') : t.canes+' of '+t.need+' for the first prize',
+        about:'Every '+t.e.token.one+' you win also drops a copy in here. Yours still count as always. Picking it adds the copies on top, until the event ends.', price:'$2.99', holds, part:t.lots.length ? 1 : t.canes/t.need};
+    }
+    const tally = lots => Object.entries(lots.reduce((o, l) => ({...o, [l]:(o[l] ?? 0)+1}), {})).map(([l, n]) => n > 1 ? n+' × '+l : l.replace(/^./, c => c.toUpperCase()));
+    const money = g => g.buy ? g.price : g.price + ' · soon';
+    function card(g) {
+      const name = el('b', '', g.name); if (g.tag) name.append(el('small', 'tag', g.tag));
+      const words = el('span', 'what', name, el('span', '', g.line)); if (g.part !== undefined) { const fill = el('i'); fill.style.width = Math.min(100, g.part*100)+'%'; words.append(el('span', 'track', fill)); }
+      const b = button('good' + (g.id === 'tree' ? ' big' : ''), '', () => detail(g)); b.append(g.pic(), words, el('span', 'price' + (g.buy ? '' : ' later'), g.price)); return b;
+    }
+    function detail(g, back = open) {
+      const lines = g.holds.map(([pic, text]) => el('li', '', pic ? art(pic, 34) : g.id === 'tree' ? sticker(save().live().find(e => e.token), 34) : g.on ? sticker(g.on, 34) : el('span'), el('span', '', text)));
+      info(g.name, g.about ?? g.line, [[g.buy ? 'Buy for '+g.price : money(g), () => { if (g.buy?.()) { sfx('coin'); refresh(); } back(); }, 'go', !g.buy || Boolean(g.off)], ['Back', back]], false, {parts:[el('div', 'shown', g.pic()), el('ul', 'holds', ...lines)]});
+    }
+    function open() {
+      const {list, tree} = goods();
+      info('Workshop Store', 'Tap a card to see what is inside. Prices in dollars arrive with the iPhone app.', [['Close', () => {}, 'go']], false, {parts:[...tree ? [card(treeCard(tree))] : [], ...list.map(card)]});
+    }
+    // Out of hearts, for those without love notes: once a day with an offer.
+    function noHearts(puzzle) {
+      const refill = goods().list.find(g => g.id === 'refill'), offer = {id:'offer', pic:() => art('hammer'), name:'Back in the game', line:'Full hearts and a hammer', tag:'Today', price:'$1.99', holds:[['heart', 'All 5 hearts'], ['hammer', '1 hammer']]}, show = () => noHearts(puzzle), first = shown || save().offer();
+      shown = first; const small = g => { const b = card(g); b.onclick = () => { sfx('tap'); detail(g, show); }; return b; };
+      info('Out of hearts', 'All five come back at midnight.' + (puzzle ? '\nToday’s puzzle needs no hearts.' : ''), [['Wait for tomorrow', () => {}, 'go'], ...puzzle ? [['Today’s puzzle', puzzle]] : []], false, {parts:[...first ? [small(offer)] : [], small(refill)]});
+      shown = false;
+    }
+    let shown = false;
+    return {calendar, store:open, noHearts};
+  }
+  return {create};
+})();

@@ -9,12 +9,12 @@ const workshopArcade = (() => {
     // ----- icons on the map -----
     // Left: her portrait (portrait.js), love, a wheel only while she has a spin to use, and the gift until it is opened. Right: what is on, the toy hunt, the bookcase.
     const ICONS = () => {
-      const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', ready:s.hearts < 1}], right = [];
-      if (save().spins()) left.push({id:'wheel', label:'Prize wheel', n:save().spins(), hot:true}); if (save().giftReady()) left.push({id:'gift', label:'Daily gift', hot:true});
-      const dare = save().dares(), done = dare.list.map(q => q.done >= q.goal), met = done.filter(Boolean).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met, ticks:done});
+      const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = save().family() ? [{id:'love', label:'Love notes: win back hearts', ready:s.hearts < 1}] : [], right = [];
+      if (save().spins()) left.push({id:'wheel', label:'Prize wheel', n:save().spins(), hot:true}); const month = save().month(); left.push({id:'gift', label:'Calendar, '+month.visits+' visits this month', hot:month.ready, visits:month.visits});
+      const dare = save().dares(), done = dare.list.map(q => q.done >= q.goal), met = done.filter(Boolean).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met, ticks:done}); left.push({id:'store', label:'Workshop store'});
       if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, events}); right.push({id:'hunt', label:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', n:toys, hot:toys > 0}); const day = save().puzzle(); if (day) right.push({id:'daily', label:day.done ? 'Daily puzzle, solved' : 'Daily puzzle', done:day.done, ready:!day.done});
-      left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); const out = env.apart(), all = [...left, ...right];
-      if (out) { left.forEach((c, i) => { c.x = 94-out; c.y = 460+i*270; }); right.forEach((c, i) => { c.x = 930+out; c.y = 300+i*270; }); } for (const c of all) c.k = out ? 1.3 : 1; return all;   // a wide screen: out beside the track, and larger
+      left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*(left.length > 4 ? 174 : 206); }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); const out = env.apart(), all = [...left, ...right];
+      if (out) { left.forEach((c, i) => { c.x = 94-out; c.y = (left.length > 4 ? 330 : 460)+i*(left.length > 4 ? 225 : 270); }); right.forEach((c, i) => { c.x = 930+out; c.y = 300+i*270; }); } for (const c of all) c.k = out ? 1.3 : 1; return all;   // a wide screen: out beside the track, and larger
     };
     // Everything that is on lies fanned out like a hand of cards: what ends first on top, the rest peeking out behind it. `retired` is the card
     // of an event just finished: it is stamped, lifts off and spins away, and what lay behind it moves up.
@@ -29,7 +29,7 @@ const workshopArcade = (() => {
         if (c.hot && !calm()) rays(0, 0, 150, .5); shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
         if (c.id === 'event') groove(c.events);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45));
-        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') { g.scale(.84, .84); eventIcon(c.events); } else if (c.id === 'daily') dailyIcon(c.done); else if (c.id === 'dare') dareIcon(c.met, c.ticks); else card(g, img, 118);
+        if (c.id === 'gift') { fit('gift', 0, -6, 112); D.baked(g, 'visits'+c.visits, [-70,40,140,60], q => pill(q, String(c.visits))); } else if (c.id === 'store') stall(); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') { g.scale(.84, .84); eventIcon(c.events); } else if (c.id === 'daily') dailyIcon(c.done); else if (c.id === 'dare') dareIcon(c.met, c.ticks); else card(g, img, 118);
         g.restore(); if (c.id === 'hunt') for (let k = 0; k < C.STAMPS; k++) stamp((k-1)*34, 52, 13, k < c.stamps);
         if (c.id === 'event') countdown(c.events);
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
@@ -74,6 +74,11 @@ const workshopArcade = (() => {
     }
     // A page of the calendar with a block on it.
     function dailyIcon(done) { D.baked(g, 'dailyicon', [-62,-64,124,130], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#fffaf0'; D.round(q, -50, -52, 100, 104, 14); q.fill(); q.shadowColor = 'transparent'; q.save(); D.round(q, -50, -52, 100, 104, 14); q.clip(); q.fillStyle = '#d8342b'; q.fillRect(-50, -52, 100, 26); q.restore(); q.strokeStyle = '#d9e2e6'; q.lineWidth = 6; q.lineCap = 'round'; for (const x of [-26, 26]) { q.beginPath(); q.moveTo(x, -60); q.lineTo(x, -44); q.stroke(); } const b = D.block([[0,0],[0,1],[1,1]], 'purple', 34); q.drawImage(b.c, -34-b.M, -20-b.M); }); if (done) F.tick(34, 36, 20); }
+    const pill = (q, word) => { q.fillStyle = '#8a4f1d'; D.round(q, -41, 54, 82, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = '#ffd88a'; q.stroke(); D.text(q, word, 0, 75, 29); };
+    // A market stall under a striped awning, with coins on the counter.
+    function stall() { D.baked(g, 'stallicon', [-66,-66,132,132], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#8a5a24'; D.round(q, -44, -16, 88, 66, 8); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#3a2410'; D.round(q, -36, -16, 72, 34, 4); q.fill(); q.fillStyle = '#c99a48'; D.round(q, -50, 16, 100, 14, 5); q.fill();
+      for (let i = 0; i < 5; i++) { q.fillStyle = i%2 ? '#fff3dc' : '#d8342b'; q.beginPath(); q.moveTo(-40+i*16, -50); q.lineTo(-24+i*16, -50); q.lineTo(-30+(i+1)*20-10, -18); q.arc(-40+i*20+0, -18, 10, 0, Math.PI); q.closePath(); q.fill(); }
+      const c = img.coins, k = 46/c.width; q.drawImage(c, -23, -12, 46, c.height*k); }); }
     // A list on a clipboard, ticked off as they are met, with how many are done under it.
     // `seen` is what she has been shown today; anything met since then waits a moment on the map and then ticks itself.
     let seen = null, drawn = 0; const TICK = 1500;
@@ -119,7 +124,7 @@ const workshopArcade = (() => {
         else { const a = spot(i, n), b = retired ? spot(i-1, n-1) : a, [x, y, turn, z] = a.map((v, k) => v+(b[k]-v)*up); g.translate(x, y); g.rotate(turn); g.scale(z, z); eventCard(e); } g.restore(); }
     }
     function stamp(x, y, r, on) { if (on) workshopStars.star(g, x, y, r*1.05); else { g.save(); g.fillStyle = 'rgba(3,24,28,.85)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,214,130,.65)'; g.setLineDash([5, 4]); g.stroke(); g.restore(); } }
-    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : '') + (c.events?.[0] && !retired ? ', ' + workshopEvents.short(Math.min(...c.events.map(e => e.end))-Date.now()) + ' left' : ''), c.x-90*c.k, c.y-90*c.k, 180*c.k, 196*c.k, () => { sfx('open'); c.id === 'daily' ? env.daily() : c.id === 'dare' ? showDares() : go(c.id); }); };
+    const placeIcons = () => { for (const c of ICONS()) button(c.label + (c.n ? ', ' + c.n : '') + (c.events?.[0] && !retired ? ', ' + workshopEvents.short(Math.min(...c.events.map(e => e.end))-Date.now()) + ' left' : ''), c.x-90*c.k, c.y-90*c.k, 180*c.k, 196*c.k, () => { sfx('open'); c.id === 'daily' ? env.daily() : c.id === 'dare' ? showDares() : c.id === 'gift' ? env.store.calendar() : c.id === 'store' ? env.store.store() : go(c.id); }); };
 
     // ----- daily gift: the map stays behind it -----
     let gift = {};

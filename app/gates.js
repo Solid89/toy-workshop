@@ -1,16 +1,16 @@
-/* The way on from a won level: a small stitched tray with an exit at each end and one block of one of the game's shapes, in one colour,
+/* The way on from a won level: a small stitched tray with an exit at each end and one rainbow block of one of the game's shapes, which may leave by either colour,
    wearing the sideways arrow that such blocks wear in the levels.
    Dragging it out through an exit is the only way on. Tapping an exit's name goes nowhere: the block wiggles and a hint shows. Each exit's name is written in the exit's colour. */
 const workshopGates = (() => {
-  const COLORS = ['red', 'yellow', 'purple'], EXITS = ['blue', 'green'], S = 90, PAD = 84, EDGE = 88, MS = 320;
+  const EXITS = ['blue', 'green'], S = 90, PAD = 84, EDGE = 88, MS = 320;
   const pick = list => list[Math.floor(Math.random()*list.length)];
   // `ways`: [left, right], each {button, go}. `go` runs once the block is through.
   function make(ways, {D, calm = false, sfx = () => {}}) {
-    const shape = pick(Object.values(workshopCampaignData.shapes)), color = pick(COLORS), tall = shape.rows.length, wide = shape.rows[0].length;
+    const shape = pick(Object.values(workshopCampaignData.shapes)), color = 'rainbow', tall = shape.rows.length, wide = shape.rows[0].length;
     const b = {s:S, columns:wide+4, rows:tall, w:(wide+4)*S, h:tall*S, x:PAD, y:EDGE}, gates = ['left', 'right'].map((side, i) => ({id:side, side, start:0, span:tall, color:EXITS[i]}));
     const home = (b.columns-wide)/2*S, W = b.w+2*PAD, H = b.h+2*EDGE, far = home+wide*S+20;
     const box = document.createElement('div'), canvas = document.createElement('canvas'), g = canvas.getContext('2d'); box.className = 'gates'; canvas.width = W; canvas.height = H;
-    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'A ' + color + ' block between two exits'); canvas.style.setProperty('--cells', W/S);
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'A rainbow block between two exits'); canvas.style.setProperty('--cells', W/S);
     let dx = 0, held = null, gone = false;
     function draw() {
       g.clearRect(0, 0, W, H);

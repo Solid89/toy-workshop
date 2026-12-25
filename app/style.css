@@ -99,3 +99,26 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #extras .dare .mark.done{border:2px solid #1d6b33;background:#2f9e4f;color:#fff}
 #extras .dare-prize{margin-top:12px;padding:8px;border:2px dashed #c99a48;border-radius:16px;background:rgba(0,0,0,.22);font-size:14px}
 #extras .dare-prize div{display:flex;justify-content:center;gap:16px;margin-top:4px}#extras .dare-prize canvas{width:52px;height:52px}
+/* the calendar */
+#extras .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:2px}#extras .cal>b{font-size:11px;opacity:.85}
+#extras .cal .day{height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.1;background:#0b3f42;box-shadow:inset 0 2px 4px #0009}
+#extras .cal .day i{font-style:normal;font-weight:800;min-height:13px}#extras .cal .got{background:linear-gradient(#3cb45e,#1f7a3c);box-shadow:0 2px 0 #0d4a22;color:#fff}#extras .cal .miss{opacity:.4}
+#extras .cal .now{background:linear-gradient(#ffb52e,#e27400);box-shadow:0 0 0 2px #ffe27a,0 0 12px #ffd24a}
+#extras .cal-track{margin-top:10px;padding:8px;border-radius:14px;background:linear-gradient(#fff6e2,#eed8ae);color:#4a2208;font-size:14px}
+#extras .track{display:block;height:11px;border-radius:6px;background:#3a240f;overflow:hidden;margin-top:5px}#extras .track i{display:block;height:100%;background:linear-gradient(#ffe27a,#f0a018)}
+#extras .miles{display:flex;justify-content:space-between;margin-top:5px}#extras .mile{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.25;width:58px}
+#extras .mile em{font-style:normal;font-weight:800;color:#a3232b}#extras .mile.won em{color:#1f7a3c}
+/* the store */
+#dialog button.good{font-family:Toy,sans-serif;font-weight:800;display:flex;align-items:center;gap:8px;width:100%;min-height:64px;margin:0 0 8px;padding:7px 9px;border:0;border-radius:14px;background:linear-gradient(#fff6e2,#eed8ae);box-shadow:0 3px 0 #8c5a34;color:#4a2208;text-align:left;text-shadow:none;font-size:14px}
+#dialog button.good .what{flex:1;display:flex;flex-direction:column;line-height:1.2}#dialog button.good .what>span{font-size:12px;color:#7a5226}#dialog button.good .what>.track{height:9px}
+#dialog button.good .tag{margin-left:5px;padding:0 5px;border-radius:7px;background:#d8342b;color:#fff;font-size:10px;font-weight:800}
+#dialog button.good .price{flex:none;padding:4px 9px;border-radius:12px;background:#2f9e4f;box-shadow:0 3px 0 #1d6b33;color:#fff;font-weight:800;font-size:13px}#dialog button.good .price.later{background:#8a6a3a;box-shadow:0 3px 0 #5a3a1c}
+#extras .shown{display:flex;justify-content:center;transform:scale(1.5);margin:22px 0 30px}
+#extras .holds{list-style:none;margin:0;padding:6px 10px;border-radius:14px;background:linear-gradient(#fff6e2,#eed8ae);color:#4a2208;text-align:left;font-weight:800;font-size:15px}
+#extras .holds li{display:flex;align-items:center;gap:10px;min-height:40px}#extras .holds li>:first-child{flex:none;width:34px;height:34px}
+/* the tree of candy canes, or the month's jar */
+.stash{position:relative;flex:none}.stash canvas{position:absolute}
+.stash.fir::before{content:'';position:absolute;inset:0 0 9% 0;background:linear-gradient(#2a9150,#14602f);clip-path:polygon(50% 0,78% 34%,66% 34%,90% 66%,76% 66%,100% 100%,0 100%,24% 66%,10% 66%,34% 34%,22% 34%)}
+.stash.fir::after{content:'';position:absolute;left:42%;width:16%;bottom:0;height:10%;background:#7a4a1c}
+.stash.jar::before{content:'';position:absolute;inset:8% 6% 0;border:3px solid #9a6a26;border-radius:18px;background:#ffffff66}
+.stash.jar::after{content:'';position:absolute;left:16%;right:16%;top:0;height:10%;border-radius:6px;background:#9a6a26}

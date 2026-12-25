@@ -10,7 +10,7 @@ const serve=(dir=process.env.DIST||root+'/dist',port=0)=>new Promise(done=>{cons
 function saved(through=0,edit,date='2026-08-20T12:00:00'){
   const m=new Map(),g=C.open({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},{clock:()=>new Date(date),random:()=>.5}),s=g.state();
   s.completedThrough=through;for(let n=1;n<=through;n++){const id='level-'+String(n).padStart(3,'0');s.stars[id]=3;s.practiceBestMoves[id]=9;}
-  s.day='';s.love.day=s.love.day||'';edit?.(s);s.revision=1;return JSON.stringify(s);
+  s.day='';s.love.day=s.love.day||'';s.marks.family=1;edit?.(s);s.revision=1;return JSON.stringify(s);
 }
 // TODAY=2026-12-23T12:00:00 runs the checks as on that day: a big day's greeting covers the map and hides the buttons they press.
 const asToday=async ctx=>{if(process.env.TODAY)await ctx.addInitScript(by=>{const D=Date;globalThis.Date=class extends D{constructor(...a){super(...(a.length?a:[D.now()+by]));}static now(){return D.now()+by;}};},new Date(process.env.TODAY)-Date.now());};
