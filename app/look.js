@@ -75,7 +75,7 @@ const workshopLook = (() => {
   }
   function bezel(g, b, gates, cold) {
     const key = [b.columns, b.rows, b.s, +!!cold, ...gates.map(gt => gt.side[0]+gt.start+'.'+gt.span)].join(); let c = beds.get(key);
-    if (!c) { c = makeBezel(b, gates, cold); beds.set(key, c); if (beds.size > 3) beds.delete(beds.keys().next().value); }
+    if (!c) { c = makeBezel(b, gates, cold); beds.set(key, c); if (beds.size > 2) beds.delete(beds.keys().next().value); }
     g.drawImage(c, b.x-WIDE-40, b.y-WIDE-40);
   }
   // the side of a block: its own shape, darkened
