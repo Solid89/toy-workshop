@@ -100,15 +100,16 @@ const workshopLook = (() => {
     const R = rnd(seed*7919+13), ox = R()*512|0, oy = R()*512|0; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .3*soft; g.translate(-ox, -oy); g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(ox, oy, w, h); g.restore();
   }
   const cloth = () => leather();
-  // Years of use on a painted part, like the item buttons: dulled, speckled, chipped at the edges; only where something is already drawn.
+  // Years of use on a painted metal part: a hard sheen, dulled paint, nicks down to bare steel; only where something is already drawn.
   function age(q, w, h, seed) {
-    const R = rnd(seed*131+w*7+h); q.save(); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,45,20,.2)'; q.fillRect(0, 0, w, h);
-    grime(q, w, h, seed, 64, 1.5); q.globalCompositeOperation = 'source-atop';
-    for (let i = 0, n = w*h/90; i < n; i++) { q.fillStyle = R() > .55 ? 'rgba(255,232,190,.18)' : 'rgba(40,18,4,.26)'; q.fillRect(R()*w, R()*h, .7+R()*1.4, .7+R()); }
-    // patches of grime and rust, soft at their edges
-    for (let i = 0, n = 3+w*h/900; i < n; i++) { const x = R()*w, y = R()*h, r = 5+R()*13, ink = i%3 ? '48,24,6' : '150,82,30', v = q.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${ink},${.3+R()*.3})`); v.addColorStop(1, `rgba(${ink},0)`); q.fillStyle = v; q.fillRect(x-r, y-r, 2*r, 2*r); }
-    for (let i = 0, n = (w+h)/14; i < n; i++) { const along = R()*2*(w+h), x = along < w ? along : along < w+h ? w : along < 2*w+h ? along-w-h : 0, y = along < w ? 0 : along < w+h ? along-w : along < 2*w+h ? h : along-2*w-h;
-      q.fillStyle = R() > .5 ? 'rgba(235,205,150,.4)' : 'rgba(35,15,3,.45)'; q.beginPath(); q.ellipse(x, y, 2+R()*5, 1.5+R()*3, R()*3, 0, 7); q.fill(); }
+    const R = rnd(seed*131+w*7+h), tall = h > w; q.save(); q.globalCompositeOperation = 'source-atop'; 
+    // light caught in two narrow lines along the width, as on turned metal; the paint keeps its full color between them
+    const v = q.createLinearGradient(0, 0, tall ? w : 0, tall ? 0 : h); for (const [at, c] of [[0,'rgba(0,8,16,.12)'],[.14,'rgba(235,245,255,0)'],[.2,'rgba(240,248,255,.42)'],[.27,'rgba(235,245,255,0)'],[.55,'rgba(0,8,16,.2)'],[.73,'rgba(225,240,255,0)'],[.78,'rgba(230,242,255,.26)'],[.84,'rgba(225,240,255,0)'],[1,'rgba(0,8,16,.28)']]) v.addColorStop(at, c); q.fillStyle = v; q.fillRect(0, 0, w, h);
+    grime(q, w, h, seed, 64, .35); q.globalCompositeOperation = 'source-atop';
+    for (let i = 0, n = 2+w*h/1600; i < n; i++) { const x = R()*w, y = R()*h, r = 5+R()*11, c = q.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, `rgba(12,16,18,${.18+R()*.22})`); c.addColorStop(1, 'rgba(12,16,18,0)'); q.fillStyle = c; q.fillRect(x-r, y-r, 2*r, 2*r); }
+    for (let i = 0, n = w*h/150; i < n; i++) { q.fillStyle = R() > .6 ? 'rgba(230,240,245,.22)' : 'rgba(10,14,18,.3)'; q.fillRect(R()*w, R()*h, .7+R()*1.6, .7+R()); }
+    for (let i = 0, n = (w+h)/18; i < n; i++) { const along = R()*2*(w+h), x = along < w ? along : along < w+h ? w : along < 2*w+h ? along-w-h : 0, y = along < w ? 0 : along < w+h ? along-w : along < 2*w+h ? h : along-2*w-h;
+      q.fillStyle = R() > .35 ? 'rgba(200,212,220,.55)' : 'rgba(15,18,22,.45)'; q.beginPath(); q.ellipse(x, y, 1.5+R()*4, 1+R()*2.4, R()*3, 0, 7); q.fill(); }
     q.restore();
   }
   let calm;

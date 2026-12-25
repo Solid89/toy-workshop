@@ -178,6 +178,24 @@ const workshopDraw = (() => {
     if(k<=0)return;g.save();g.globalAlpha*=Math.min(1,k*1.6);gateFloor(g,gt,board,{dim:true});gateLip(g,gt,board,{dim:true});g.restore();shutter(g,{...gt,color:'#69767a'},board,0,1-k);
     if(k<1)warn(g,gt,board,k);
   }
+  // Smoke and sparks off a shutting exit. `u` runs 0-1 from the moment it starts to close; the door meets at about halfway.
+  function fume(g,gt,board,u){
+    if(u<=0||u>=1)return;const {s,x,y,w,h}=board,side=gt.side,up=side==='left'||side==='right',len=gt.span*s;
+    const n=side==='left'?[1,0]:side==='right'?[-1,0]:side==='top'?[0,1]:[0,-1];   // towards the board
+    const at=a=>[up?(side==='left'?x-14:x+w+14):x+gt.start*s+a,up?y+gt.start*s+a:(side==='top'?y-14:y+h+14)];
+    let seed=gt.start*97+gt.span*13+7;const R=()=>(seed=seed*16807%2147483647)/2147483647;g.save();
+    for(let i=0;i<24*gt.span;i++){const born=R()*.45,life=.4+R()*.35,t=(u-born)/life,a=R()*len,drift=R()-.5,go=8+R()*34;if(t<=0||t>=1)continue;
+      const [px,py]=at(a),cx=px+n[0]*go*t+drift*40*t,cy=py+n[1]*go*t-48*t*t-10*t,r=14+34*t,v=g.createRadialGradient(cx,cy,0,cx,cy,r),o=.55*Math.min(1,t*5)*(1-t);
+      v.addColorStop(0,`rgba(215,218,214,${o})`);v.addColorStop(1,'rgba(150,155,152,0)');g.fillStyle=v;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();}
+    g.globalCompositeOperation='lighter';g.lineCap='round';
+    // grinding off the two closing edges, then a burst where they meet
+    for(let i=0;i<70*gt.span;i++){const burst=i%2===0,born=burst?.48+R()*.04:R()*.48,life=.14+R()*.2,t=(u-born)/life,half=len/2*Math.min(1,born/.5),a=burst?len/2+(R()-.5)*14:(R()<.5?half:len-half);
+      const fan=(R()-.5)*2.6,speed=(burst?90:55)+R()*90;if(t<=0||t>=1)continue;
+      const [px,py]=at(a),dx=(n[0]*Math.cos(fan)-n[1]*Math.sin(fan))*speed,dy=(n[1]*Math.cos(fan)+n[0]*Math.sin(fan))*speed,pos=q=>[px+dx*q,py+dy*q+120*q*q];
+      const [ax,ay]=pos(t),[bx,by]=pos(Math.max(0,t-.16));g.strokeStyle=`rgba(255,${Math.round(235-150*t)},${Math.round(150-140*t)},${1-t*t})`;g.lineWidth=3.4*(1-t)+.8;g.beginPath();g.moveTo(bx,by);g.lineTo(ax,ay);g.stroke();}
+    if(u>.47&&u<.62){const [px,py]=at(len/2),o=1-Math.abs(u-.52)/.1,v=g.createRadialGradient(px,py,0,px,py,54);v.addColorStop(0,`rgba(255,236,190,${.9*Math.max(0,o)})`);v.addColorStop(1,'rgba(255,140,30,0)');g.fillStyle=v;g.beginPath();g.arc(px,py,54,0,7);g.fill();}
+    g.restore();
+  }
   // While an exit shuts, small red lamps inside it blink.
   function warn(g,gt,board,k){
     if(Math.sin(k*Math.PI*7)<=0)return;g.save();const len=gateFrame(g,gt,board),n=2*gt.span;g.globalCompositeOperation='lighter';
@@ -385,5 +403,5 @@ const workshopDraw = (() => {
     g.fillStyle='#2a1a02';g.font=`800 ${n>99?24:34}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(n>999?999:n),x,y+2);
   }
   const kit={sunken,raised,carved,lettering,plate,HALF,layer,onBlock,stud,gateFrame,dial,plank,spin:turn};
-  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas,trim,settle};
+  return {gatePin,SIGNS,get signs(){return signs;},set signs(v){signs=Boolean(v);},kit,PAINT,FONT,images,load,text,round,block,drawBlock,tile,gateFloor,gateLip,fume,openings,frame,boardFor,piece,crate,crateBreak,shutter,retire,centreOf,size,clock,badge,mix,baked,baked1,memo,canvas,trim,settle};
 })();

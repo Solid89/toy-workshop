@@ -43,7 +43,7 @@ const workshopArcade = (() => {
       const e = events[0]; if (retired || !e) return; const {step, soon} = timeOf(e);
       // drawn once for each step it runs down, not on every frame
       D.baked(g, ['rim', step, soon].join(), [-82, -82, 164, 164], q => {
-        const rim = () => { q.beginPath(); q.moveTo(0, RIM); q.arcTo(RIM, RIM, RIM, -RIM, TURN); q.arcTo(RIM, -RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, -RIM, RIM, TURN); q.arcTo(-RIM, RIM, RIM, RIM, TURN); q.closePath(); };
+        const rim = () => { q.beginPath(); q.moveTo(0, RIM); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.closePath(); };
         q.save(); q.lineCap = 'round'; const lay = (w, c, dy=0) => { q.save(); q.translate(0, dy); rim(); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
         lay(14, 'rgba(120,205,205,.3)', 1.8); lay(14, 'rgba(0,0,0,.55)', -1.4); lay(12, '#062428'); lay(8, 'rgba(40,110,112,.35)', 1.4);
         const glow = soon ? '#f03a30' : '#ffbc2b'; q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.shadowColor = glow; q.shadowBlur = 7; lay(9, glow); q.shadowBlur = 0; lay(2.5, 'rgba(255,255,255,.5)'); q.restore();
