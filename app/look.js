@@ -28,8 +28,10 @@ const workshopLook = (() => {
       g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x+W-3, y+6); g.lineTo(x+W-3, y+H-3); g.lineTo(x+6, y+H-3); g.stroke();
       for (let i = 0; i < w*2; i++) for (let j = 0; j < h*2; j++) { const cx = x+s*(.27+i*.46+(i > 1 ? .08 : 0)), cy = y+s*(.27+j*.46+(j > 1 ? .08 : 0)), rr = s*.105;
         g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(cx+3, cy+4, rr, 0, 7); g.fill(); const u = g.createLinearGradient(cx-rr, cy-rr, cx+rr, cy+rr); u.addColorStop(0, `hsl(${hue},42%,${l+11}%)`); u.addColorStop(1, `hsl(${hue},55%,${l-3}%)`); g.fillStyle = u; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); }
+      g.save(); g.beginPath(); g.roundRect(x+2, y+2, W-4, H-4, s*.1); g.clip(); g.translate(x+W/2, y+H/2); g.rotate((R()*4|0)*Math.PI/2); g.scale(R() < .5 ? -1 : 1, 1);
+      // a window of the sheet that no other piece is likely to share, never wrapping round inside one piece
+      const span = Math.ceil(Math.max(W, H)), room = Math.max(1, 512-span); g.drawImage(leather(), R()*room|0, R()*room|0, span, span, -span/2, -span/2, span, span); g.restore();
     }
-    g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(0, 0, c.width, c.height);
     made.set(key, c); return c;
   }
   // the floor, sunk below the walls
