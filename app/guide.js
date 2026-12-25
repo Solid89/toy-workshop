@@ -40,7 +40,8 @@ const workshopGuide = (() => {
   // Each: the exits, what lies under the blocks, the blocks, and what goes on top. t runs in seconds.
   const SCENES = {
     move:{gates:[G.rr, G.bl], blocks(g, t) { if (t < 2) block(g, R, 5.4*k(t, .5, 1.9), 0); if (t < 3.8) block(g, {color:'blue', shape:'h2'}, 3-5.4*k(t, 2.2, 3.6), 1); }},
-    arrows:{gates:[G.rr], blocks(g, t) { block(g, {...R, movement:'horizontal'}, 1.5*k(t, .4, 1.1)-1.5*k(t, 1.4, 2.1)+5.4*k(t, 2.6, 3.9), 0); block(g, {color:'green', shape:'v2', movement:'vertical'}, 3, 0, {}); }, fix:true},
+    // red bumps into green, which has to slide down out of its way before red can leave: no block ever passes through another
+    arrows:{gates:[G.rr], blocks(g, t) { block(g, {...R, movement:'horizontal'}, k(t, .4, 1)-k(t, 1.2, 1.6)+5.4*k(t, 2.7, 4), 0); block(g, {color:'green', shape:'o', movement:'vertical'}, 3, k(t, 1.8, 2.4)); }},
     ice:{gates:[G.rl, G.gr], blocks(g, t) { const left = t < 1.2 ? 2 : t < 2.4 ? 1 : 0; if (t < 1.3) away(g, t, .5, 1.2); else away(g, t, 1.6, 2.4); if (t < 1.3) block(g, {color:'green', shape:'o'}, 2, 1); block(g, R, .5-3.4*k(t, 2.9, 4), 0, {thaw:left}); }},
     shutter:{gates:[G.rr, G.gr], blocks(g, t) { away(g, t, .5, 1.4); block(g, R, .6+5*k(t, 2.4, 3.7), 0); }, top(g, t) { const open = k(t, 1.4, 2); D.shutter(g, G.rr, B, open < .02 ? 1 : 0, open); }},
     crate:{gates:[G.bl, G.gr], blocks(g, t) { away(g, t, .5, 1.4); if (t > 1.4) block(g, {color:'blue', shape:'h2'}, .05-2.9*k(t, 2.6, 3.8), 1); }, top(g, t) { const c = {column:0, row:0, width:2, height:2}; if (t < 1.4) D.crate(g, B, {...c, left:1}); else if (t < 2.1) D.crateBreak(g, B, c, (t-1.4)/.7); }},
