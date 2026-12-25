@@ -16,5 +16,5 @@ const read = (dir, f) => { const more = path.join(EXTRAS, f), extra = path.resol
 const pack = (dir = path.join(__dirname, '../content/campaign')) => fs.readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x)-parseInt(y)).map((f, i) => { const e = read(dir, f); a.equal(e.level.number, i+1, 'levels must run without a gap'); return encode(e); });
 // The daily puzzles, with the level each has to wait for.
 const DAILY = path.join(__dirname, '../content/daily'), daily = () => ({lines:pack(DAILY), needs:fs.readdirSync(DAILY).filter(f => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x)-parseInt(y)).map(f => JSON.parse(fs.readFileSync(path.join(DAILY, f), 'utf8')).needs)});
-module.exports = {encode, pack, daily};
+module.exports = {encode, pack, daily, read};
 if (require.main === module) process.stdout.write(process.argv[2] === 'daily' ? JSON.stringify(daily()) : pack().join('\n'));

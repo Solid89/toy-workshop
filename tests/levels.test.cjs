@@ -1,6 +1,6 @@
 // What must be true of all thousand levels.
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const clock=require('../tools/clock.cjs'),{shapes,beside}=require('../tools/generate.cjs'),{verifyReplay}=require('../tools/replay.cjs'),geometry=require('../geometry.js'),P=require('../app/levels.js'),{pack}=require('../tools/pack-levels.cjs');
+const clock=require('../tools/clock.cjs'),{shapes,beside}=require('../tools/generate.cjs'),{verifyReplay}=require('../tools/replay.cjs'),geometry=require('../geometry.js'),P=require('../app/levels.js'),{pack,read}=require('../tools/pack-levels.cjs');
 const dir=path.join(__dirname,'../content/campaign/'),E=Array.from({length:1000},(_,i)=>JSON.parse(fs.readFileSync(dir+String(i+1).padStart(3,'0')+'.json')));
 const at=e=>'level '+e.level.number,mean=l=>l.reduce((x,y)=>x+y,0)/l.length,world=w=>E.slice(w*50-50,w*50),pace=e=>e.level.countdownSeconds/e.drags.length;
 
@@ -41,7 +41,7 @@ test('it gets harder: each world climbs from its first section to its last, and 
   const strain=e=>e.par+e.shift*2;a.ok(mean(world(1).map(strain))<mean(world(2).map(strain)));a.ok(mean(E.slice(50,300).map(strain))<mean(E.slice(750).map(strain)));for(const e of E.slice(8))a.ok(e.shift>=1,`${at(e)} needs planning, not just the right order`);
 });
 test('the game carries the same thousand, and every packed line unfolds into its level again',()=>{
-  const lines=pack(dir);a.equal(lines.length,1000);E.forEach((e,i)=>a.deepEqual(JSON.parse(JSON.stringify(P.decode(lines[i],i+1).level)),e.level,at(e)));
+  const lines=pack(dir);a.equal(lines.length,1000);E.forEach((e,i)=>a.deepEqual(JSON.parse(JSON.stringify(P.decode(lines[i],i+1).level)),read(dir,String(i+1).padStart(3,'0')+'.json').level,at(e)));
   const built=path.join(__dirname,'../dist/index.html');if(fs.existsSync(built)){const html=fs.readFileSync(built,'utf8');for(const n of [1,500,1000])a.ok(html.includes(lines[n-1]),`level ${n} is in the built game; run tools/build.py`);}
 });
 test('Level 51 keeps the screenshot layout: keyed blue bar and locked purple elbow',()=>{

@@ -14,7 +14,7 @@ const ownKeys = (obj,allowed) => obj !== null && typeof obj === 'object' &&
 function verifyReplay(level, shapes, replay, dragOptions={}) {
   const fail = (reason, step=null, detail=null) => ({ok:false, levelId:level?.id??null, reason, step, detail});
   // Fail closed if a future mechanic has not been wired into the shared engine/verifier.
-  if (!ownKeys(level,['schemaVersion','id','world','number','columns','rows','pieces','gates','countdownSeconds','crates','posts','pots','button','barriers','ratchets','dark','misty','holes','lift']) ||
+  if (!ownKeys(level,['schemaVersion','id','world','number','columns','rows','pieces','gates','countdownSeconds','crates','posts','pots','button','barriers','ratchets','dark','misty','holes','lift','news']) ||
       level.schemaVersion!==1 || !Array.isArray(level.pieces) || !level.pieces.length ||
       !Array.isArray(level.gates) || !level.gates.length ||
       !level.pieces.every(p=>ownKeys(p,['id','shape','color','variant','column','row','movement','keyId','lockId','thaw','crate','screwed','driver','inner','wrap','order','raw','turns','alarm','lifted','fuse','bonus','gold','core','tied']) &&

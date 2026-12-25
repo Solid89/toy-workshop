@@ -118,7 +118,7 @@ function lift(entry,n,size,must){
     const level=copy(L),used=new Set(),add=[];level.lift={column,row,width,height};
     for(let k=0;k<300&&add.length<size;k++){
       const shape=must&&!add.length?{t:'t',z:'z',x:'x'}[must]:kinds[int(0,kinds.length-1)],w=shapes[shape].rows[0].length,h=shapes[shape].rows.length;if(w>width||h>height)continue;
-      const p={id:'u'+(add.length+1),shape,color:colors[int(0,colors.length-1)],column:column+int(0,width-w),row:row+int(0,height-h),lifted:true},cells=cellsOf(p).map(key);
+      const p={id:'p'+(L.pieces.length+add.length+1),shape,color:colors[int(0,colors.length-1)],column:column+int(0,width-w),row:row+int(0,height-h),lifted:true},cells=cellsOf(p).map(key);
       if(cells.some(c=>used.has(c))||used.size+cells.length>width*height-1)continue;cells.forEach(c=>used.add(c));add.push(p);
     }
     if(add.length<3||must&&!add.some(p=>p.shape===must))continue;level.pieces.push(...add);
@@ -165,7 +165,7 @@ const dir=path.join(root,'content/extras');
 if(require.main===module&&process.argv[2]==='news'){ // the first level to have each new thing says so
   const seen=new Set();
   for(const name of fs.readdirSync(dir).sort((a,b)=>parseInt(a)-parseInt(b))){
-    const e=JSON.parse(fs.readFileSync(path.join(dir,name))),first=e.has.find(k=>!seen.has(k));e.has.forEach(k=>seen.add(k));
+    const e=JSON.parse(fs.readFileSync(path.join(dir,name))),has=e.level.lift?['lift',...e.has.filter(k=>k!=='lift')]:e.has,first=has.find(k=>!seen.has(k));e.has=has;if(first)seen.add(first);
     e.news=first??null;fs.writeFileSync(path.join(dir,name),JSON.stringify(e)+'\n');if(first)console.log(first,'first on level',parseInt(name));
   }
 }else if(require.main===module){
