@@ -18,7 +18,7 @@ const workshopCampaign = (() => {
   const SLICES = [['coins',300,16],['scratch',1,25],['freeze',2,13],['toy',1,6],['item',1,12],['hammer',2,11],['scratch',3,7],['sand',2,10]];
   // The toy hunt hides exactly one chest's worth of toys: three cars, three more, and two buttons. A play scratches one square, and STAMPS stars on
   // the hunt card win one: a new level with all three stars adds a star, a lost star or a lost level takes one off.
-  const SQUARES = 16, CARS = 6, BUTTONS = 2, STAMPS = 3, CHEST_TOYS = 3;
+  const SQUARES = 16, CARS = 6, BUTTONS = 2, STAMPS = 3, CHEST_PRIZES = 1;
   // ----- toys -----
   const SHOP = SHELVES.filter(q => !q.kind), kindOf = k => SHELVES.filter(q => q.kind === k), SHELF_PRIZE = 3, SPARE = 200;   // SPARE: coins in place of a toy or a hat when she has them all
   const LOTS = [['scratch', 1], ['coins', 200], ['tool', 1], ['coins', 200]];   // what every LOT of an event's tokens wins, in turn
@@ -208,7 +208,7 @@ const workshopCampaign = (() => {
     }
     const chestReady = () => { const h = peek().hunt, n = h.seed ? found(h) : {}; return n.car === CARS && n.button === BUTTONS; };
     // Three toys and something to wear.
-    function openChest() { if (!hunt().ready) return null; const s = state(), got = [...Array.from({length:CHEST_TOYS}, () => anyToy(s)).flat(), ...anyItem(s)]; s.hunt.chests++; deal(s); commit(s); return got; }
+    function openChest() { if (!hunt().ready) return null; const s = state(), got = s.hunt.chests%2 ? anyItem(s) : anyToy(s); s.hunt.chests++; deal(s); commit(s); return got; }
 
     // Ordering a missing toy: half of its shelf has to be won first, so a shelf is started with prizes and finished with coins.
     const orderable = k => { const t = toy(k), q = t && SHELVES[t.shelf], s = peek(); return Boolean(q) && !q.kind && !s.shelf[k] && q.items.filter(([i]) => !s.shelf[i]).length <= q.items.length/2; };
@@ -226,6 +226,6 @@ const workshopCampaign = (() => {
   // Every fifth level hides a square for the toy hunt.
   const squareLevel = n => n % 5 === 0 && n % SECTION !== 0;
   const lot = k => { const [kind] = LOTS[(k-1)%LOTS.length]; return {scratch:'a scratch', coins:LOTS[(k-1)%LOTS.length][1] + ' coins', tool:'a tool'}[kind]; };   // the k-th prize of a month's tokens, in words
-  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_TOYS, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES};
+  return {open, lot, LAST, SECTION, WORLD, WORLDS, PRICE, GIFT, BONUS, HEARTS, GIFTS, SLICES, SHELVES, SHOP, SHELF_PRIZE, SPARE, ORDER, CARS, BUTTONS, STAMPS, CHEST_PRIZES, DEEDS, LOVE_TOY, FULL_COINS, FREE, PRIZES, FESTIVE, NAMES, PORTRAIT, MAN, fits, id, rate, layout, toy, reward, squareLevel, hard, worldOf, sectionOf, LOTS, TAGS, GOODS, PUZZLE_FROM, PUZZLE, PUZZLE_BIG, CLEAN, WORLD_TOYS, RULES};
 })();
 if (typeof module !== 'undefined') module.exports = workshopCampaign;

@@ -24,7 +24,7 @@ test('a scratch takes three stars on the card; a lost star or a loss takes one o
 test('one play is one square; six cars and two buttons open the chest, and nothing else can be scratched meanwhile',()=>{
   const g=game();a.equal(g.scratch(0),null);climb(g,1,60);const plays=g.hunt().plays;a.equal(plays,32,'twenty from the card, six on the road, six for whole sections');let n=0;
   for(let i=0;i<16&&!g.hunt().ready;i++){const r=g.scratch(i);a.ok(r);n++;a.equal(r.plays,plays-n);a.equal(g.scratch(i),null,'a square opens once');}
-  a.ok(g.hunt().ready&&n>=8&&n<=16);a.equal(g.scratch(15),null);const got=g.openChest();a.deepEqual(got.filter(p=>p.kind!=='shelf').map(p=>p.kind),['toy','toy','toy','item']);a.equal(g.openChest(),null);a.equal(g.hunt().open,0);
+  a.ok(g.hunt().ready&&n>=8&&n<=16);a.equal(g.scratch(15),null);const got=g.openChest();a.deepEqual(got.filter(p=>p.kind!=='shelf').map(p=>p.kind),['toy']);a.equal(g.openChest(),null);a.equal(g.hunt().open,0);
   for(let s=1;s<200;s++){const l=C.layout(s);a.equal(l.filter(x=>x==='car').length,6);a.equal(l.filter(x=>x==='button').length,2);}
 });
 test('the wheel: every slice can come up, pays exactly what it shows, and is spent before it turns',()=>{
@@ -60,11 +60,11 @@ test('finishing a world wins its trophy, its backdrop and its frame; every star 
 test('no toy is ever won twice; toys come from the first four shelves with gaps, and a full shelf pays its tools',()=>{
   const g=game(),seen=new Set();let shelves=0;const take=list=>{for(const p of list){if(p.kind==='shelf'){shelves++;a.equal(p.reward[1],C.SHELF_PRIZE);}if(p.kind!=='toy')continue;a.ok(!seen.has(p.id),p.id);seen.add(p.id);}};
   for(let n=1;n<=600;n++){take(g.win(n,5).prizes);while(g.spins())take(g.spin().got);if(g.hunt().ready)take(g.openChest());else for(let i=0;i<16&&g.hunt().plays&&!g.hunt().ready;i++)take((g.scratch(i),[]));}
-  a.equal(seen.size,Object.keys(g.state().shelf).length);a.ok(shelves>=8,String(shelves));const open=C.SHOP.map(q=>q.items.filter(([k])=>g.state().shelf[k]).length).filter((n,i)=>n&&n<C.SHOP[i].items.length);a.ok(open.length<=4,'never more than four shelves begun');
+  a.equal(seen.size,Object.keys(g.state().shelf).length);a.ok(shelves>=2,String(shelves));const open=C.SHOP.map(q=>q.items.filter(([k])=>g.state().shelf[k]).length).filter((n,i)=>n&&n<C.SHOP[i].items.length);a.ok(open.length<=4,'never more than four shelves begun');
 });
-test('a whole game of 1000 levels wins well under half of the bookcase, nearly all of it from chests: the most common prize is a scratch',()=>{
+test('a whole game of 1000 levels wins well under half of the bookcase, chests give one prize each: the most common prize is a scratch',()=>{
   const run=(every)=>{const g=game(at(2026,8,20)),r=[];for(let n=1;n<=1000;n++){g.win(n,5,every(n));while(g.spins())g.spin();if(g.hunt().ready)g.openChest();for(let i=0;i<16&&g.hunt().plays&&!g.hunt().ready;i++)g.scratch(i);}const s=g.state();return {toys:Object.keys(s.shelf).length,items:Object.keys(s.closet).length,chests:s.hunt.chests};};
-  const best=run(()=>0),usual=run(()=>dice()<.3?1:0);a.ok(best.toys>150&&best.toys<260&&best.items>=100,JSON.stringify(best));a.ok(best.chests<=42&&best.chests>=30,JSON.stringify(best));a.ok(usual.toys<best.toys*.7&&usual.chests<best.chests*.75,JSON.stringify(usual));
+  const best=run(()=>0),usual=run(()=>dice()<.3?1:0);a.ok(best.toys>80&&best.toys<150&&best.items>=100,JSON.stringify(best));a.ok(best.chests<=42&&best.chests>=30,JSON.stringify(best));a.ok(usual.toys<best.toys*.7&&usual.chests<best.chests*.75,JSON.stringify(usual));
 });
 test('the last toys of a shelf can be ordered for coins, never a whole shelf, a limited toy or a trophy',()=>{
   const g=game(at(2026,8,20));a.equal(g.orderable('duck'),false);let n=1;const left=q=>q.items.filter(([k])=>!g.state().shelf[k]).length,half=q=>left(q)>0&&left(q)<=q.items.length/2;
