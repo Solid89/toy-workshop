@@ -83,6 +83,9 @@ dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1;text-shadow:0 2px 0 #000
 #dialog-actions .gates{display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:2px 8px}
 #dialog-actions .gates canvas{grid-column:1/-1;width:min(100%,calc(var(--cells)*40px));height:auto;touch-action:none;cursor:grab}
 #dialog-actions .gates p{margin:0;font-size:23px;font-weight:700;text-shadow:0 2px 0 #000c}
-#dialog-actions .gates small{grid-column:1/-1;font-size:14px;opacity:.8}
+#dialog-actions .gates small{grid-column:1/-1;font-size:14px;visibility:hidden}
+#dialog-actions .gates small.show{visibility:visible;animation:sideways .6s ease-in-out}
+@keyframes sideways{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){#dialog-actions .gates small.show{animation:none}}
 #dialog-actions .gates button.unseen{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
 @media (max-height:720px){#dialog-actions .gates canvas{width:min(100%,calc(var(--cells)*29px))}}
