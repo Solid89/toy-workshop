@@ -32,10 +32,17 @@ const workshopLook = (() => {
   // the side of a block: its own shape, darkened
   const dark = new WeakMap();
   function side(art) { let c = dark.get(art); if (!c) { c = document.createElement('canvas'); c.width = art.width; c.height = art.height; const q = c.getContext('2d'); q.drawImage(art, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(30,10,0,.52)'; q.fillRect(0, 0, c.width, c.height); dark.set(art, c); } return c; }
+  // Its shadow and thickness are drawn once for each block picture and kept: a live blur on every block on every frame is too much for a phone.
+  const stacks = [new WeakMap(), new WeakMap()], PAD = 64;
   function under(g, q, cells, s, x, y, lift) {
-    const b = workshopDraw.block(cells, q.color, s), d = s*.13;
-    g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = lift ? 30 : 18; g.shadowOffsetX = lift ? 18 : 10; g.shadowOffsetY = lift ? 30 : 17; g.drawImage(side(b.c), x-b.M, y-b.M+d); g.restore();
-    for (let k = d; k > 2; k -= 3) g.drawImage(side(b.c), x-b.M, y-b.M+k);
+    const b = workshopDraw.block(cells, q.color, s); let c = stacks[+lift].get(b.c);
+    if (!c) {
+      const d = s*.13; c = document.createElement('canvas'); c.width = b.c.width+PAD*2; c.height = b.c.height+PAD*2; const to = c.getContext('2d');
+      to.save(); to.shadowColor = 'rgba(0,0,0,.75)'; to.shadowBlur = lift ? 30 : 18; to.shadowOffsetX = lift ? 18 : 10; to.shadowOffsetY = lift ? 30 : 17; to.drawImage(side(b.c), PAD, PAD+d); to.restore();
+      for (let k = d; k > 2; k -= 3) to.drawImage(side(b.c), PAD, PAD+k);
+      stacks[+lift].set(b.c, c);
+    }
+    g.drawImage(c, x-b.M-PAD, y-b.M-PAD);
   }
   // a used finish for the item art: speckle, scratches and a darker edge, only where the picture is
   const old = new WeakMap();
