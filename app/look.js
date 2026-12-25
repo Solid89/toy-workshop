@@ -36,22 +36,47 @@ const workshopLook = (() => {
   function floor(g, b) {
     g.drawImage(floorArt(b.columns, b.rows, b.s), b.x, b.y);
     g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 46; g.shadowOffsetX = 14; g.shadowOffsetY = 18; g.lineWidth = 60; g.strokeStyle = '#000'; g.strokeRect(b.x-31, b.y-31, b.w+62, b.h+62); g.shadowOffsetX = -5; g.shadowOffsetY = -6; g.shadowBlur = 20; g.strokeRect(b.x-31, b.y-31, b.w+62, b.h+62); g.restore();
-    roll(g, b);
   }
-  // The inside of the wall is a rolled leather edge: dark at its foot, a soft glare along the crest, and round in the corners.
-  // Light is from the upper left, so the far (lower right) side of the roll catches more of it.
-  const ROLL = 24;
-  function roll(g, b) {
-    const r = b.s*.24, ring = d => g.roundRect(b.x-d, b.y-d, b.w+d*2, b.h+d*2, r+d), mixAt = (p, d) => { let i = 1; while (i < p.length-1 && p[i][0] < d) i++; const [a, u] = p[i-1], [z, v] = p[i]; return u+(v-u)*Math.max(0, Math.min(1, (d-a)/(z-a))); };
-    g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); ring(0); g.fillStyle = '#0a3132'; g.fill('evenodd');
-    // [distance from the floor, light]: below zero is shade, above is glare
-    const near = [[0, -.72], [3, -.6], [8, -.3], [13, 0], [17, .2], [20, .12], [ROLL, 0]], far = [[0, -.55], [3, -.28], [8, .08], [14, .46], [18, .3], [21, .02], [ROLL, 0]];
-    for (let d = 0; d <= ROLL; d += 1) for (const [p, corner] of [[near, 0], [far, 1]]) {
-      const a = mixAt(p, d), v = g.createLinearGradient(b.x, b.y, b.x+b.w, b.y+b.h), col = a < 0 ? '0,8,8' : '175,232,215', on = `rgba(${col},${Math.abs(a)})`, off = `rgba(${col},0)`;
-      v.addColorStop(0, corner ? off : on); v.addColorStop(.38, corner ? off : on); v.addColorStop(.62, corner ? on : off); v.addColorStop(1, corner ? on : off);
-      g.strokeStyle = v; g.lineWidth = 1.35; g.beginPath(); ring(d); g.stroke();
+  // The bezel: one thick padded leather ring around the board with the exit openings cut out of it, so every edge, end and corner rolls over
+  // the same way. It is worked out once for each board from the distance to the nearest edge, lit from the upper left, then stitched.
+  const WIDE = 62, DEEP = 43, beds = new Map();
+  function makeBezel(b, gates, cold) {
+    const W = b.w+WIDE*2, H = b.h+WIDE*2, inR = b.s*.24, outR = inR+44;
+    const box = (x0, y0, x1, y1, r) => { const cx = (x0+x1)/2, cy = (y0+y1)/2, hx = (x1-x0)/2-r, hy = (y1-y0)/2-r; return (x, y) => { const qx = Math.abs(x-cx)-hx, qy = Math.abs(y-cy)-hy; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0))+Math.min(Math.max(qx, qy), 0)-r; }; };
+    const outer = box(0, 0, W, H, outR), inner = box(WIDE, WIDE, W-WIDE, H-WIDE, inR), L = WIDE, T = WIDE, R2 = W-WIDE, B = H-WIDE;
+    const cuts = gates.map(gt => { const a0 = gt.start*b.s-1, a1 = (gt.start+gt.span)*b.s+1; return gt.side === 'left' ? box(L-DEEP, T+a0, L+30, T+a1, 9) : gt.side === 'right' ? box(R2-30, T+a0, R2+DEEP, T+a1, 9) : gt.side === 'top' ? box(L+a0, T-DEEP, L+a1, T+30, 9) : box(L+a0, B-30, L+a1, B+DEEP, 9); });
+    const smin = (p, q, k) => { const h = Math.max(k-Math.abs(p-q), 0)/k; return Math.min(p, q)-h*h*k*.25; };
+    const D = new Float32Array(W*H), Z = new Float32Array(W*H), EDGE = 22;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y*W+x, px = x+.5, py = y+.5; let d = smin(-outer(px, py)*1.35, inner(px, py), 12); for (const cut of cuts) d = smin(d, cut(px, py), 9); D[i] = d; const t = Math.max(0, Math.min(1, d/EDGE)); Z[i] = Math.sqrt(t*(2-t))*17; }
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'), img = q.createImageData(W, H), px = img.data, R = rnd(W*31+H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y*W+x, d = D[i], grain = R(); if (d <= -.5) continue;
+      const dx = (Z[y*W+Math.min(W-1, x+1)]-Z[y*W+Math.max(0, x-1)])/2, dy = (Z[Math.min(H-1, y+1)*W+x]-Z[Math.max(0, y-1)*W+x])/2, n = Math.hypot(dx, dy, 1), nx = -dx/n, ny = -dy/n, nz = 1/n;
+      const light = Math.max(0, nx*-.45+ny*-.6+nz*.66), spec = Math.pow(Math.max(0, nx*-.25+ny*-.33+nz*.91), 24)*(1-nz*.75), ao = .62+.38*Math.min(1, Math.max(0, d)/13);
+      const tone = (.24+1.3*light)*ao*(1+(grain-.5)*.17), wear = d < 9 && grain > .8 ? (9-d)*1.6 : 0, p = i*4;
+      px[p] = 13*tone+spec*185+wear; px[p+1] = 60*tone+spec*262+wear*1.6; px[p+2] = 61*tone+spec*250+wear*1.5; px[p+3] = 255*Math.min(1, d+.5);
     }
-    g.restore();
+    q.putImageData(img, 0, 0);
+    q.save(); q.globalCompositeOperation = 'source-atop'; q.fillStyle = q.createPattern(leather(), 'repeat'); q.globalAlpha = .9; q.fillRect(0, 0, W, H); q.globalAlpha = 1;
+    // corner creases, where the leather is gathered round the bend
+    q.lineCap = 'round'; for (const [cx, cy, a] of [[outR, outR, Math.PI*1.25], [W-outR, outR, Math.PI*1.75], [W-outR, H-outR, Math.PI*.25], [outR, H-outR, Math.PI*.75]]) for (let k = -2; k <= 2; k++) {
+      const t = a+k*.17+(R()-.5)*.07, r0 = outR-8-R()*7, r1 = r0-12-R()*14, bend = (R()-.5)*.12;
+      for (const [col, o, w] of [['rgba(0,10,10,.65)', 0, 2.8], ['rgba(175,232,216,.34)', 2, 1.5]]) { q.strokeStyle = col; q.lineWidth = w; q.beginPath(); q.moveTo(cx+Math.cos(t)*r0+o, cy+Math.sin(t)*r0+o); q.quadraticCurveTo(cx+Math.cos(t+bend)*(r0+r1)/2+o, cy+Math.sin(t+bend)*(r0+r1)/2+o, cx+Math.cos(t)*r1+o, cy+Math.sin(t)*r1+o); q.stroke(); }
+    }
+    // saddle stitching in its groove
+    const IN = 14, seam = () => { q.beginPath(); q.roundRect(IN, IN, W-IN*2, H-IN*2, outR-IN); };
+    q.strokeStyle = 'rgba(0,8,8,.45)'; q.lineWidth = 9; seam(); q.stroke(); q.setLineDash([14, 8]);
+    q.shadowColor = 'rgba(0,0,0,.75)'; q.shadowBlur = 3; q.shadowOffsetX = 1.5; q.shadowOffsetY = 2.5; q.strokeStyle = '#c9ab72'; q.lineWidth = 5.6; seam(); q.stroke();
+    q.shadowColor = 'transparent'; q.strokeStyle = '#f4e2b4'; q.lineWidth = 3; q.translate(-.6, -.8); seam(); q.stroke(); q.restore();
+    if (cold) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,160,215,.42)'; q.fillRect(0, 0, W, H); }
+    // with the shadow it throws on the fabric
+    const out = document.createElement('canvas'); out.width = W+80; out.height = H+80; const o = out.getContext('2d'); o.shadowColor = 'rgba(0,0,0,.8)'; o.shadowBlur = 24; o.shadowOffsetX = 9; o.shadowOffsetY = 14; o.drawImage(c, 40, 40);
+    return out;
+  }
+  function bezel(g, b, gates, cold) {
+    const key = [b.columns, b.rows, b.s, +!!cold, ...gates.map(gt => gt.side[0]+gt.start+'.'+gt.span)].join(); let c = beds.get(key);
+    if (!c) { c = makeBezel(b, gates, cold); beds.set(key, c); if (beds.size > 3) beds.delete(beds.keys().next().value); }
+    g.drawImage(c, b.x-WIDE-40, b.y-WIDE-40);
   }
   // the side of a block: its own shape, darkened
   const dark = new WeakMap();
@@ -82,5 +107,5 @@ const workshopLook = (() => {
     const v = q.createRadialGradient(c.width*.42, c.height*.38, c.width*.15, c.width/2, c.height/2, c.width*.62); v.addColorStop(0, 'rgba(60,30,0,0)'); v.addColorStop(1, 'rgba(40,18,0,.3)'); q.fillStyle = v; q.fillRect(0, 0, c.width, c.height);
     old.set(img, c); return c;
   }
-  return {floor, under, worn, grime, cloth};
+  return {floor, bezel, under, worn, grime, cloth};
 })();

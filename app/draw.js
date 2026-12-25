@@ -122,17 +122,13 @@ const workshopDraw = (() => {
     const n=notch(g,gt,board);g.save();n.path();const v=g.createLinearGradient(...n.P(n.a0,-2),...n.P(n.a0,DEEP));v.addColorStop(0,'#0b3433');v.addColorStop(1,'#041a1a');g.fillStyle=v;g.fill();g.restore();
   }
   function walls(g,gt,board){
-    const n=notch(g,gt,board),{up,a0,a1,P}=n;g.save();g.lineCap='round';
+    const n=notch(g,gt,board),{a0,a1,P}=n;g.save();
     g.save();n.path();g.clip();
     // the near end throws its shadow across the flat part, and every wall has a dark seam at its foot
     const shade=(from,to,a)=>{const v=g.createLinearGradient(...P(from,0),...P(to,0));v.addColorStop(0,`rgba(0,0,0,${a})`);v.addColorStop(.45,`rgba(0,0,0,${a*.55})`);v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;n.path();g.fill();};
     shade(a0,a0+24,.9);shade(a1,a1-9,.55);
     n.path();g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=7;g.stroke();
     g.restore();
-    // the leather ends: dark and rounded over above the gap, a bright rolled edge below it
-    g.translate(up?0:-2.5,up?-2.5:0);n.end(true);g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=5;g.stroke();g.translate(up?0:-2,up?-2:0);n.end(true);g.strokeStyle='rgba(150,215,200,.28)';g.lineWidth=1.6;g.stroke();g.translate(up?0:4.5,up?4.5:0);
-    g.translate(up?0:2,up?2:0);n.end(false);g.strokeStyle='rgba(130,205,190,.5)';g.lineWidth=4;g.stroke();g.strokeStyle='rgba(225,255,245,.75)';g.lineWidth=1.4;g.stroke();g.translate(up?0:-2,up?-2:0);
-    const [gx,gy]=P(a1+7,CURL+4),v=g.createRadialGradient(gx,gy,0,gx,gy,17);v.addColorStop(0,'rgba(210,255,240,.34)');v.addColorStop(1,'rgba(210,255,240,0)');g.fillStyle=v;g.fillRect(gx-17,gy-17,34,34);
     g.restore();
   }
   function exitArt(g,gt,{x,y,w,h,s},dim,rail){
