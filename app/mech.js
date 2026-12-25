@@ -75,9 +75,10 @@ const workshopMech = (() => {
     q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.drawImage(b.c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .72; q.save(); q.translate(W/2, H/2); q.rotate(-.7);
     const n = Math.ceil((W+H)/w)+6; for (let i = -n; i < n; i++) { q.fillStyle = COLORS[((i%6)+6)%6]; q.fillRect(i*w+run, -W-H, w+1, (W+H)*2); } q.restore(); q.globalAlpha = 1;
     g.drawImage(pad, x-b.M, y-b.M);
-    // a star goes round just inside the edge of the block, at one even pace, for as long as it is on screen
-    const [sx, sy] = along(cells, t*1.6/1000); workshopStars.star(g, x+sx*s, y+sy*s, s*.14);
+    orbit(g, cells, s, x, y, t);
   }
+  // A star goes round just inside the edge of a block, at one even pace, for as long as it is on screen.
+  function orbit(g, cells, s, x, y, t) { const [sx, sy] = along(cells, t*1.6/1000); workshopStars.star(g, x+sx*s, y+sy*s, s*.14); }
   // The point `far` squares along a loop inside the outline of a block (in squares, clockwise, `IN` in from the edge).
   const IN = .2, loops = new Map();
   function loop(cells) {
@@ -93,5 +94,5 @@ const workshopMech = (() => {
     const {points, sides, all} = loop(cells); let d = far%all, i = 0; while (d > sides[i]) d -= sides[i++];
     const a = points[i], b = points[(i+1)%points.length], k = d/sides[i]; return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k];
   }
-  return {barriers, shutter, seam, shaft, bomb, rainbow, along};
+  return {barriers, shutter, seam, shaft, bomb, rainbow, orbit, along};
 })();

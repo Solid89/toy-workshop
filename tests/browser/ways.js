@@ -6,7 +6,7 @@ const DAY='2026-12-23T12:00:00',at=kit.saved(36,s=>{s.love.day='2026-12-23';s.da
   const labels=()=>p.evaluate(()=>[...document.querySelectorAll('#hits button')].map(b=>b.getAttribute('aria-label')));
   check('the event button says how long is left',(await labels()).some(l=>/Christmas.*, 3d left$/.test(l)));
   check('a candy cane leaves its block for the jar',await win());
-  check('the block is one of the game’s shapes in one colour',/^A rainbow block between two exits$/.test(await p.getAttribute('.gates canvas','aria-label')));
+  check('the block is one of the game’s shapes in one colour',/^A white block between two exits$/.test(await p.getAttribute('.gates canvas','aria-label')));
   check('no button on the won screen can be seen or touched',await p.evaluate(()=>[...document.querySelectorAll('#dialog button')].filter(b=>b.offsetParent&&!b.classList.contains('sticker')).every(b=>b.getBoundingClientRect().width<=1&&getComputedStyle(b).pointerEvents==='none')));
   const word=await p.locator('.gates p').evaluateAll(a=>a.map(e=>[e.textContent,getComputedStyle(e).color]));check('Replay is written in blue and Next level in green '+JSON.stringify(word),word[0][0]==='Replay'&&word[1][0]==='Next level'&&(c=>c[2]>c[0]&&c[2]>c[1])(word[0][1].match(/\d+/g).map(Number))&&(c=>c[1]>c[0]&&c[1]>c[2])(word[1][1].match(/\d+/g).map(Number)));
   check('the way on is ready for the keyboard',await p.evaluate(()=>document.activeElement.textContent==='Next level'));

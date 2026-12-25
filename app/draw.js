@@ -1,6 +1,6 @@
 /* Canvas screen layer. Everything is laid out on the approved screenshot's 1024-wide stage. */
 const workshopDraw = (() => {
-  const PAINT={wood:'#c48a50',rainbow:'#efe9ff',red:'#e8474d',blue:'#0f63d8',green:'#22a955',yellow:'#fbb414',orange:'#f76d0c',purple:'#94339a',cyan:'#10aebd'};
+  const PAINT={wood:'#c48a50',rainbow:'#efe9ff',white:'#efe9ff',red:'#e8474d',blue:'#0f63d8',green:'#22a955',yellow:'#fbb414',orange:'#f76d0c',purple:'#94339a',cyan:'#10aebd'};
   const FONT="'Toy', 'Trebuchet MS', sans-serif";
   const images={}, cache=new Map();
   // All the art that is always on screen. A picture that fails is asked for three times more. `arrived` hears how much is there, from 0 to 1.

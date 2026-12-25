@@ -1,4 +1,4 @@
-/* The way on from a won level: a small stitched tray with an exit at each end and one rainbow block of one of the game's shapes, which may leave by either colour,
+/* The way on from a won level: a small stitched tray with an exit at each end and one white block of one of the game's shapes, which may leave by either colour,
    It wears no arrow.
    Dragging it out through an exit is the only way on. Tapping an exit's name goes nowhere: the block wiggles and a hint shows. Each exit's name is written in the exit's colour. */
 const workshopGates = (() => {
@@ -6,19 +6,19 @@ const workshopGates = (() => {
   const pick = list => list[Math.floor(Math.random()*list.length)];
   // `ways`: [left, right], each {button, go}. `go` runs once the block is through.
   function make(ways, {D, calm = false, sfx = () => {}}) {
-    const shape = pick(Object.values(workshopCampaignData.shapes)), color = 'rainbow', tall = shape.rows.length, wide = shape.rows[0].length;
+    const shape = pick(Object.values(workshopCampaignData.shapes)), color = 'white', tall = shape.rows.length, wide = shape.rows[0].length;
     const b = {s:S, columns:wide+4, rows:tall, w:(wide+4)*S, h:tall*S, x:PAD, y:EDGE}, gates = ['left', 'right'].map((side, i) => ({id:side, side, start:0, span:tall, color:EXITS[i]}));
     const home = (b.columns-wide)/2*S, W = b.w+2*PAD, H = b.h+2*EDGE, far = home+wide*S+20;
     const box = document.createElement('div'), canvas = document.createElement('canvas'), g = canvas.getContext('2d'); box.className = 'gates'; canvas.width = W; canvas.height = H;
-    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'A rainbow block between two exits'); canvas.style.setProperty('--cells', W/S);
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'A white block between two exits'); canvas.style.setProperty('--cells', W/S);
     let dx = 0, held = null, gone = false;
     function draw() {
       g.clearRect(0, 0, W, H);
       workshopLook.floor(g, b); workshopLook.bezel(g, b, gates, false);   // the same floor and border as a level
       for (const gt of gates) D.gateFloor(g, gt, b);
       g.save(); D.openings(g, gates, b); g.clip(); D.piece(g, {id:'way', color}, shape.cells, S, b.x+home+dx, b.y, {});
-      // the colours run across it as they do in a level
-      if (!calm) workshopMech.rainbow(g, shape.cells, S, b.x+home+dx, b.y, performance.now());
+      // white, for it may leave by either colour
+      if (!calm) workshopMech.orbit(g, shape.cells, S, b.x+home+dx, b.y, performance.now());
       g.restore();
       for (const gt of gates) D.gateLip(g, gt, b);
     }
