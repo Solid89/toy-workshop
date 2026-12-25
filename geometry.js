@@ -41,6 +41,7 @@ const workshopGeometry = (() => {
     // Things built into the bench: posts never move, the rest lie flat and blocks pass over them.
     const fixed=new Set(), fix=(x,y)=>{if(![x,y].every(integer)||!inside(x,y)||fixed.has(key(x,y)))throw new Error('Invalid bench fitting');fixed.add(key(x,y));return key(x,y);};
     for(const [x,y] of level.posts??[])occupancy.set(fix(x,y),POST);
+    for(const [x,y] of level.holes??[])occupancy.set(fix(x,y),POST);             // not part of this board's shape
     const pots=new Map((level.pots??[]).map(p=>{if(!gateColors.has(p.color))throw new Error('Paint needs an exit of its color');return [fix(p.column,p.row),p.color];}));
     const ratchets=new Map((level.ratchets??[]).map(r=>{if(!Object.hasOwn(WAYS,r.way))throw new Error('Invalid ratchet');return [fix(r.column,r.row),r.way];}));
     const barriers=new Set((level.barriers??[]).map(c=>fix(...c))), button=level.button?fix(level.button.column,level.button.row):null;
@@ -54,6 +55,7 @@ const workshopGeometry = (() => {
     }
     for(const g of gates)if(Object.hasOwn(g,'lockId'))locks.add(link(g.lockId));
     for (const p of level.pieces) {
+      if(p.lifted)continue;                                                     // still under the floor
       if (typeof p.id !== 'string' || !p.id || p.id===POST || pieces.has(p.id)) throw new Error('Invalid or duplicate piece ID');
       if (Object.hasOwn(p,'movement') && !movementSides.has(p.movement)) throw new Error('Invalid movement restriction');
       if (Object.hasOwn(p,'keyId')) {
@@ -85,6 +87,25 @@ const workshopGeometry = (() => {
       }
       pieces.set(p.id,{...p});
       masks.set(p.id,cells.map(([x,y])=>[x-p.column,y-p.row]));
+    }
+    // A platform under part of the floor: its blocks come up once nothing stands on it.
+    const lift=level.lift??null, below=level.pieces.filter(p=>p.lifted);
+    if(Boolean(lift)!==below.length>0)throw new Error('A platform and its blocks belong together');
+    if(lift){
+      const floor=new Set();
+      if(![lift.column,lift.row,lift.width,lift.height].every(integer)||lift.column<0||lift.row<0||lift.width<1||lift.height<1||lift.column+lift.width>columns||lift.row+lift.height>rows)throw new Error('Invalid platform');
+      for(const p of below){
+        if(typeof p.id!=='string'||!p.id||pieces.has(p.id)||Object.keys(p).some(k=>!['id','shape','color','column','row','lifted'].includes(k)))throw new Error('Invalid platform block');
+        for(const [x,y] of occupiedCells(p,shapes)){const k=key(x,y);if(x<lift.column||y<lift.row||x>=lift.column+lift.width||y>=lift.row+lift.height||floor.has(k)||fixed.has(k))throw new Error('Invalid platform placement');floor.add(k);}
+      }
+    }
+    let risen=!lift;
+    function rise(){
+      if(risen)return null;
+      for(let x=lift.column;x<lift.column+lift.width;x++)for(let y=lift.row;y<lift.row+lift.height;y++){const who=occupancy.get(key(x,y));if(who!==undefined&&who!==POST)return null;}
+      risen=true;
+      for(const p of below){const cells=occupiedCells(p,shapes),q={...p};delete q.lifted;pieces.set(q.id,q);masks.set(q.id,cells.map(([x,y])=>[x-q.column,y-q.row]));for(const c of cells)occupancy.set(key(...c),q.id);}
+      return below.map(p=>p.id);
     }
     if([...keys].some(id=>!locks.has(id))||[...locks].some(id=>!keys.has(id)))
       throw new Error('Every key and lock ID must be paired');
@@ -184,6 +205,26 @@ const workshopGeometry = (() => {
     }
     // An exit is a straight swept path through one matching gate. No partial removal.
     // `from` asks the same question for a block carried to another position.
+    // A resting exit, the last one used, stays shut until a block leaves by another. It never shuts her in:
+    // it only rests while some block can really get out some other way.
+    let last=null,any=false,version=0,asked=null;
+    function resting(gateId){
+      if(gateId!==last||!gates.find(g=>g.id===gateId)?.rests)return false;
+      const stamp=version+':'+phase+':'+pressed; if(asked?.stamp===stamp)return asked.value;
+      any=true; const value=[...pieces.keys()].some(id=>elsewhere(id,gateId)); any=false; asked={stamp,value}; return value;
+    }
+    function elsewhere(id,gateId){
+      if(held(id))return false;
+      const p=pieces.get(id),ids=group(id),seen=new Set([key(0,0)]),queue=[[0,0]];
+      for(const [ox,oy] of queue){
+        const at={column:p.column+ox,row:p.row+oy};
+        for(const [sx,sy] of STEPS){const path=exitPath(id,sx,sy,at);if(path&&path.gateId!==gateId)return true;}
+        if((ox||oy)&&dips(id,ox,oy))continue;
+        const cells=covers(ids,ox,oy);
+        for(const [sx,sy] of STEPS){const nx=ox+sx,ny=oy+sy;if(seen.has(key(nx,ny))||!permits(p,sx,sy)||hurdle(ids,cells,sx,sy))continue;seen.add(key(nx,ny));queue.push([nx,ny]);}
+      }
+      return false;
+    }
     function exitPath(id,dx,dy,from=null) {
       if (!pieces.has(id) || ![dx,dy].every(integer) || ((dx===0)===(dy===0))) return null;
       const p=pieces.get(id), sx=Math.sign(dx), sy=Math.sign(dy);
@@ -192,7 +233,7 @@ const workshopGeometry = (() => {
       let cells=covers([id],ox,oy);
       const cross=cells.map(([x,y])=>sx?y:x), rim=([x,y])=>sx<0?x:sx>0?columns-1-x:sy<0?y:rows-1-y;
       const gate=gates.find(g=>g.side===side && (p.color===RAINBOW||shows(g)===p.color) && !gateLeft(g) && !padlocked(g) && cross.every(v=>v>=g.start&&v<g.start+g.span));
-      if(!gate)return null;
+      if(!gate||(!any&&resting(gate.id)))return null;
       const other=partner(id), beside=new Set();
       if(other){ // the pair comes up to the wall together; then the rope slips off and the other stays
         const rest=covers([other],ox,oy);if(Math.min(...[...cells,...rest].map(rim))>0)return null;rest.forEach(c=>beside.add(key(...c)));
@@ -220,14 +261,14 @@ const workshopGeometry = (() => {
     function remove(id){
       const p=pieces.get(id),other=partner(id);
       for(const [x,y] of masks.get(id))occupancy.delete(key(p.column+x,p.row+y));
-      pieces.delete(id);masks.delete(id);
+      pieces.delete(id);masks.delete(id);version++;
       if(other)delete pieces.get(other).tied;
       return other;
     }
     function destroy(id){
       if(!canDestroy(id))return {ok:false,reason:'ineligible-target'};
-      const untied=remove(id);
-      return {ok:true,destroyed:true,id,...untied&&{untied}};
+      const untied=remove(id),up=rise();
+      return {ok:true,destroyed:true,id,...untied&&{untied},...up&&{risen:up}};
     }
     function exit(id,dx,dy){
       const path=exitPath(id,dx,dy);
@@ -238,12 +279,12 @@ const workshopGeometry = (() => {
       if(piece.inner){
         const sx=Math.sign(dx),sy=Math.sign(dy),cells=masks.get(id).map(([x,y])=>[piece.column+x,piece.row+y]);
         const steps=Math.min(...cells.map(([x,y])=>sx<0?x:sx>0?columns-1-x:sy<0?y:rows-1-y));
-        move(id,sx*steps,sy*steps);
+        move(id,sx*steps,sy*steps);last=path.gateId;version++;
         const moved=pieces.get(id);moved.color=moved.inner;delete moved.inner;delete moved.variant;if(moved.core){moved.inner=moved.core;delete moved.core;}
         return {ok:true,peeled:true,gateId:path.gateId};
       }
       const frozen=[...pieces.keys()].filter(isFrozen),wrapped=[...pieces.keys()].filter(other=>other!==id&&wrapLeft(other)),shut=gates.filter(gateLeft);
-      const untied=remove(id);exits++;
+      const untied=remove(id);exits++;last=path.gateId;
       for(const [cell,open] of shells)if(open<=exits){occupancy.delete(cell);shells.delete(cell);}
       const result={ok:true,exited:true,gateId:path.gateId};
       if(untied)result.untied=untied;
@@ -263,6 +304,7 @@ const workshopGeometry = (() => {
         result.unlocked=[...pieces.values()].filter(piece=>piece.lockId===keyId).map(piece=>piece.id);
         const doors=gates.filter(g=>g.lockId===keyId).map(g=>g.id);if(doors.length)result.unbolted=doors;
       }
+      const up=rise();if(up)result.risen=up;
       return result;
     }
     // Coming to rest: bare wood takes the paint it lies on, and any block pushes the button down for good.
@@ -274,6 +316,7 @@ const workshopGeometry = (() => {
         if(color){p.color=color;delete p.raw;out.painted=color;}
         if(button&&!pressed&&cells.includes(button)){pressed=true;out.pressed=true;}
       }
+      version++;const up=rise();if(up)out.risen=up;
       return out;
     }
     function carry(ids,dx,dy){
@@ -330,6 +373,7 @@ const workshopGeometry = (() => {
     }
     return Object.freeze({columns,rows,snapshot,at,isLocked,isFrozen,isScrewed,thawLeft,crateAt,gateLeft:id=>gateLeft(gates.find(g=>g.id===id)),exitCount,movementAxis,inspect,move,glide,exitPath,exit,canDestroy,destroy,
       wrapLeft,isWaiting,nextInLine,alarmLeft,countDrag:()=>++drags,ringing:()=>[...pieces.keys()].filter(id=>alarmLeft(id)===0),
+      resting,lifted:()=>risen?[]:below.map(p=>({...p})),
       partner,turnable,turn,dips,pushes,barred,pressed:()=>pressed,ratchetAt:(x,y)=>ratchets.get(key(x,y))??null,
       gateLocked:id=>padlocked(gates.find(g=>g.id===id)),gateColor:id=>{const g=gates.find(v=>v.id===id);return g?shows(g):null;},flip:()=>phase=1-phase,phase:()=>phase});
   }

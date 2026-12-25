@@ -38,12 +38,13 @@ const workshopGame = (() => {
     const BUSY = 6;                                              // signs on a board that make it a busy one
     const fresh = () => ({offsets:new Map(), ghosts:new Set(), gulps:new Set(), shards:new Set(), cracks:new Set(), splits:new Set(), papers:new Set(), splashes:new Set(), ropes:new Set(), pops:new Set(), doors:new Map(), bolts:new Map(), turning:new Map(), shakes:new Map(), sunk:null,
       uses:0, gold:0, falls:[], grief:0, lost:false, lostAt:undefined, idleAt:now(), armed:false, pointer:null, held:null, mate:null, finger:null, touchedAt:0, based:false, result:null, note:'', noteUntil:0, gain:null, second:null, ice:0, icedAt:now(), thawing:false,
-      given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null, found:0, loot:[]});
-    const setUp = p => { p.engine = GEO.create(p.level, shapes); p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
+      blown:new Set(), burnt:0, rising:null, below:false, resting:new Map(), given:new Set(), combo:-1, exitAt:-1e9, ran:0, leftAt:null, seen:new Map(), lamp:null, lampTo:null, word:null, found:0, loot:[]});
+    const setUp = p => { p.engine = GEO.create(p.level, shapes); p.below = p.engine.lifted().length > 0; p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
     function start(n) {
       const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), s = save().peek(), first = n === s.completedThrough+1, hard = C.hard(n); begin_({n, level, title:'Level ' + n, sub:hard ? 'HARD · DOUBLE COINS' : workshopWorlds.world(n).name.toUpperCase(), hard}, first || s.completedThrough === C.LAST ? 3 : 1);
-      say((hard ? 'Hard level ' : 'Level ') + n + '. ' + play.world.name + '. Drag blocks to the exit of their color.'); if (hard && first) { play.robot.poke('jump', now()); play.word = {text:'A hard one! It pays double.', t0:now(), ms:3200}; sfx('bot_wow', {wait:.35}); } if (n <= s.completedThrough) welcome(play); return n === 1 ? 'move' : intro;
+      say((hard ? 'Hard level ' : 'Level ') + n + '. ' + play.world.name + '. Drag blocks to the exit of their color.'); if (hard && first) { play.robot.poke('jump', now()); play.word = {text:'A hard one! It pays double.', t0:now(), ms:3200}; sfx('bot_wow', {wait:.35}); } if (n <= s.completedThrough) welcome(play); else if (level.news && NEWS[level.news]) { play.robot.poke('wave', now()); play.word = {text:NEWS[level.news], t0:now(), ms:5200}; sfx('bot_wow', {wait:.35}); say(NEWS[level.news]); } return n === 1 ? 'move' : intro;
     }
+    const NEWS = {shape:'New: boards in odd shapes!', t:'New block shape: the T!', z:'New block shape: the zigzag!', x:'New block shape: the cross!', rest:'New: an exit rests after use. Use another to wake it.', bomb:'New: a bomb! Get it out in time or lose a star.', lift:'New: clear the brass square and more blocks come up!'};
     // A level she has already finished: he is glad to see it again.
     const AGAIN = ['Welcome back!', 'You’ve got this!', 'I’m rooting for you.', 'Practice makes perfect.', 'This one again? I like your style.', 'Back for more stars? Yes!']; let back = 0;
     function welcome(p) { const text = AGAIN[back++%AGAIN.length]; p.robot.poke('wave', now()); p.word = {text, t0:now(), ms:2600+text.length*28}; sfx('bot_go', {wait:.25}); say(text); }
@@ -52,7 +53,7 @@ const workshopGame = (() => {
       const q = save().puzzle(), {level} = workshopLevels.decode(workshopCampaignData.daily.lines[q.id], q.id+1), d = new Date(); begin_({n:0, daily:true, level, title:'Daily Puzzle', sub:d.toLocaleDateString('en-US', {month:'long', day:'numeric'}).toUpperCase()}, q.done ? 0 : 3); say('Daily puzzle. Drag blocks to the exit of their color.');
     }
     function begin_(more, tokens) {
-      leave(); const p = {...more, base:more.level.countdownSeconds, world:workshopWorlds.world(more.n || save().current()), ...fresh(), board:D.boardFor(more.level.columns, more.level.rows), robot:workshopRobot.create()}; wind(p); setUp(p); play = p; p.blocks = p.engine.snapshot().length; hide(p, tokens);
+      leave(); const p = {...more, base:more.level.countdownSeconds, world:workshopWorlds.world(more.n || save().current()), ...fresh(), board:D.boardFor(more.level.columns, more.level.rows), robot:workshopRobot.create()}; wind(p); setUp(p); play = p; p.blocks = p.engine.snapshot().length+p.engine.lifted().length; hide(p, tokens);
     }
     // The clock of an attempt: the level's own time and, when she has been stuck on it, a little more.
     function wind(p) { p.level.countdownSeconds = p.base+(p.daily ? 0 : save().help(p.n)); p.session = workshopSession.create({seconds:p.level.countdownSeconds}); }
@@ -90,9 +91,9 @@ const workshopGame = (() => {
     }
     function refuse(text) { sfx('bump'); note(text); }
     function down(e, x, y) {
-      const p = play; if (!p || p.pointer !== null || e.button > 0 || p.result) return; p.idleAt = now(); light(x, y);
+      const p = play; if (!p || p.pointer !== null || e.button > 0 || p.result || p.rising) return; p.idleAt = now(); light(x, y);
       const [cx, cy] = cellAt(x, y), col = Math.floor(cx), row = Math.floor(cy), engine = p.engine; if (col < 0 || row < 0 || col >= engine.columns || row >= engine.rows) return;
-      const crate = engine.crateAt(col, row), id = engine.at(col, row); if (crate) return refuse('Crate opens after ' + (crate.open-engine.exitCount()) + ' more'); if (!id) return; if (id === GEO.POST) return refuse('Posts stay where they are');
+      const crate = engine.crateAt(col, row), id = engine.at(col, row); if (crate) return refuse('Crate opens after ' + (crate.open-engine.exitCount()) + ' more'); if (!id) return; if (id === GEO.POST) return (p.level.posts ?? []).some(([x, y]) => x === col && y === row) ? refuse('Posts stay where they are') : undefined;
       if (p.armed) return smash(id); const jolt = text => { p.shakes.set(id, tween(300, () => p.shakes.delete(id))); refuse(text); };
       if (engine.isScrewed(id)) return jolt('Screwed down: clear the screwdriver first'); if (engine.isFrozen(id)) return jolt('Frozen: ' + engine.thawLeft(id) + ' more to thaw'); if (engine.isLocked(id)) return jolt('Locked: send out the key block');
       if (!p.session.start() || !p.glide.begin(id, cx, cy)) return; const was = p.offsets.get(id), at = was ? shown(was) : [0, 0], late = Math.hypot(...at) > .02;   // grabbed again before it had settled
@@ -175,6 +176,7 @@ const workshopGame = (() => {
     function barrierTo(q) {
       const p = play, engine = p.engine, cells = GEO.occupiedCells(q, shapes), {columns, rows} = engine, edge = {left:[0, 0], right:[0, columns-1], top:[1, 0], bottom:[1, rows-1]}, waits = n => n + ' more must leave first';
       for (const gt of p.level.gates) { const [axis, wall] = edge[gt.side], fits = cells.some(c => c[axis] === wall) && cells.every(c => c[1-axis] >= gt.start && c[1-axis] < gt.start+gt.span); if (!fits) continue; if (q.raw) return 'Paint it first'; if (q.color !== 'rainbow' && gt.color !== q.color && gt.swap !== q.color) continue;
+        if (engine.resting(gt.id)) return 'This exit is resting: use another first';
         if (engine.gateLeft(gt.id)) return 'This exit opens after ' + engine.gateLeft(gt.id) + ' more'; if (engine.gateLocked(gt.id)) return 'Padlocked: send out the key block'; if (engine.wrapLeft(q.id)) return 'Still wrapped: ' + waits(engine.wrapLeft(q.id)); if (engine.isWaiting(q.id)) return 'Number ' + engine.nextInLine() + ' goes first'; if (q.color !== 'rainbow' && engine.gateColor(gt.id) !== q.color) return 'Wait for the exit to turn ' + q.color; }
       return null;
     }
@@ -199,6 +201,8 @@ const workshopGame = (() => {
     }
     // Using an item: one star slips off its place and falls. The last one holds until time runs out.
     function useItem(p) { const had = C.rate(p.uses); p.uses++; if (C.rate(p.uses) < had) p.falls.push({i:had-1, t0:now()+420, hang:820}); }
+    // A bomb that is not out in time takes a star with it, and play goes on.
+    function explode(p, q) { p.blown.add(q.id); useItem(p); p.shakes.set(q.id, tween(600, () => p.shakes.delete(q.id))); sfx('alarm'); note('Boom! The bomb took a star.', 2600); }
     function drawFalls(p, s) { p.falls = p.falls.filter(f => { const t = now()-f.t0; if (t >= 0 && !f.slipped) { f.slipped = true; if (!p.lost) sfx('slip'); } if (t >= f.hang && !f.gone) { f.gone = true; sfx('drop'); } return workshopStars.slip(g, STAR_X[f.i], STAR_Y+s.head, 19, t, f.hang, H()/seats().head[2]); }); }
     // While he grieves he watches the star that is going.
     function mourn(p) { const f = p.falls.find(f => now() >= f.t0); if (!f) return [-.2, .9]; const t = now()-f.t0-f.hang; return [-.95, t < 0 ? -.35 : Math.min(1, t/330-.35)]; }
@@ -248,7 +252,8 @@ const workshopGame = (() => {
     }
     // What the running clock drives: two-colour exits, and the last ten seconds.
     function clockwork(p, snap) {
-      if (p.leftAt !== null && snap.remainingMs < p.leftAt) p.ran += p.leftAt-snap.remainingMs; p.leftAt = snap.remainingMs; if (p.result || snap.state !== 'playing') return;
+      if (p.leftAt !== null && snap.remainingMs < p.leftAt) { p.ran += p.leftAt-snap.remainingMs; if (snap.state === 'playing' && !p.result) p.burnt += p.leftAt-snap.remainingMs; } p.leftAt = snap.remainingMs; if (p.result || snap.state !== 'playing') return;
+      for (const q of p.engine.snapshot()) if (q.fuse && !p.blown.has(q.id) && p.burnt >= q.fuse*1000) explode(p, q);
       if (p.level.gates.some(gt => gt.swap) && p.ran >= FLIP) { p.ran -= FLIP; p.engine.flip(); sfx('flip'); } if (snap.frozen) return; if (snap.seconds > 10) { if (p.second !== null) p.second = null; return; }
       if (snap.seconds !== p.second) { p.second = snap.seconds; sfx(snap.seconds%2 ? 'tock1' : 'tock2', {gain:.7+.3*(10-snap.seconds)/10}); if (snap.seconds <= 3) sfx('warn', {gain:.8}); }
     }
@@ -291,10 +296,13 @@ const workshopGame = (() => {
     const state = (p, q) => { const e = p.engine; return {locked:e.isLocked(q.id), screwed:e.isScrewed(q.id), thaw:e.thawLeft(q.id), wrap:e.wrapLeft(q.id), alarm:q.alarm ? e.alarmLeft(q.id) : null, next:q.order ? !e.isWaiting(q.id) : false, token:p.tokens.has(q.id)}; };
     function drawBoard(p, ice, top, dt, aside = 0) {
       const b = p.board, L = p.level, engine = p.engine, pieces = engine.snapshot(), t = now(), sq = (c, r) => [b.x+c*b.s, b.y+r*b.s];
-      const bed = (to, cold) => { D.frame(to, b, cold); const tile = D.tile(b.s, cold); for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) to.drawImage(tile, ...sq(x, y)); }; if (ice < 1) bed(g, false); if (ice >= 1) bed(g, true); else if (ice > 0) frost.icy('board', [b.x-90, b.y-78, b.w+184, b.h+160], top, q => bed(q, true), 1, 1, aside);
+      const bed = (to, cold) => workshopMech.cut(to, b, L, q => { D.frame(q, b, cold); const tile = D.tile(b.s, cold); for (let y = 0; y < b.rows; y++) for (let x = 0; x < b.columns; x++) q.drawImage(tile, ...sq(x, y)); }); if (ice < 1) bed(g, false); if (ice >= 1) bed(g, true); else if (ice > 0) frost.icy('board', [b.x-90, b.y-78, b.w+184, b.h+160], top, q => bed(q, true), 1, 1, aside);
+      workshopMech.lips(g, b, L);
+      if (p.below && !engine.lifted().length) { p.below = false; const up = new Set(L.pieces.filter(q => q.lifted).map(q => q.id)); p.rising = {ids:up, a:tween(calm() ? 1 : 1300, () => { p.rising = null; })}; sfx('door', {rate:.7}); note('Up comes more!'); }
+      if (p.below) workshopMech.seam(g, b, L.lift, t);
       // built into the bench
       const sunk = p.sunk ? ease(prog(p.sunk)) : 0; for (const q of L.pots ?? []) { const fx = [...p.splashes].find(f => f.pot === q); X.pot(g, b.s, ...sq(q.column, q.row), q.color, t, fx ? prog(fx.a) : 1); } for (const q of L.ratchets ?? []) X.ratchet(g, b.s, ...sq(q.column, q.row), q.way, t); if (L.button) X.button(g, b.s, ...sq(L.button.column, L.button.row), Math.min(1, sunk*2)); for (const q of L.barriers ?? []) X.barrier(g, b.s, ...sq(...q), sunk, ''); for (const q of L.posts ?? []) X.post(g, b.s, ...sq(...q));
-      const gates = L.gates.map(gt => gt.swap ? {...gt, color:engine.gateColor(gt.id)} : gt), used = new Set([...pieces, ...[...p.ghosts].map(f => f.piece)].flatMap(q => q.raw ? L.pots.map(o => o.color) : [q.color, q.inner, q.core])), any = used.has('rainbow'), held = p.held && p.offsets.get(p.held);
+      const gates = L.gates.map(gt => gt.swap ? {...gt, color:engine.gateColor(gt.id)} : gt), used = new Set([...pieces, ...engine.lifted(), ...[...p.ghosts].map(f => f.piece)].flatMap(q => q.raw ? L.pots.map(o => o.color) : [q.color, q.inner, q.core])), any = used.has('rainbow'), held = p.held && p.offsets.get(p.held);
       const glow = gt => { const gulp = [...p.gulps].find(f => f.gate.id === gt.id), u = gulp ? prog(gulp.a) : 1, soon = gt.swap && !p.result ? Math.max(0, (p.ran-FLIP+FLASH)/FLASH) : 0; return Math.max(gulp ? (u < .5 ? 1 : 2-2*u) : 0, held?.pull && held.gate === gt.id ? .75*held.pull : 0, soon ? .55*soon*(.5+.5*Math.sin(t/60)) : 0); };
       const look = gt => ({pull:glow(gt)});
       // An exit nobody needs any more shuts for good; one that was never needed is shut from the start.
@@ -302,12 +310,13 @@ const workshopGame = (() => {
       const over = gt => { const t0 = p.retired.get(gt.id); return t0 === undefined ? 0 : calm() ? 1 : ease(Math.min(1, (t-t0)/650)); }; for (const gt of gates) D.gateFloor(g, gt, b, look(gt));
       const at = q => { const o = p.offsets.get(q.id), [dx, dy] = o ? shown(o) : [0, 0]; return [b.x+(q.column+dx)*b.s, b.y+(q.row+dy)*b.s-(q.id === p.held || q.id === p.mate ? 4 : 0)]; };
       function put(q, x, y, st) {
-        const cells = cellsOf(q), turn = p.turning.get(q.id), jolt = p.shakes.get(q.id); if (jolt) x += Math.sin(t/17)*b.s*.05*(1-prog(jolt)); if (!turn) { D.piece(g, q, cells, b.s, x, y, st); return st.token && tokenOn(q, cells, b.s, x, y); }
+        const cells = cellsOf(q), turn = p.turning.get(q.id), jolt = p.shakes.get(q.id); if (jolt) x += Math.sin(t/17)*b.s*.05*(1-prog(jolt)); if (!turn) { D.piece(g, q, cells, b.s, x, y, st); if (q.color === 'rainbow' && !calm() && !st.thaw && !st.wrap) workshopMech.rainbow(g, cells, b.s, x, y, t); if (q.fuse && !p.blown.has(q.id)) { const [cx, cy] = D.centreOf(cells); workshopMech.bomb(g, x+cx*b.s, y+cy*b.s, b.s, Math.max(0, Math.ceil(q.fuse-p.burnt/1000)), t); } return st.token && tokenOn(q, cells, b.s, x, y); }
         const [cx, cy] = X.pivot(q, cells), X0 = x+cx*b.s, Y0 = y+cy*b.s; g.save(); g.translate(X0, Y0); g.rotate(-(1-ease(prog(turn)))*Math.PI/2); g.translate(-X0, -Y0); D.piece(g, q, cells, b.s, x, y, st); g.restore();
       }
       const tokenOn = (q, cells, s, x, y) => { const [cx, cy] = D.centreOf(cells), X0 = x+cx*s, Y0 = y+cy*s; D.baked(g, 'tokenbed'+s, [-s*.5,-s*.5,s,s], q => { const v = q.createRadialGradient(0, s*.04, s*.1, 0, s*.04, s*.46); v.addColorStop(0, 'rgba(0,0,0,.62)'); v.addColorStop(.7, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(-s*.5, -s*.5, s, s); }, X0, Y0); F.token(p.token, X0, Y0, s*.8); };
       g.save(); D.openings(g, gates, b); g.clip(); const up = q => +(q.id === p.held || q.id === p.mate);
-      for (const q of [...pieces].sort((a, c) => up(a)-up(c) || a.row-c.row)) { if (q.crate) { const [cx, cy] = cellsOf(q)[0]; if (engine.crateAt(q.column+cx, q.row+cy)) continue; } put(q, ...at(q), state(p, q)); }
+      const coming = p.rising?.ids; for (const q of [...pieces].sort((a, c) => up(a)-up(c) || a.row-c.row)) { if (coming?.has(q.id)) continue; if (q.crate) { const [cx, cy] = cellsOf(q)[0]; if (engine.crateAt(q.column+cx, q.row+cy)) continue; } put(q, ...at(q), state(p, q)); }
+      if (p.rising) workshopMech.shaft(g, b, L.lift, prog(p.rising.a), () => { for (const q of pieces) if (p.rising.ids.has(q.id)) put(q, ...at(q), state(p, q)); });
       for (const ends of p.knots) { const [u, v] = ends.map(([id, c]) => { const q = pieces.find(k => k.id === id); if (!q) return null; const [x, y] = at(q); return [x+(c[0]+.5)*b.s, y+(c[1]+.5)*b.s]; }); if (u && v) X.rope(g, b.s, u, v); } for (const f of p.ropes) X.rope(g, b.s, ...f.ends.map(([x, y]) => sq(x, y)), prog(f.a));
       for (const c of L.crates ?? []) if (c.open > engine.exitCount()) D.crate(g, b, {...c, left:c.open-engine.exitCount()}); g.restore();
       // A departing block squares up with the opening, then accelerates over the chute floor and under the lip, as if drawn in.
@@ -317,6 +326,7 @@ const workshopGame = (() => {
       }
       for (const gt of gates) {
         D.gateLip(g, gt, b, look(gt)); const gone = over(gt); if (gone) D.retire(g, gt, b, gone); if (gone === 1) continue; const shut = engine.gateLeft(gt.id), door = p.doors.get(gt.id), bolt = p.bolts.get(gt.id); if (shut || door) D.shutter(g, gt, b, shut, shut ? 0 : ease(prog(door))); if (gt.lockId && (engine.gateLocked(gt.id) || bolt)) X.padlock(g, gt, b, bolt ? prog(bolt) : 0); if (gone < .5) D.gatePin(g, gt, b);
+        if (gt.rests) { const on = engine.resting(gt.id) && !gone, was = p.resting.get(gt.id) ?? {on:false, at:-1e9}; if (was.on !== on) { p.resting.set(gt.id, {on, at:t}); sfx('door', {gain:.5, rate:on ? .9 : 1.2}); } const s = p.resting.get(gt.id); if (s) { const k = calm() ? 1 : Math.min(1, (t-s.at)/320); workshopMech.shutter(g, gt, b, s.on ? k : 1-k); } }
         if (gt.swap) { const own = L.gates.find(q => q.id === gt.id), other = gt.color === own.color ? own.swap : own.color; X.turner(g, gt, b, gt.color, other, Math.max(0, 1-p.ran/FLIP), t); }
       }
       drawEffects(p, b, pieces, at, sq); if (L.misty) X.mist(g, b, gates.filter(gt => !p.retired.has(gt.id)), t, p.seen);
