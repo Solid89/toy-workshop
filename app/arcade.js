@@ -11,7 +11,7 @@ const workshopArcade = (() => {
     const ICONS = () => {
       const s = save().peek(), y = extra()*.2+(extra() > 200 ? 330 : 300), events = save().running(), event = events[0], toys = save().waiting().toys.length, left = [{id:'love', label:'Love notes: win back hearts', ready:s.hearts < 1}], right = [];
       if (save().spins()) left.push({id:'wheel', label:'Prize wheel', n:save().spins(), hot:true}); if (save().giftReady()) left.push({id:'gift', label:'Daily gift', hot:true});
-      const dare = save().dares(), met = dare.list.filter(q => q.done >= q.goal).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met});
+      const dare = save().dares(), done = dare.list.map(q => q.done >= q.goal), met = done.filter(Boolean).length; left.push({id:'dare', label:'Daily challenges, '+met+' of 3 done', met, ticks:done});
       if (event || retired) right.push({id:'event', label:events.map(e => e.name).join(' and ') || retired.e.name, events}); right.push({id:'hunt', label:'Toy hunt', n:s.hunt.plays, ready:save().chestReady(), stamps:s.stamps}, {id:'shelf', label:'Bookcase', n:toys, hot:toys > 0}); const day = save().puzzle(); if (day) right.push({id:'daily', label:day.done ? 'Daily puzzle, solved' : 'Daily puzzle', done:day.done, ready:!day.done});
       left.forEach((c, i) => { c.x = 94; c.y = y+(extra() > 200 ? 150 : 110)+i*206; }); right.forEach((c, i) => { c.x = 930; c.y = y+i*206; }); const out = env.apart(), all = [...left, ...right];
       if (out) { left.forEach((c, i) => { c.x = 94-out; c.y = 460+i*270; }); right.forEach((c, i) => { c.x = 930+out; c.y = 300+i*270; }); } for (const c of all) c.k = out ? 1.3 : 1; return all;   // a wide screen: out beside the track, and larger
@@ -29,7 +29,7 @@ const workshopArcade = (() => {
         if (c.hot && !calm()) rays(0, 0, 150, .5); shadowed('tray', [-82,-82,164,164], q => q.drawImage(img.tile, -82, -82, 164, 164), 12, 7);
         if (c.id === 'event') groove(c.events);
         g.save(); g.translate(0, -4-beat*7); g.rotate(beat*.07*Math.sin(t/45));
-        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') { g.scale(.84, .84); eventIcon(c.events); } else if (c.id === 'daily') dailyIcon(c.done); else if (c.id === 'dare') dareIcon(c.met); else card(g, img, 118);
+        if (c.id === 'gift') fit('gift', 0, 0, 122); else if (c.id === 'wheel') { g.save(); g.rotate(calm() ? 0 : t/2600); fit('wheel', 0, 0, 122); g.restore(); fit('pointer', 0, -58, 40); } else if (c.id === 'shelf') shelfIcon(); else if (c.id === 'love') { fit('heart', -16, 8, 88); g.save(); g.rotate(.2); fit('heart', 24, -22, 58); g.restore(); } else if (c.id === 'event') { g.scale(.84, .84); eventIcon(c.events); } else if (c.id === 'daily') dailyIcon(c.done); else if (c.id === 'dare') dareIcon(c.met, c.ticks); else card(g, img, 118);
         g.restore(); if (c.id === 'hunt') for (let k = 0; k < C.STAMPS; k++) stamp((k-1)*34, 52, 13, k < c.stamps);
         if (c.id === 'event') countdown(c.events);
         const bx = c.x < 512 ? 68 : -68; if (c.ready) D.badge(g, bx, -66, '!'); else if (c.n) D.badge(g, bx, -66, Math.min(99, c.n)); g.restore();
@@ -49,11 +49,20 @@ const workshopArcade = (() => {
       const lines = list.map(e => { const left = Math.max(0, e.end-now); return {step:Math.round(clamp(left/most)*200)/200, glow:left < 864e5 ? '#f03a30' : list.length > 1 && e.kind !== 'month' ? '#ff4fa3' : '#ffbc2b'}; });
       // drawn once for each step they run down, not on every frame
       D.baked(g, ['rim', inset, ...lines.flatMap(l => [l.step, l.glow])].join(), [-82, -82, 164, 164], q => {
-        const rim = () => { q.beginPath(); q.moveTo(0, RIM); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.closePath(); };
-        q.save(); q.lineCap = 'round'; const lay = (w, c, dy=0) => { q.save(); q.translate(0, dy); rim(); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
-        lay(14, 'rgba(120,205,205,.3)', 1.8); lay(14, 'rgba(0,0,0,.55)', -1.4); lay(12, '#062428'); lay(8, 'rgba(40,110,112,.35)', 1.4);
-        for (const {step, glow} of lines) { q.setLineDash([Math.max(1, step*(ROUND-2*inset)), ROUND*2]); q.lineDashOffset = -inset; q.shadowColor = glow; q.shadowBlur = 7; lay(9, glow); q.shadowBlur = 0; lay(2.5, 'rgba(255,255,255,.5)'); } q.restore();
+        const lay = (from, long, w, c, dy=0) => { q.beginPath(); for (let d = 0; d < long; d += 2) q.lineTo(...onRim(from+d)); q.lineTo(...onRim(from+long)); q.save(); q.translate(0, dy); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
+        q.save(); q.lineCap = 'round'; q.lineJoin = 'round';
+        for (const [w, c, dy] of [[14, 'rgba(120,205,205,.3)', 1.8], [14, 'rgba(0,0,0,.55)', -1.4], [12, '#062428', 0], [8, 'rgba(40,110,112,.35)', 1.4]]) lay(0, ROUND, w, c, dy);
+        // solid strokes only: dashes and blurred shadows come out broken and soft on an iPhone
+        for (const {step, glow} of lines) { const long = Math.max(1, step*(ROUND-2*inset)); q.globalAlpha = .22; lay(inset, long, 12, glow); q.globalAlpha = 1; lay(inset, long, 9, glow); lay(inset, long, 2.5, 'rgba(255,255,255,.5)'); }
+        q.restore();
       });
+    }
+    // The point a given way along the groove, from the bottom middle round by the left.
+    function onRim(d) {
+      const side = RIM-TURN, arc = TAU*TURN/4, parts = [[side, t => [-t, RIM]], ...[[-1, 1, .25], [-1, -1, .5], [1, -1, .75], [1, 1, 0]].flatMap(([x, y, a], k) => [[arc, t => { const r = TAU*a+t/TURN; return [x*side+TURN*Math.cos(r), y*side+TURN*Math.sin(r)]; }],
+        k < 3 ? [2*side, t => [[-RIM, side-t], [t-side, -RIM], [RIM, t-side]][k]] : [side, t => [side-t, RIM]]])];
+      for (const [long, at] of parts) { if (d <= long) return at(d); d -= long; }
+      return [0, RIM];
     }
     function countdown(events) {
       if (retired || !events[0]) { if (!events[0]) F.tick(0, 80, 26); return; }
@@ -66,13 +75,31 @@ const workshopArcade = (() => {
     // A page of the calendar with a block on it.
     function dailyIcon(done) { D.baked(g, 'dailyicon', [-62,-64,124,130], q => { q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#fffaf0'; D.round(q, -50, -52, 100, 104, 14); q.fill(); q.shadowColor = 'transparent'; q.save(); D.round(q, -50, -52, 100, 104, 14); q.clip(); q.fillStyle = '#d8342b'; q.fillRect(-50, -52, 100, 26); q.restore(); q.strokeStyle = '#d9e2e6'; q.lineWidth = 6; q.lineCap = 'round'; for (const x of [-26, 26]) { q.beginPath(); q.moveTo(x, -60); q.lineTo(x, -44); q.stroke(); } const b = D.block([[0,0],[0,1],[1,1]], 'purple', 34); q.drawImage(b.c, -34-b.M, -20-b.M); }); if (done) F.tick(34, 36, 20); }
     // A list on a clipboard, ticked off as they are met, with how many are done under it.
-    function dareIcon(met) { D.baked(g, 'dareicon'+met, [-70,-66,140,166], q => {
-      q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#8a5a24'; D.round(q, -44, -50, 88, 106, 13); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#f6e6c2'; D.round(q, -37, -42, 74, 91, 8); q.fill();
-      q.fillStyle = '#c99a48'; D.round(q, -22, -60, 44, 22, 8); q.fill(); q.strokeStyle = '#6b4a20'; q.lineWidth = 3; q.stroke();
-      for (let i = 0; i < 3; i++) { const y = -27+i*26; q.fillStyle = i < met ? '#2f9e4f' : '#fffaf0'; D.round(q, -28, y, 19, 19, 5); q.fill(); q.strokeStyle = '#6b4a20'; q.lineWidth = 2.5; q.stroke();
-        if (i < met) { q.strokeStyle = '#fff'; q.lineWidth = 3.5; q.beginPath(); q.moveTo(-24, y+10); q.lineTo(-20, y+14); q.lineTo(-13, y+5); q.stroke(); } q.fillStyle = '#8a6a3a'; D.round(q, -1, y+7, 28, 6, 3); q.fill(); }
-      q.fillStyle = '#8a4f1d'; D.round(q, -41, 54, 82, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = '#ffd88a'; q.stroke(); D.text(q, met+'/3', 0, 75, 29);
-    }); }
+    // `seen` is what she has been shown today; anything met since then waits a moment on the map and then ticks itself.
+    let seen = null, drawn = 0; const TICK = 1500;
+    function dareIcon(met, done) {
+      const t = now(), day = new Date().toDateString(); if (!seen || seen.day !== day) seen = {day, at:done.map(d => d ? -Infinity : null)};
+      // the squares are away while the robot travels, and a pop-up covers them: a tick that has not finished waits and starts over
+      const hidden = t-drawn > 200 || env.map.moving || document.getElementById('dialog').open, last = drawn; drawn = t; if (hidden) seen.at = seen.at.map(a => a !== null && last-a < TICK ? t+700 : a);
+      done.forEach((d, i) => { if (!d) seen.at[i] = null; else if (seen.at[i] === null) { seen.at[i] = calm() ? -Infinity : t+700; } });
+      done.forEach((d, i) => { if (d && seen.at[i] > t && seen.at[i]-t <= 50 && !hidden) sfx('stamp', {wait:.05}); });
+      const shown = done.map((d, i) => d && t-seen.at[i] >= TICK), y = i => -27+i*26;
+      D.baked(g, 'dareicon'+met+shown.map(Number).join(''), [-70,-66,140,166], q => {
+        q.shadowColor = 'rgba(0,0,0,.5)'; q.shadowBlur = 10; q.shadowOffsetY = 5; q.fillStyle = '#8a5a24'; D.round(q, -44, -50, 88, 106, 13); q.fill(); q.shadowColor = 'transparent'; q.fillStyle = '#f6e6c2'; D.round(q, -37, -42, 74, 91, 8); q.fill();
+        q.fillStyle = '#c99a48'; D.round(q, -22, -60, 44, 22, 8); q.fill(); q.strokeStyle = '#6b4a20'; q.lineWidth = 3; q.stroke();
+        for (let i = 0; i < 3; i++) { q.fillStyle = '#fffaf0'; D.round(q, -28, y(i), 19, 19, 5); q.fill(); q.strokeStyle = '#6b4a20'; q.lineWidth = 2.5; q.stroke(); if (shown[i]) tick(q, y(i), 1, 1);
+          q.fillStyle = '#8a6a3a'; D.round(q, -1, y(i)+7, 28, 6, 3); q.fill(); }
+        q.fillStyle = '#8a4f1d'; D.round(q, -41, 54, 82, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = '#ffd88a'; q.stroke(); D.text(q, met+'/3', 0, 75, 29);
+      });
+      done.forEach((d, i) => { const ms = t-seen.at[i]; if (!d || ms < 0 || ms >= TICK) return;
+        const pop = clamp(ms/300), ring = clamp((ms-450)/700), k = pop+.9*Math.sin(Math.PI*clamp(ms/650)); g.save(); g.translate(-18.5, y(i)+9.5); g.scale(k, k); g.translate(18.5, -y(i)-9.5); tick(g, y(i), 1, clamp((ms-280)/300)); g.restore();
+        if (ring > 0 && ring < 1) { g.save(); g.translate(-18.5, y(i)+9.5); g.globalAlpha = 1-ring; g.strokeStyle = '#ffe27a'; g.lineWidth = 5*(1-ring)+1; g.beginPath(); g.arc(0, 0, 12+34*ring, 0, TAU); g.stroke(); g.fillStyle = '#fff3c0';
+          for (let n = 0; n < 6; n++) { const r = n*TAU/6+.3, far = 16+40*ring; g.beginPath(); g.arc(far*Math.cos(r), far*Math.sin(r), 4*(1-ring)+1, 0, TAU); g.fill(); } g.restore(); }
+      });
+    }
+    // The green box and as much of its check mark as has been drawn.
+    function tick(q, y, fill, drawn) { q.save(); q.globalAlpha = fill; q.fillStyle = '#2f9e4f'; D.round(q, -28, y, 19, 19, 5); q.fill(); q.strokeStyle = '#6b4a20'; q.lineWidth = 2.5; q.stroke();
+      if (drawn > 0) { q.strokeStyle = '#fff'; q.lineWidth = 3.5; q.lineCap = 'round'; q.lineJoin = 'round'; q.beginPath(); q.moveTo(-24, y+10); const a = clamp(drawn/.4), b = clamp((drawn-.4)/.6); q.lineTo(-24+4*a, y+10+4*a); if (b > 0) q.lineTo(-20+7*b, y+14-9*b); q.stroke(); } q.restore(); }
     // What opens when it is tapped: each with a bar if it takes more than one, and the items to be won.
     function showDares() {
       const {list, paid} = save().dares(), at = new Date(), rest = new Date(at.getFullYear(), at.getMonth(), at.getDate()+1)-at, el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls; e.append(...kids); return e; };
