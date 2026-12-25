@@ -166,3 +166,8 @@ Fixed on the way: the month's collectibles had no picture for their flight back 
 - First seen: barrier squares (wood or hole, drawn inside the ordinary frame; the user wants the frame unchanged) 10, T 21, resting exit 30, bomb 40, zigzag 55, platform 73, cross 102. The robot says so on that level.
 - Drawing is in `app/mech.js`. Checks: `tests/mech.test.cjs`, `tests/browser/mech.js`.
 - Not measured: how hard the changed levels feel. A solvable replay proves they can be won, not that the clock is comfortable.
+
+## The leather look (round 30)
+- `app/look.js`: crumpled-leather grain (generated, no drawn lines) for floor, fabric, header and blocks; 1x1 and 2x1 floor pieces; rolled wall with rounded corners; block thickness and cast shadows (drawn once per block picture and kept); worn item icons.
+- Exits are the owner's four pictures (`artwork-source/exits`). `python3 tools/exit_art.py && python3 tools/exit_colors.py` cuts them out, removes the arrow and recolors them into `app/art/exit_*`. In `app/draw.js`: the flat part lies in a notch cut through the wall, the raised bar rests on the leather.
+- Exit slide is ease-in-out. No squishing and no gate jaws (owner's choice). Neighbouring holes are drawn as one.
