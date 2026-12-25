@@ -152,3 +152,8 @@ Fixed on the way: the month's collectibles had no picture for their flight back 
 - Not built yet: the iPad layout in `docs/ipad-mock/` (the small robot stays on the clock).
 - The checks press buttons that a big day's greeting covers. Set `TODAY=2026-12-23T12:00:00` to run them as on an ordinary day; `tests/browser/ways.js` covers this round.
 
+## Robot, replay words, inset countdown (round 28)
+- His torso is `art/robot_torso.webp`, made by `tools/art_torso.py` from `robot_body.webp`. His arms are drawn live in `app/robot.js` (`limb`) from shoulder to hand, so no pose can separate them.
+- Replaying a finished level (from the map or Replay) he waves and says one of `AGAIN` in `app/game.js`.
+- The event countdown is one bar lying in a canal cut into the canvas (`countdown` in `app/arcade.js`), amber, red in the last day.
+- "Moves" on the puzzle screen is display only: nothing scores it.

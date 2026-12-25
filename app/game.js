@@ -42,8 +42,11 @@ const workshopGame = (() => {
     const setUp = p => { p.engine = GEO.create(p.level, shapes); p.glide = workshopGlide.create(p.engine, shapes, GEO.occupiedCells); p.knots = knots(p.engine); };
     function start(n) {
       const {level, intro} = workshopLevels.decode(workshopCampaignData.lines[n-1], n), s = save().peek(), first = n === s.completedThrough+1, hard = C.hard(n); begin_({n, level, title:'Level ' + n, sub:hard ? 'HARD · DOUBLE COINS' : workshopWorlds.world(n).name.toUpperCase(), hard}, first || s.completedThrough === C.LAST ? 3 : 1);
-      say((hard ? 'Hard level ' : 'Level ') + n + '. ' + play.world.name + '. Drag blocks to the exit of their color.'); if (hard && first) { play.robot.poke('jump', now()); play.word = {text:'A hard one! It pays double.', t0:now(), ms:3200}; sfx('bot_wow', {wait:.35}); } return n === 1 ? 'move' : intro;
+      say((hard ? 'Hard level ' : 'Level ') + n + '. ' + play.world.name + '. Drag blocks to the exit of their color.'); if (hard && first) { play.robot.poke('jump', now()); play.word = {text:'A hard one! It pays double.', t0:now(), ms:3200}; sfx('bot_wow', {wait:.35}); } if (n <= s.completedThrough) welcome(play); return n === 1 ? 'move' : intro;
     }
+    // A level she has already finished: he is glad to see it again.
+    const AGAIN = ['Welcome back!', 'You’ve got this!', 'I’m rooting for you.', 'Practice makes perfect.', 'This one again? I like your style.', 'Back for more stars? Yes!']; let back = 0;
+    function welcome(p) { const text = AGAIN[back++%AGAIN.length]; p.robot.poke('wave', now()); p.word = {text, t0:now(), ms:2600+text.length*28}; sfx('bot_go', {wait:.25}); say(text); }
     // Today's puzzle: a board that is in no world, costs no hearts and pays once.
     function startDaily() {
       const q = save().puzzle(), {level} = workshopLevels.decode(workshopCampaignData.daily.lines[q.id], q.id+1), d = new Date(); begin_({n:0, daily:true, level, title:'Daily Puzzle', sub:d.toLocaleDateString('en-US', {month:'long', day:'numeric'}).toUpperCase()}, q.done ? 0 : 3); say('Daily puzzle. Drag blocks to the exit of their color.');
@@ -61,7 +64,7 @@ const workshopGame = (() => {
     }
     function leave() { play = null; anims = []; }
     // A new attempt: every block, a full clock and three stars.
-    function restart() { const p = play; if (!p) return; const was = p.result; wind(p); putBack(p); if (was === 'won') hide(p, p.daily ? 0 : 1); say(p.title + ' restarted'); if (was) { p.robot.poke(was === 'won' ? 'wave' : 'cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
+    function restart() { const p = play; if (!p) return; const was = p.result; wind(p); putBack(p); if (was === 'won') hide(p, p.daily ? 0 : 1); say(p.title + ' restarted'); if (was === 'won') welcome(p); else if (was) { p.robot.poke('cheer', now()); sfx('bot_go', {wait:.25}); } else pep(p); }
     // Starting over, he has something kind to say. After a lost attempt he has said it already, and only cheers.
     function pep(p) { const [move, text, voice] = env.pep(); p.robot.poke(move, now()); p.word = {text, t0:now(), ms:2600+text.length*28}; sfx(voice, {wait:.25}); say(text); }
     // Starting over in the middle of an attempt brings back the blocks, not the time that has run off the clock or the stars that fell.

@@ -42,7 +42,10 @@ const workshopArcade = (() => {
       // drawn once for each step it runs down, not on every frame
       D.baked(g, ['rim', step, word, soon].join(), [-96, -96, 192, 208], q => {
         const rim = () => { q.beginPath(); q.moveTo(0, -RIM); q.arcTo(RIM, -RIM, RIM, RIM, TURN); q.arcTo(RIM, RIM, -RIM, RIM, TURN); q.arcTo(-RIM, RIM, -RIM, -RIM, TURN); q.arcTo(-RIM, -RIM, RIM, -RIM, TURN); q.closePath(); };
-        q.save(); q.lineCap = 'round'; rim(); q.lineWidth = 15; q.strokeStyle = '#2b1605'; q.stroke(); q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.lineWidth = 9; q.strokeStyle = soon ? '#ff6a4d' : '#b9f25a'; q.stroke(); q.restore();
+        // a canal cut into the canvas: shaded on the upper wall, a lit lip below, and one long glowing bar lying in it, like the clock's
+        q.save(); q.lineCap = 'round'; const lay = (w, c, dy=0) => { q.save(); q.translate(0, dy); rim(); q.lineWidth = w; q.strokeStyle = c; q.stroke(); q.restore(); };
+        lay(22, 'rgba(255,240,205,.28)', 2); lay(22, 'rgba(0,0,0,.6)', -2); lay(19, '#100d0b'); lay(9, '#40372c', 1);
+        const glow = soon ? '#f03a30' : '#ffbc2b'; q.setLineDash([Math.max(1, step*ROUND), ROUND]); q.shadowColor = glow; q.shadowBlur = 10; lay(10, glow); q.shadowBlur = 0; lay(3, 'rgba(255,255,255,.5)'); q.restore();
       q.font = `800 29px ${D.FONT}`; const w = Math.max(82, q.measureText(word).width+34);
       q.fillStyle = '#8a4f1d'; D.round(q, -w/2, RIM-19, w, 40, 20); q.fill(); q.lineWidth = 3; q.strokeStyle = '#ffd88a'; q.stroke(); D.text(q, word, 0, RIM+2, 29);
       });
