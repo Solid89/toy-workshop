@@ -149,6 +149,7 @@ const workshopDraw = (() => {
       const put=(a0,an,d0,dn)=>up?t.drawImage(img,s0*across,a0+=skip,sd*across,an,0,d0,W,dn):t.drawImage(img,a0+skip,s0*across,an,sd*across,d0,0,dn,H);
       put(0,cap,0,end);if(len>end*2)put(cap,long-cap*2,end-.5,len-end*2+1);put(long-cap,cap,len-end,end);
       if(!rail){t.globalCompositeOperation='source-atop';t.fillStyle='rgba(20,6,0,.24)';t.fillRect(0,0,W,H);}
+      if(typeof workshopLook==='object')workshopLook.age(t,W,H,name.length*7+part+len);
       if(rail){q.shadowColor='rgba(0,0,0,.85)';q.shadowBlur=16;q.shadowOffsetX=9;q.shadowOffsetY=13;}q.drawImage(c,0,0,W,H);   // only the raised bar stands above anything
     },r[0],r[1]);
   }
@@ -175,6 +176,13 @@ const workshopDraw = (() => {
   // An exit whose last block has left: the color drains to iron and a steel door rolls shut. `k` runs 0-1.
   function retire(g,gt,board,k){
     if(k<=0)return;g.save();g.globalAlpha*=Math.min(1,k*1.6);gateFloor(g,gt,board,{dim:true});gateLip(g,gt,board,{dim:true});g.restore();shutter(g,{...gt,color:'#69767a'},board,0,1-k);
+    if(k<1)warn(g,gt,board,k);
+  }
+  // While an exit shuts, small red lamps inside it blink.
+  function warn(g,gt,board,k){
+    if(Math.sin(k*Math.PI*7)<=0)return;g.save();const len=gateFrame(g,gt,board),n=2*gt.span;g.globalCompositeOperation='lighter';
+    for(let i=0;i<n;i++){const x=-DEPTH*.5,y=len*(i+.5)/n,v=g.createRadialGradient(x,y,0,x,y,15);v.addColorStop(0,'rgba(255,190,170,.95)');v.addColorStop(.22,'rgba(255,40,20,.85)');v.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=v;g.beginPath();g.arc(x,y,15,0,7);g.fill();}
+    g.restore();
   }
   // Clip region for blocks: the board plus every chute up to the middle of its lip.
   function openings(g,gates,b){

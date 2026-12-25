@@ -100,6 +100,17 @@ const workshopLook = (() => {
     const R = rnd(seed*7919+13), ox = R()*512|0, oy = R()*512|0; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .3*soft; g.translate(-ox, -oy); g.fillStyle = g.createPattern(leather(), 'repeat'); g.fillRect(ox, oy, w, h); g.restore();
   }
   const cloth = () => leather();
+  // Years of use on a painted part, like the item buttons: dulled, speckled, chipped at the edges; only where something is already drawn.
+  function age(q, w, h, seed) {
+    const R = rnd(seed*131+w*7+h); q.save(); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,45,20,.2)'; q.fillRect(0, 0, w, h);
+    grime(q, w, h, seed, 64, 1.5); q.globalCompositeOperation = 'source-atop';
+    for (let i = 0, n = w*h/90; i < n; i++) { q.fillStyle = R() > .55 ? 'rgba(255,232,190,.18)' : 'rgba(40,18,4,.26)'; q.fillRect(R()*w, R()*h, .7+R()*1.4, .7+R()); }
+    // patches of grime and rust, soft at their edges
+    for (let i = 0, n = 3+w*h/900; i < n; i++) { const x = R()*w, y = R()*h, r = 5+R()*13, ink = i%3 ? '48,24,6' : '150,82,30', v = q.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${ink},${.3+R()*.3})`); v.addColorStop(1, `rgba(${ink},0)`); q.fillStyle = v; q.fillRect(x-r, y-r, 2*r, 2*r); }
+    for (let i = 0, n = (w+h)/14; i < n; i++) { const along = R()*2*(w+h), x = along < w ? along : along < w+h ? w : along < 2*w+h ? along-w-h : 0, y = along < w ? 0 : along < w+h ? along-w : along < 2*w+h ? h : along-2*w-h;
+      q.fillStyle = R() > .5 ? 'rgba(235,205,150,.4)' : 'rgba(35,15,3,.45)'; q.beginPath(); q.ellipse(x, y, 2+R()*5, 1.5+R()*3, R()*3, 0, 7); q.fill(); }
+    q.restore();
+  }
   let calm;
   function haze() {
     if (calm) return calm; const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d'); let seed = 71; const R = () => (seed = seed*16807%2147483647)/2147483647;
@@ -117,5 +128,5 @@ const workshopLook = (() => {
     const v = q.createRadialGradient(c.width*.42, c.height*.38, c.width*.15, c.width/2, c.height/2, c.width*.62); v.addColorStop(0, 'rgba(60,30,0,0)'); v.addColorStop(1, 'rgba(40,18,0,.3)'); q.fillStyle = v; q.fillRect(0, 0, c.width, c.height);
     old.set(img, c); return c;
   }
-  return {floor, bezel, under, worn, grime, cloth, haze};
+  return {floor, bezel, under, worn, grime, cloth, haze, age};
 })();
