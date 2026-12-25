@@ -62,7 +62,7 @@ const workshopMech = (() => {
     g.restore();
   }
   function bomb(g, x, y, s, left, t) {
-    const hot = left <= 8, k = s/96*(hot ? 1+.07*Math.sin(t/70) : 1); g.save(); g.translate(x, y); g.scale(k, k);
+    const hot = left <= 8, k = s/78*(hot ? 1+.07*Math.sin(t/70) : 1); g.save(); g.translate(x, y); g.scale(k, k);
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(2, 11, 31, 0, 7); g.fill(); g.fillStyle = '#14161f'; g.beginPath(); g.arc(0, 6, 30, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.arc(-11, -6, 8, 0, 7); g.fill();
     g.fillStyle = '#8a8f9c'; D.round(g, -10, -32, 20, 13, 4); g.fill(); g.strokeStyle = '#d9b777'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -32); g.quadraticCurveTo(10, -50, 22, -42); g.stroke();
     g.lineWidth = 3; for (let i = 0; i < 7; i++) { const a = i*.9+t/110; g.strokeStyle = i%2 ? '#ffd60a' : '#ff6a2a'; g.beginPath(); g.moveTo(22, -42); g.lineTo(22+Math.cos(a)*13, -42+Math.sin(a)*13); g.stroke(); }
