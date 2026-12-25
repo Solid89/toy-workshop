@@ -142,3 +142,13 @@ if the page's own store is ever lost. His notes and photos stay in the page's st
 - The app and the web game keep separate progress: move it with the backup code in Settings.
 
 Fixed on the way: the month's collectibles had no picture for their flight back to the map, which stopped the map's drawing for 0.8 seconds after a win.
+
+## Exits, jar, countdown (round 27)
+
+- A won level leaves through `app/gates.js`: a random shape in one colour, both exits that colour; drag it, or tap an exit's name. Left replays, right goes on.
+- `app/jar.js`: during an event with collectibles, each one flies from its block's exit into a jar left of the clock.
+- The map's squares have no titles. The event square has a rim that runs down and the time left; red in the last day.
+- Stars sit on a plate: on the won screen and under levels on the map.
+- Not built yet: the iPad layout in `docs/ipad-mock/` (the small robot stays on the clock).
+- The checks press buttons that a big day's greeting covers. Set `TODAY=2026-12-23T12:00:00` to run them as on an ordinary day; `tests/browser/ways.js` covers this round.
+
