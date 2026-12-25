@@ -131,20 +131,17 @@ function lift(entry,n,size,must){
   }
   return false;
 }
-// Cuts squares no block ever needs out of the board's edge, corners first, so boards stop all being oblongs.
+// Blocks off squares no block ever needs, so boards play differently while keeping their frame.
 function shape(entry,most){
   const L=entry.level,seen=new Set();if(!play(L,entry.replay.moves,seen))return false;
   const fixed=new Set([...(L.posts??[]),...(L.barriers??[]),...[...(L.pots??[]),...(L.ratchets??[]),...(L.button?[L.button]:[])].map(p=>[p.column,p.row])].map(key));
   for(const c of L.crates??[])for(let x=c.column;x<c.column+c.width;x++)for(let y=c.row;y<c.row+c.height;y++)fixed.add(key([x,y]));
   if(L.lift)for(let x=L.lift.column;x<L.lift.column+L.lift.width;x++)for(let y=L.lift.row;y<L.lift.row+L.lift.height;y++)fixed.add(key([x,y]));
-  for(const g of L.gates)for(let i=g.start;i<g.start+g.span;i++)fixed.add(key(g.side==='left'?[0,i]:g.side==='right'?[L.columns-1,i]:g.side==='top'?[i,0]:[i,L.rows-1]));
-  const holes=[],has=new Set();
-  const rim=(x,y)=>x===0||y===0||x===L.columns-1||y===L.rows-1||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>has.has(key([x+a,y+b])));
-  const corner=(x,y)=>Math.min(x,L.columns-1-x)+Math.min(y,L.rows-1-y);
+  // Squares away from the edge first: a barrier out in the floor is one she has to go round.
+  const inner=([x,y])=>+(x>0&&y>0&&x<L.columns-1&&y<L.rows-1);
   const all=[];for(let x=0;x<L.columns;x++)for(let y=0;y<L.rows;y++)if(!seen.has(key([x,y]))&&!fixed.has(key([x,y])))all.push([x,y]);
-  shuffle(all).sort((a,b)=>corner(...a)-corner(...b));
-  for(let grew=true;grew&&holes.length<most;){grew=false;for(const [x,y] of all){if(holes.length>=most)break;if(has.has(key([x,y]))||!rim(x,y))continue;holes.push([x,y]);has.add(key([x,y]));grew=true;}}
-  if(holes.length<2)return false;
+  const holes=shuffle(all).sort((a,b)=>inner(b)-inner(a)).slice(0,most);
+  if(!holes.length)return false;
   const level={...copy(L),holes};if(!ok(level,entry.replay))return false;entry.level=level;return true;
 }
 // Ice and crates must be earned: three blocks out where the board allows it, never fewer than two. Failing both, the ice or crate goes.
@@ -174,7 +171,7 @@ function enrich(n,stored){
   if(due('lift',n%6===4))tried('lift',()=>lift(e,n,Math.min(7,4+Math.floor(n/250))));
   if(due('rest',n%3===2))tried('rest',()=>rest(e,n>150?2:1));
   if(due('bomb',n%4===3))tried('bomb',()=>bomb(e,n>300&&n%8===7?2:1));
-  if(n>=FROM.shape&&(n===FROM.shape||n%3!==2))tried('shape',()=>shape(e,n<50?6:10));
+  if(n>=FROM.shape&&(n===FROM.shape||n%3!==2))tried('shape',()=>shape(e,n<50?3:5));
   return has.length||earned?{entry:{...e,has},has}:{entry:null,has};
 }
 module.exports={enrich,FROM};

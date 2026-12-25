@@ -3,36 +3,24 @@
 const workshopMech = (() => {
   const D = workshopDraw, COLORS = ['#ff3b30', '#ff9f0a', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2'];
   const has = list => new Set((list ?? []).map(c => c.join()));
-  // The outline of the squares a shaped board keeps, as closed loops of corners (in squares), the board on the right of the way round.
-  function outline(b, level) {
-    const gone = has(level.holes), on = (c, r) => c >= 0 && r >= 0 && c < b.columns && r < b.rows && !gone.has(c+','+r), next = new Map(), add = (x, y, X, Y) => { const k = x+','+y; if (!next.has(k)) next.set(k, []); next.get(k).push([X, Y]); };
-    for (let c = 0; c < b.columns; c++) for (let r = 0; r < b.rows; r++) if (on(c, r)) {
-      if (!on(c, r-1)) add(c, r, c+1, r); if (!on(c+1, r)) add(c+1, r, c+1, r+1); if (!on(c, r+1)) add(c+1, r+1, c, r+1); if (!on(c-1, r)) add(c, r+1, c, r);
+  // Squares nothing can cross, set inside the ordinary board: a wooden block nailed down, or a hole in the floor. A level has one kind or the other.
+  function barriers(g, b, level) {
+    const list = level.holes; if (!list?.length) return; const wood = list.reduce((n, [c, r]) => n+c*3+r, 0)%2 === 0, s = b.s;
+    for (const [c, r] of list) {
+      const x = b.x+c*s, y = b.y+r*s; g.save();
+      if (wood) {
+        g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 9; g.shadowOffsetY = 5; g.fillStyle = '#5a3418'; D.round(g, x+3, y+3, s-6, s-6, s*.13); g.fill(); g.shadowColor = 'transparent';
+        const v = g.createLinearGradient(x, y, x+s*.3, y+s); v.addColorStop(0, '#c48a4e'); v.addColorStop(1, '#8a5529'); g.fillStyle = v; D.round(g, x+6, y+5, s-12, s-14, s*.1); g.fill();
+        g.strokeStyle = 'rgba(60,30,10,.55)'; g.lineWidth = 2.5; for (const k of [.34, .64]) { g.beginPath(); g.moveTo(x+8, y+s*k); g.lineTo(x+s-8, y+s*k); g.stroke(); }
+        g.strokeStyle = 'rgba(70,36,12,.3)'; g.lineWidth = 1.5; for (const k of [.2, .48, .78]) { g.beginPath(); g.moveTo(x+s*.14, y+s*k); g.bezierCurveTo(x+s*.4, y+s*(k-.06), x+s*.6, y+s*(k+.06), x+s*.86, y+s*k); g.stroke(); }
+        for (const [i, j] of [[.18, .18], [.82, .18], [.18, .78], [.82, .78]]) { g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(x+s*i, y+s*j, s*.065, 0, 7); g.fill(); g.fillStyle = '#e3c27a'; g.beginPath(); g.arc(x+s*i-1, y+s*j-1.5, s*.042, 0, 7); g.fill(); }
+      } else {
+        g.fillStyle = '#012624'; g.fillRect(x, y, s, s); g.fillStyle = '#0f4a4a'; D.round(g, x+3, y+3, s-6, s-6, s*.26); g.fill();
+        const v = g.createLinearGradient(x, y, x, y+s); v.addColorStop(0, '#000202'); v.addColorStop(.6, '#010d0e'); v.addColorStop(1, '#073133'); g.fillStyle = v; D.round(g, x+9, y+9, s-18, s-18, s*.2); g.fill();
+        g.strokeStyle = 'rgba(170,230,215,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x+s*.24, y+s-5); g.lineTo(x+s*.76, y+s-5); g.stroke();
+      }
+      g.restore();
     }
-    const loops = [];
-    while (next.size) {
-      let [k] = next.keys(), at = k.split(',').map(Number); const loop = [];
-      while (next.has(k)) { const list = next.get(k), to = list.pop(); if (!list.length) next.delete(k); loop.push(at); at = to; k = at.join(); }
-      loops.push(loop.filter((p, i) => { const q = loop[(i+loop.length-1)%loop.length], n = loop[(i+1)%loop.length]; return (p[0]-q[0])*(n[1]-p[1]) !== (p[1]-q[1])*(n[0]-p[0]); }));
-    }
-    return loops;
-  }
-  // One path round the board, `d` out from the squares, with rounded corners.
-  function path(g, b, loops, d) {
-    g.beginPath();
-    for (const loop of loops) {
-      const n = loop.length, pts = loop.map((p, i) => { const q = loop[(i+n-1)%n], m = loop[(i+1)%n], inX = Math.sign(p[0]-q[0]), inY = Math.sign(p[1]-q[1]), outX = Math.sign(m[0]-p[0]), outY = Math.sign(m[1]-p[1]); return [b.x+p[0]*b.s+d*(inY+outY), b.y+p[1]*b.s-d*(inX+outX)]; });
-      const mid = (p, q) => [(p[0]+q[0])/2, (p[1]+q[1])/2]; g.moveTo(...mid(pts[n-1], pts[0]));
-      pts.forEach((p, i) => g.arcTo(...p, ...mid(p, pts[(i+1)%n]), Math.max(6, Math.min(30, d*.8)))); g.closePath();
-    }
-  }
-  function shaped(g, b, level, ice, tile) {
-    const loops = outline(b, level), fill = (d, style) => { path(g, b, loops, d); g.fillStyle = style; g.fill(); }, line = (d, width, style, dash = []) => { path(g, b, loops, d); g.lineWidth = width; g.strokeStyle = style; g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
-    const leather = g.createLinearGradient(b.x, b.y-40, b.x+b.w*.4, b.y+b.h+40); for (const [at, c] of ice ? [[0, '#1d6b80'], [1, '#0b3f52']] : [[0, '#145a58'], [1, '#0a3537']]) leather.addColorStop(at, c);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 22; g.shadowOffsetY = 10; fill(34, '#05191b'); g.shadowColor = 'transparent';
-    fill(31, leather); line(30, 2.5, 'rgba(170,230,215,.28)'); line(20, 3.5, '#e6d3a3', [11, 9]); line(8, 7, '#06292b'); line(10.5, 2, 'rgba(170,230,215,.22)'); fill(5, '#012624');
-    for (let r = 0; r < b.rows; r++) for (let c = 0; c < b.columns; c++) if (!level.holes.some(h => h[0] === c && h[1] === r)) g.drawImage(tile, b.x+c*b.s, b.y+r*b.s, b.s, b.s);
-    g.restore();
   }
   // Where a shutter lies over an exit.
   function mouth(gate, b) {
@@ -82,5 +70,5 @@ const workshopMech = (() => {
     g.drawImage(pad, x-b.M, y-b.M);
     const u = (t/1300)%1; g.save(); g.globalAlpha = Math.sin(u*Math.PI)*.85; workshopStars.star(g, x+s*.3+u*s*.6, y+s*.3, s*.11); g.restore();
   }
-  return {shaped, shutter, seam, shaft, bomb, rainbow};
+  return {barriers, shutter, seam, shaft, bomb, rainbow};
 })();
