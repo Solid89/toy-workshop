@@ -135,6 +135,10 @@ function fit(on) {
 }
 addEventListener('resize', () => { if (dialog.open && dialog.classList.contains('fit')) fit(true); });
 dialog.addEventListener('cancel', e => { if (dialog.dataset.sticky === 'true') e.preventDefault(); });
+// A tap beside a pop-up closes it, as its Close button would. A won or lost level stays: it is left through its own buttons.
+const beside = e => { const r = dialog.getBoundingClientRect(); return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+let pressed = false; dialog.addEventListener('pointerdown', e => { pressed = beside(e); });
+dialog.addEventListener('click', e => { if (pressed && beside(e) && dialog.dataset.sticky !== 'true') { sfx('close'); dialog.close(); } pressed = false; });
 dialog.addEventListener('close', () => { draft = null; workshopStars.stop(); workshopHearts.stop(); workshopGuide.stop(); workshopStickers.stop(); rest(); refresh(); });
 // The winner's screen: stars, coins, then every prize slapped on as a sticker. The words only say how it went.
 function won(p, got, round, saved) {
