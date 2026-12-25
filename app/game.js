@@ -194,7 +194,14 @@ const workshopGame = (() => {
     // The stars go one by one, the last hanging on longest while the robot watches. Then he drops out of sight, and only then the dialog.
     // `rung`: the alarm blocks that went off, when it was not the clock.
     function fail(rung) {
-      const p = play, lit = C.rate(p.uses), lag = rung ? 900 : 0; p.result = 'failed'; cancel(); p.armed = false; p.lost = true; if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000}); sfx('bot_sad', {wait:lag/1000+1.1, gain:.8});
+      const p = play; p.result = 'failed'; cancel(); p.armed = false;
+      if (rung) return grieve(p, rung);
+      // the clock ran out: more time is offered before anything is lost
+      sfx('warn'); tween(500, () => { if (play === p) env.expired(p, {seconds:SAND, price:C.PRICE.sand, buy:() => wound(p), quit:() => grieve(p)}); });
+    }
+    function wound(p) { if (play !== p || !p.session.revive(SAND, () => save().buyTime())) return false; p.result = null; useItem(p); sfx('sand'); note('+' + SAND + ' seconds'); p.gain = {ms:SAND*1000, text:'+' + SAND + 's', a:tween(1000, () => { p.gain = null; })}; return true; }
+    function grieve(p, rung) {
+      const lit = C.rate(p.uses), lag = rung ? 900 : 0; p.lost = true; if (rung) { p.session.suspend(); sfx('alarm'); for (const id of rung) p.shakes.set(id, tween(lag+900, () => p.shakes.delete(id))); } sfx('fail', {wait:lag/1000}); sfx('bot_sad', {wait:lag/1000+1.1, gain:.8});
       p.blocksLeft = p.engine.snapshot().length; let left = {hearts:0, stamps:0}; if (p.daily) left.hearts = save().peek().hearts; else try { left = save().lose(p.n); } catch { left.hearts = save().peek().hearts; }
       if (!calm()) for (let k = 0; k < lit; k++) p.falls.push({i:lit-1-k, t0:now()+lag+350+k*430, hang:k === lit-1 ? 1250 : 560}); p.grief = lag+350+(lit-1)*430+1250;
       if (!calm()) tween(p.grief+workshopRobot.LET_GO, () => { if (play === p) sfx('tumble'); }); tween(p.grief+1250, () => { if (play === p) env.lost(p, left, rung ? 'The alarm went off!' : 'Time’s up!'); });

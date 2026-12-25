@@ -252,14 +252,14 @@ const workshopMap = (() => {
     let act = null;
     function waiting(n) {
       const s = bulge(n), y = screenY(height(n)), [x, y1, flip] = home(n); if (y < -260 || y > env.H()+260) return; emptyCart(across(n)-s*STOP, y, 0, s < 0);
-      const v = calm() ? 0 : (now()-settled)/1000/HOLD*48 % 48; if (!act) { footing('idle', 0, x, y1, flip); return flow('idle', v, x, y1, flip, true); }
+      const v = calm() ? 0 : (now()-settled)/1000/HOLD*FR.idle.length % FR.idle.length; if (!act) { footing('idle', 0, x, y1, flip); return flow('idle', v, x, y1, flip, true); }
       const list = FR[act.name], k = (now()-act.t0)/act.ms*(list.length-1), i = calm() ? 0 : Math.min(list.length-1, Math.round(k)); footing(act.name, i, x, y1, flip); if (now()-act.t0 < 130 && !calm()) sprite3('idle', Math.floor(act.from), x, y1, flip, 1-(now()-act.t0)/130); sprite3(act.name, i, x, y1, flip, calm() ? 1 : Math.min(1, (now()-act.t0)/90)); if (k >= list.length-1) { act = null; settled = now(); }
     }
     // Something to say, in a bubble over his head for a moment.
     let word = null; const say = (text, hold = 2100) => { word = {text, t0:now(), hold}; };
     function speak(n) { if (!word) return; const t = now()-word.t0; if (t > word.hold) { word = null; return; } const [x, y] = home(n); if (y < 260 || y > env.H()) return; const k = calm() ? 1 : t < 380 ? 1-Math.exp(-t/70)*Math.cos(t/60) : t > word.hold-160 ? (word.hold-t)/160 : 1; env.F.bubble(word.text, x, y-206, k, {size:33, wide:360, side:x < 512 ? 1 : -1}); }
     const ACTS = {joy:1350, giggle:1300, dance:2300};
-    function react(name, text, hold) { if (ride) return; act = {name, t0:now(), ms:ACTS[name], from:calm() ? 0 : (now()-settled)/1000/HOLD*48 % 48}; if (text) say(text, hold); }
+    function react(name, text, hold) { if (ride) return; act = {name, t0:now(), ms:ACTS[name], from:calm() ? 0 : (now()-settled)/1000/HOLD*FR.idle.length % FR.idle.length}; if (text) say(text, hold); }
     // ----- one frame -----
     function step(t) {
       const real = t-last, dt = Math.min(50, real); last = t; const was = cam; if (ride?.plan) { steps(t); turned += (cam-was)/260; return; }

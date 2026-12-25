@@ -47,6 +47,13 @@ const workshopSession = (() => {
       remaining+=bonusSeconds*1000;
       return true;
     }
+    // Only a clock that has run out can be wound up again, and only once the time is paid for.
+    function revive(bonusSeconds,consume){
+      if(!Number.isSafeInteger(bonusSeconds)||bonusSeconds<=0||typeof consume!=='function'||state!=='failed')return false;
+      if(consume()!==true)return false;
+      remaining=bonusSeconds*1000;state='playing';startedAt=suspended?null:now();
+      return true;
+    }
     // Starting over within the same round: the moves begin again, the clock does not.
     function rewind(){if(tick().state==='playing')moves=0;return snapshot();}
     function suspend(){tick();suspended=true;startedAt=null;return snapshot();}
@@ -59,7 +66,7 @@ const workshopSession = (() => {
       if(remainingPieces===0){state='won';startedAt=null;freezeRemaining=0;}
       return snapshot();
     }
-    return Object.freeze({tick,snapshot,start,suspend,resume,canCommit,record,restart,rewind,activateFreeze,addTime});
+    return Object.freeze({tick,snapshot,start,suspend,resume,canCommit,record,restart,rewind,activateFreeze,addTime,revive});
   }
   return {create};
 })();

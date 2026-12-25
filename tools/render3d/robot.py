@@ -176,7 +176,7 @@ def dance(t):                                  # a full turn with his hands in t
     k = sm(t/.14)*(1-sm((t-.86)/.14)); b = math.sin(2*math.pi*t*4); D = dict(FLY, lh=(-1.02,-.30,2.0+.25*b), rh=(1.02,-.30,2.0-.25*b), squash=0, lean=0)
     p = blend(REST, D, k); p.update(yaw=-26+360*sm((t-.08)/.84), crouch=(.07+.06*b)*k, headroll=8*b*k, tilt=5*b*k, key=720*t, mouth='grin'); p.update(at(HERE)); return p, None
 TAPS = dict(joy=26, giggle=24, dance=28)
-IDLES, OUT, CLEAR = 48, 54, .42                # past CLEAR he is well away from the cart, so it is drawn on its own again
+IDLES, OUT, CLEAR = 120, 54, .42                # past CLEAR he is well away from the cart, so it is drawn on its own again
 SEQ = dict(idle=[(idle, i/IDLES) for i in range(IDLES)], ready=[(ready, i/19) for i in range(20)], into=[(into, i/19) for i in range(20)], ride=[(ride, i*6) for i in range(31)], roll=[(lambda a: ride(0, a), i*15) for i in range(6)], out=[(out, i/(OUT-1)) for i in range(OUT)], **{n:[(f, i/(TAPS[n]-1)) for i in range(TAPS[n])] for n, f in (('joy',joy),('giggle',giggle),('dance',dance))})
 PX, BOX, ELEV = 80, (-2.3, 2.3, -1.75, 4.45), 30  # pixels per unit; left, right, bottom, top of the frame in units, around a point that follows him
 
