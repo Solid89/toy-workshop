@@ -6,8 +6,15 @@ const workshopMech = (() => {
   // Squares nothing can cross, set inside the ordinary board: a wooden block nailed down, or a hole in the floor. A level has one kind or the other.
   function barriers(g, b, level) {
     const list = level.holes; if (!list?.length) return; const wood = list.reduce((n, [c, r]) => n+c*3+r, 0)%2 === 0, s = b.s;
-    for (const [c, r] of list) {
-      const x = b.x+c*s, y = b.y+r*s; g.save();
+    // neighbouring holes are one longer hole
+    const free = has(list), spots = [];
+    for (const [c, r] of [...list].sort((p, q) => p[1]-q[1] || p[0]-q[0])) {
+      if (!free.delete([c, r].join())) continue; let wide = 1, tall = 1;
+      if (!wood) { while (free.delete([c+wide, r].join())) wide++; if (wide === 1) while (free.delete([c, r+tall].join())) tall++; }
+      spots.push([c, r, wide, tall]);
+    }
+    for (const [c, r, wide, tall] of spots) {
+      const x = b.x+c*s, y = b.y+r*s, W = wide*s, H = tall*s; g.save();
       if (wood) {
         g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 9; g.shadowOffsetY = 5; g.fillStyle = '#5a3418'; D.round(g, x+3, y+3, s-6, s-6, s*.13); g.fill(); g.shadowColor = 'transparent';
         const v = g.createLinearGradient(x, y, x+s*.3, y+s); v.addColorStop(0, '#c48a4e'); v.addColorStop(1, '#8a5529'); g.fillStyle = v; D.round(g, x+6, y+5, s-12, s-14, s*.1); g.fill();
@@ -15,9 +22,9 @@ const workshopMech = (() => {
         g.strokeStyle = 'rgba(70,36,12,.3)'; g.lineWidth = 1.5; for (const k of [.2, .48, .78]) { g.beginPath(); g.moveTo(x+s*.14, y+s*k); g.bezierCurveTo(x+s*.4, y+s*(k-.06), x+s*.6, y+s*(k+.06), x+s*.86, y+s*k); g.stroke(); }
         for (const [i, j] of [[.18, .18], [.82, .18], [.18, .78], [.82, .78]]) { g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(x+s*i, y+s*j, s*.065, 0, 7); g.fill(); g.fillStyle = '#e3c27a'; g.beginPath(); g.arc(x+s*i-1, y+s*j-1.5, s*.042, 0, 7); g.fill(); }
       } else {
-        g.fillStyle = '#012624'; g.fillRect(x, y, s, s); g.fillStyle = '#0f4a4a'; D.round(g, x+3, y+3, s-6, s-6, s*.26); g.fill();
-        const v = g.createLinearGradient(x, y, x, y+s); v.addColorStop(0, '#000202'); v.addColorStop(.6, '#010d0e'); v.addColorStop(1, '#073133'); g.fillStyle = v; D.round(g, x+9, y+9, s-18, s-18, s*.2); g.fill();
-        g.strokeStyle = 'rgba(170,230,215,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x+s*.24, y+s-5); g.lineTo(x+s*.76, y+s-5); g.stroke();
+        g.fillStyle = '#012624'; g.fillRect(x, y, W, H); g.fillStyle = '#0f4a4a'; D.round(g, x+3, y+3, W-6, H-6, s*.26); g.fill();
+        const v = g.createLinearGradient(x, y, x, y+H); v.addColorStop(0, '#000202'); v.addColorStop(.6, '#010d0e'); v.addColorStop(1, '#073133'); g.fillStyle = v; D.round(g, x+9, y+9, W-18, H-18, s*.2); g.fill();
+        g.strokeStyle = 'rgba(170,230,215,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x+s*.24, y+H-5); g.lineTo(x+W-s*.24, y+H-5); g.stroke();
       }
       g.restore();
     }
