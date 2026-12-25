@@ -75,7 +75,23 @@ const workshopMech = (() => {
     q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H); q.drawImage(b.c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .72; q.save(); q.translate(W/2, H/2); q.rotate(-.7);
     const n = Math.ceil((W+H)/w)+6; for (let i = -n; i < n; i++) { q.fillStyle = COLORS[((i%6)+6)%6]; q.fillRect(i*w+run, -W-H, w+1, (W+H)*2); } q.restore(); q.globalAlpha = 1;
     g.drawImage(pad, x-b.M, y-b.M);
-    const u = (t/1300)%1; g.save(); g.globalAlpha = Math.sin(u*Math.PI)*.85; workshopStars.star(g, x+(cells[0][0]+.2+u*.6)*s, y+(cells[0][1]+.3)*s, s*.11); g.restore();
+    // a star goes round just inside the edge of the block, at one even pace, for as long as it is on screen
+    const [sx, sy] = along(cells, t*1.6/1000); workshopStars.star(g, x+sx*s, y+sy*s, s*.14);
   }
-  return {barriers, shutter, seam, shaft, bomb, rainbow};
+  // The point `far` squares along a loop inside the outline of a block (in squares, clockwise, `IN` in from the edge).
+  const IN = .2, loops = new Map();
+  function loop(cells) {
+    const key = cells.join(' '); if (loops.has(key)) return loops.get(key);
+    const here = has(cells), next = new Map();
+    for (const [c, r] of cells) for (const [dx, dy, a, b] of [[0, -1, [c, r], [c+1, r]], [1, 0, [c+1, r], [c+1, r+1]], [0, 1, [c+1, r+1], [c, r+1]], [-1, 0, [c, r+1], [c, r]]]) if (!here.has([c+dx, r+dy].join())) next.set(a.join(), b);
+    let at = [...next.keys()][0]; const ring = []; do { ring.push(at.split(',').map(Number)); at = next.get(at).join(); } while (ring.length < next.size);
+    const dir = (a, b) => [Math.sign(b[0]-a[0]), Math.sign(b[1]-a[1])], n = ring.length;
+    const points = ring.flatMap((p, i) => { const d = dir(ring[(i+n-1)%n], p), e = dir(p, ring[(i+1)%n]); return d[0] === e[0] && d[1] === e[1] ? [] : [[p[0]+IN*(-d[1]-e[1]), p[1]+IN*(d[0]+e[0])]]; });
+    const sides = points.map((p, i) => Math.hypot(points[(i+1)%points.length][0]-p[0], points[(i+1)%points.length][1]-p[1])), out = {points, sides, all:sides.reduce((a, b) => a+b, 0)}; loops.set(key, out); return out;
+  }
+  function along(cells, far) {
+    const {points, sides, all} = loop(cells); let d = far%all, i = 0; while (d > sides[i]) d -= sides[i++];
+    const a = points[i], b = points[(i+1)%points.length], k = d/sides[i]; return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k];
+  }
+  return {barriers, shutter, seam, shaft, bomb, rainbow, along};
 })();
