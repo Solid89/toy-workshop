@@ -6,7 +6,7 @@ const workshopSaves = (() => {
   const defaults = () => ({version:1, revision:0, completedThrough:0, coins:0, inventory:{freeze:0,hammer:0,sand:0}, settings:{motion:'system',sound:true,haptics:true,music:true,loud:8,tune:6,symbols:false},practiceBestMoves:{},stars:{},perfect:{},
     hearts:HEARTS,daily:{day:'',count:0},wheel:{day:'',spins:0,wins:0,stars:0,clears:0,last:0},hunt:{seed:0,open:0,plays:0,chests:0,left:0,single:1},shelf:{},love:{day:'',done:[],total:0,at:[0,0,0,0,0,0]},
     stamps:0,marks:{},closet:{},fresh:{},feted:{},pep:0,look:{},events:{},days:{birthday:'',anniversary:''},
-    stuck:{n:0,count:0},tokens:{},shop:{day:'',his:0,list:[]},puzzle:{day:'',id:0,at:0,total:0,done:0}});
+    stuck:{n:0,count:0},tokens:{},shop:{day:'',his:0,list:[]},puzzle:{day:'',id:0,at:0,total:0,done:0},dare:{day:'',a:0,b:0,c:0,paid:0}});
   const integer = n => Number.isSafeInteger(n) && n >= 0;
   function decode(raw) {
     if (raw == null) return null;
@@ -39,7 +39,7 @@ const workshopSaves = (() => {
     const none=defaults(),hearts=s.hearts===undefined?HEARTS:integer(s.hearts)&&s.hearts<=HEARTS?s.hearts:bad();
     const extras={hearts,daily:counts(s.daily,none.daily),wheel:counts(s.wheel===undefined?undefined:{last:0,...s.wheel},none.wheel,{last:7}),hunt:hunted(s.hunt),shelf:tally(s.shelf,1),love:deeds(s.love),
       stamps:s.stamps===undefined?0:integer(s.stamps)&&s.stamps<3?s.stamps:bad(),marks:tally(s.marks,1),closet:tally(s.closet,1),fresh:tally(s.fresh,1),feted:tally(s.feted,1),pep:s.pep===undefined?0:integer(s.pep)?s.pep:bad(),look:words(s.look,/^[a-z0-9#-]{0,40}$/),events:tally(s.events,99999),days:special(s.days),
-      stuck:counts(s.stuck,none.stuck),tokens:tally(s.tokens,999999),shop:goods(s.shop),puzzle:counts(s.puzzle,none.puzzle,{done:1})};
+      stuck:counts(s.stuck,none.stuck),tokens:tally(s.tokens,999999),shop:goods(s.shop),puzzle:counts(s.puzzle,none.puzzle,{done:1}),dare:counts(s.dare,none.dare,{paid:1})};
     const dial=(v,d)=>v===undefined?d:integer(v)&&v<=10?v:bad(),set=s.settings,flag=(v,d)=>v===undefined?d:typeof v==='boolean'?v:bad(),on=flag(set.music,true);
     return {version:1,revision:s.revision,completedThrough:s.completedThrough,coins:s.coins,inventory:{freeze:s.inventory.freeze,hammer:s.inventory.hammer,sand:s.inventory.sand},settings:{motion:s.settings.motion,sound:s.settings.sound,haptics:s.settings.haptics,music:on,loud:dial(set.loud,none.settings.loud),tune:dial(set.tune,none.settings.tune),symbols:flag(set.symbols,false)},practiceBestMoves:Object.fromEntries(Object.entries(practice)),stars:tally(s.stars,3),perfect:tally(s.perfect,1),...extras};
   }
