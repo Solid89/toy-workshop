@@ -103,18 +103,20 @@ const workshopDraw = (() => {
   const lit=(q,gt,x0,y0,x1,y1,stops)=>{const flip=gt.side==='right'||gt.side==='bottom',v=q.createLinearGradient(...(flip?[x1,y1,x0,y0]:[x0,y0,x1,y1]));stops.forEach(([t,c])=>v.addColorStop(t,c));return v;};
   const IRON='#4d585b',hue=(gt,dim)=>dim?IRON:PAINT[gt.color];   // an exit with no blocks left goes cold and grey
   function gateFloor(g,gt,board,{dim=false,pull=0}={}){
-    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
-    baked(g,['tray',p,len,turn(gt)].join(),box(len),q=>{
-      // the cut edge of the leather: soft shadow, dark seam, then a lit lip
-      q.save();q.shadowColor='rgba(0,0,0,.75)';q.shadowBlur=14;q.fillStyle='#01211f';round(q,-OUT-2,-1,OUT+6,len+2,11);q.fill();q.restore();
-      q.strokeStyle='rgba(120,190,180,.28)';q.lineWidth=2;q.save();q.beginPath();q.rect(-90,-30,86,len+60);q.clip();round(q,-OUT-3.5,-2.5,OUT+30,len+5,12);q.stroke();q.restore();
-      q.save();round(q,-OUT,1.5,OUT+30,len-3,board.s*.08);q.clip();
-      q.fillStyle=mix(p,'#000000',.3);q.fillRect(-OUT,0,OUT-1.5,len);
-      const deep=q.createLinearGradient(-DEPTH-6,0,0,0);deep.addColorStop(0,'rgba(0,0,0,.72)');deep.addColorStop(.45,'rgba(0,0,0,.25)');deep.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=deep;q.fillRect(-OUT,0,OUT-1.5,len);
-      for(const [y,d] of [[1.5,1],[len-1.5,-1]]){const e=q.createLinearGradient(0,y,0,y+9*d);e.addColorStop(0,'rgba(0,0,0,.5)');e.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=e;q.fillRect(-OUT,Math.min(y,y+9*d),OUT-1.5,9);}
-      q.strokeStyle=mix(p,'#ffffff',.18);q.globalAlpha=.5;q.lineWidth=1.5;round(q,-OUT,7,OUT-7,len-14,5);q.stroke();q.restore();
+    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board),ink=mix(p,'#000000',.55);
+    baked(g,['plate',p,len,turn(gt),+signs].join(),box(len),q=>{
+      const x=-OUT+14,y=5,w=OUT-12,h=len-10,path=(i,r)=>{q.beginPath();q.roundRect(x,y+i,w-i,h-2*i,[2,r,r,2]);};
+      q.save();q.shadowColor='rgba(0,0,0,.7)';q.shadowBlur=10;q.shadowOffsetX=5;q.shadowOffsetY=7;path(0,17);q.fillStyle=ink;q.fill();q.restore();
+      path(1.5,16);q.fillStyle=lit(q,gt,x,0,x+w,0,[[0,mix(p,'#000000',.2)],[.45,mix(p,'#ffffff',.12)],[1,mix(p,'#000000',.08)]]);q.fill();
+      path(6,12);q.lineWidth=2;q.strokeStyle=ink;q.globalAlpha=.75;q.stroke();q.globalAlpha=1;path(8,10);q.strokeStyle='rgba(255,255,255,.35)';q.lineWidth=1.5;q.stroke();
+      for(const ry of [y+12,y+h-12]){const cx=x+w-13;q.fillStyle=ink;q.beginPath();q.arc(cx,ry,4.4,0,7);q.fill();q.fillStyle=mix(p,'#ffffff',.5);q.beginPath();q.arc(cx-1,ry-1.2,2.6,0,7);q.fill();}
+      if(!signs){const cx=x+w*.54,cy=len/2,arm=Math.min(17,len*.18);q.lineCap=q.lineJoin='round';
+        for(const [c,lw,dy] of [[ink,13,1.5],['#fbeccb',8,0]]){q.strokeStyle=c;q.lineWidth=lw;q.beginPath();q.moveTo(cx+6,cy-arm+dy);q.lineTo(cx-7,cy+dy);q.lineTo(cx+6,cy+arm+dy);q.stroke();}}
+      // used: scuffs and grain worn into the paint
+      q.save();path(2,15);q.clip();let k=len*7+turn(gt)+1;const R=()=>(k=(k*48271)%2147483647)/2147483647;
+      for(let i=0;i<len*1.1;i++){q.fillStyle=R()>.5?'rgba(255,240,200,.16)':'rgba(60,20,0,.2)';q.fillRect(x+R()*w,y+R()*h,1+R()*2.2,1+R()*1.4);}
+      q.restore();
     });
-    if(pull>0){const l=g.createLinearGradient(-DEPTH,0,0,0);l.addColorStop(0,mix(p,'#ffffff',.55));l.addColorStop(1,p);g.globalAlpha=pull*.7;g.fillStyle=l;round(g,-DEPTH-4,2,DEPTH+2,len-4,4);g.fill();}
     g.restore();
   }
   // A closed exit: a slatted door in the exit's own colour, with the number of blocks still to leave on a brass dial.
@@ -132,16 +134,20 @@ const workshopDraw = (() => {
     g.restore();
   }
   function gateLip(g,gt,board,{dim=false,pull=0}={}){
-    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board);
-    baked(g,['bar',p,len,turn(gt)].join(),box(len),q=>{
-      const x=-OUT,y=2.5,h=len-5,r=10;
-      q.save();q.beginPath();q.rect(-90,1.5,90,len-3);q.clip();q.shadowColor='rgba(0,0,0,.8)';q.shadowBlur=16;q.shadowOffsetX=0;q.fillStyle=mix(p,'#000000',.5);round(q,x,y,BAR,h,r);q.fill();q.restore();
-      q.fillStyle=mix(p,'#000000',.45);round(q,x,y,BAR,h,r);q.fill();
-      const flip=gt.side==='right'||gt.side==='bottom';
-      q.fillStyle=lit(q,gt,x,0,x+BAR,0,[[0,mix(p,'#ffffff',.3)],[.3,mix(p,'#ffffff',.06)],[.7,mix(p,'#000000',.1)],[1,mix(p,'#000000',.38)]]);round(q,x+1.5,y+1.5,BAR-3,h-3,r-1.5);q.fill();
-      q.lineCap='round';q.lineWidth=2.6;q.strokeStyle=dim?'rgba(255,255,255,.12)':'rgba(255,255,255,.5)';const hx=flip?x+BAR-6:x+6;q.beginPath();q.moveTo(hx,y+11);q.lineTo(hx,y+h-11);q.stroke();
+    const p=hue(gt,dim);g.save();const len=gateFrame(g,gt,board),ink=mix(p,'#000000',.55);
+    baked(g,['rail',p,len,turn(gt)].join(),box(len),q=>{
+      const x=-OUT-3,y=-7,w=BAR+4,h=len+14,r=13,body=()=>{q.beginPath();q.roundRect(x,y,w,h,r);};
+      q.save();q.shadowColor='rgba(0,0,0,.85)';q.shadowBlur=14;q.shadowOffsetX=9;q.shadowOffsetY=12;body();q.fillStyle=ink;q.fill();q.restore();
+      q.beginPath();q.roundRect(x+2,y+2,w-4,h-5,r-2);q.fillStyle=lit(q,gt,x,0,x+w,0,[[0,mix(p,'#ffffff',.18)],[.35,mix(p,'#ffffff',.3)],[.6,p],[1,mix(p,'#000000',.35)]]);q.fill();
+      q.lineCap='round';const flip=gt.side==='right'||gt.side==='bottom',hx=flip?x+w-9:x+8;
+      q.strokeStyle='rgba(255,255,255,.75)';q.lineWidth=4.5;q.beginPath();q.moveTo(hx,y+15);q.lineTo(hx,y+Math.min(h*.42,h-24));q.stroke();
+      q.strokeStyle='rgba(255,255,255,.35)';q.lineWidth=3;q.beginPath();q.moveTo(hx,y+h*.56);q.lineTo(hx,y+h-16);q.stroke();
+      for(const cy of [y+17,y+h-21]){q.fillStyle=ink;q.fillRect(x+1,cy,w-2,2.5);q.fillStyle='rgba(255,255,255,.28)';q.fillRect(x+2,cy+2.5,w-4,1.8);}
+      q.save();body();q.clip();let k=len*11+turn(gt)+3;const R=()=>(k=(k*48271)%2147483647)/2147483647;
+      for(let i=0;i<len*.6;i++){q.fillStyle=R()>.55?'rgba(255,240,200,.2)':'rgba(60,20,0,.22)';q.fillRect(x+R()*w,y+R()*h,1+R()*2,1+R()*1.3);}
+      q.restore();
     });
-    if(pull>0){g.globalAlpha=pull*.55;g.shadowColor=mix(p,'#ffffff',.4);g.shadowBlur=26;g.fillStyle=mix(p,'#ffffff',.45);round(g,-OUT+1,3.5,BAR-2,len-7,9);g.fill();}
+    if(pull>0){g.globalAlpha=pull*.55;g.shadowColor=mix(p,'#ffffff',.4);g.shadowBlur=26;g.fillStyle=mix(p,'#ffffff',.45);round(g,-OUT-2,-5,BAR+2,len+10,12);g.fill();}
     g.restore();
   }
   // An exit whose last block has left: the color drains to iron and a steel door rolls shut. `k` runs 0-1.
