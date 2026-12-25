@@ -157,3 +157,12 @@ Fixed on the way: the month's collectibles had no picture for their flight back 
 - Replaying a finished level (from the map or Replay) he waves and says one of `AGAIN` in `app/game.js`.
 - The event countdown is one bar lying in a groove pressed into the icon square (`groove` in `app/arcade.js`), the empty part the same leather only deeper, amber, red in the last day.
 - The move counter is gone from the puzzle screen (user asked); the stars sit centred on their plate. Saves still keep `practiceBestMoves`.
+
+## Later mechanics (round 29)
+
+- Rules in `geometry.js`: `holes` (squares cut from the board), gate `rests` (the last exit used shuts until another is used; it never rests if nothing else could get out), `lift` with `lifted` blocks (they come up once the floor over the platform is clear). A bomb is a `fuse` (seconds) on a block: at zero it takes one star and play goes on. Fuses use game time, so Freeze stops them.
+- New shapes `t i z s x` in `tools/shapes.cjs`; the packed line stores the shape index in base 36.
+- Levels: `tools/enrich.cjs` reads `content/campaign` (unchanged) and writes changed boards to `content/extras`; `pack-levels.cjs` uses those in their place. Each one is played through by the engine before writing. Run `node tools/enrich.cjs 10 1000` then `node tools/enrich.cjs news`.
+- First seen: odd boards 10, T 21, resting exit 30, bomb 40, zigzag 55, platform 73, cross 102. The robot says so on that level.
+- Drawing is in `app/mech.js`. Checks: `tests/mech.test.cjs`, `tests/browser/mech.js`.
+- Not measured: how hard the changed levels feel. A solvable replay proves they can be won, not that the clock is comfortable.
