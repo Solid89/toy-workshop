@@ -31,6 +31,7 @@ function plan(n){
   const size=n<=3?6:n<=9?7:n%(w1?7:10)||n<=28?8:9; // 9x9 only now and then: a tighter bench makes the harder puzzle
   let count=Math.round(w1?7+15*t**.6:17+8*t),shift=w1?Math.round(1+3.4*Math.sqrt(t)):Math.round(2+3*t);
   if(intro){count-=1;if(n>=16)shift=Math.max(1,shift-1);}else if(relief)count-=1;
+  if(n>=15)shift+=2;
   return {size,count,shift};
 }
 function layout(n){

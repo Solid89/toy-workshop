@@ -10,7 +10,13 @@ function seconds(n, drags, aside, level = {}) {
   const gate = n%10 === 0, bonus = (level.pieces ?? []).reduce((s, p) => s + (p.bonus ?? 0), 0), slow = level.dark ? 1.25 : level.misty ? 1.12 : 1;
   return Math.max(30, Math.ceil((4 + drags*pace(n)*(gate ? .92 : 1)*slow*mood(n) + 3*aside + ([15,8,3][n-1] ?? 0) - bonus*.6)/5)*5);
 }
-module.exports = {pace, mood, seconds};
+// From level 15 the clock is tight enough to make a tool worth having: a steady pace and little time to think.
+function tight(n, e) {
+  if (n < 15 || e.crowd) return e.level.countdownSeconds;
+  const l = e.level, each = n < 20 ? 1.75 : n < 30 ? 1.55 : 1.4, slow = l.dark ? 1.25 : l.misty ? 1.12 : 1, drags = (e.drags ?? e.replay.moves).length;
+  return Math.min(l.countdownSeconds, Math.max(20, Math.ceil((3 + drags*each*slow*Math.max(.95, mood(n)) + 1.5*(e.shift ?? 0))*1)));
+}
+module.exports = {pace, mood, seconds, tight};
 if (require.main === module) {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../content/campaign');
   for (let n = 1; n <= 1000; n++) {

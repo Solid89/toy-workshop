@@ -9,7 +9,7 @@ test('every level the game carries plays through to an empty board',()=>{
 test('new things arrive a few at a time, never before level 10, and stay in use',()=>{
   for(const e of all.slice(0,9))for(const k in has)a.ok(!has[k](e.level),`level ${e.level.number} has ${k}`);
   const first=Object.fromEntries(Object.keys(has).map(k=>[k,all.findIndex(e=>has[k](e.level))+1]));
-  a.deepEqual(first,{holes:10,lift:73,rest:30,bomb:40,new:21});
+  a.deepEqual(first,{holes:10,lift:70,rest:30,bomb:40,new:21});
   for(const k in has)a.ok(all.slice(800).filter(e=>has[k](e.level)).length>=10,`${k} still appears late on`);
 });
 const level=(more,pieces)=>({schemaVersion:1,id:'t',columns:5,rows:5,countdownSeconds:60,pieces,gates:[{id:'l',side:'left',start:0,span:1,color:'red'},{id:'r',side:'right',start:0,span:1,color:'blue'}],...more});

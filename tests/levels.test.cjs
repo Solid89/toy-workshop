@@ -12,7 +12,7 @@ test('a thousand levels in twenty worlds, every one solved without tools by its 
 });
 test('clocks are tight: 30 seconds on level 5, never more than about two minutes, and less time per drag for the last level of a section',()=>{
   a.equal(E[4].level.countdownSeconds,30);
-  for(const e of E){const s=e.level.countdownSeconds;a.equal(s,clock.seconds(e.level.number,e.drags.length,e.shift,e.level),at(e));a.ok(s>=30&&s<=125,at(e));a.ok(pace(e)>=2.2&&pace(e)<=4.6,`${at(e)}: ${pace(e).toFixed(1)} s a drag`);}
+  for(const e of E.filter(e=>!e.crowd)){const s=e.level.countdownSeconds;a.equal(s,clock.seconds(e.level.number,e.drags.length,e.shift,e.level),at(e));a.ok(s>=30&&s<=125,at(e));a.ok(pace(e)>=2.2&&pace(e)<=4.6,`${at(e)}: ${pace(e).toFixed(1)} s a drag`);}
   const spare=e=>(e.level.countdownSeconds-3*e.shift)/e.drags.length,gates=E.filter(e=>e.level.number>10&&e.level.number%10===0),rest=E.filter(e=>e.level.number>10&&e.level.number%10);a.ok(mean(gates.map(spare))<mean(rest.map(spare)));
 });
 test('no board repeats, not even in other colors',()=>{ a.equal(new Set(E.map(e=>e.level.columns+'x'+e.level.rows+':'+e.level.pieces.map(p=>[p.shape,p.column,p.row]).sort().join(';'))).size,1000); });
@@ -23,8 +23,8 @@ test('every exit is as long as the largest block that must use it, and no longer
     for(const c of new Set(L.pieces.flatMap(p=>[p.color,p.inner,p.core]).filter(c=>c&&c!=='wood'&&c!=='rainbow')))a.ok(L.gates.some(g=>g.color===c||g.swap===c),`${at(e)}: ${c} has an exit`);}
 });
 test('at most five colors, one exit each, and next to no block starts beside its own exit',()=>{
-  const five=['blue','green','purple','red','yellow'];let near=0;
-  for(const e of E){const L=e.level;for(const c of new Set(L.pieces.flatMap(p=>[p.color,p.inner,p.core]).filter(Boolean)))a.ok([...five,'wood','rainbow'].includes(c),`${at(e)}: ${c}`);a.equal(new Set(L.gates.map(g=>g.color)).size,L.gates.length,at(e));
+  const five=['blue','green','purple','red','yellow'];let near=0;   // the crowded boards are black and white
+  for(const e of E){const L=e.level;for(const c of new Set(L.pieces.flatMap(p=>[p.color,p.inner,p.core]).filter(Boolean)))a.ok([...five,'wood','rainbow',...e.crowd?['black','white']:[]].includes(c),`${at(e)}: ${c}`);a.equal(new Set(L.gates.map(g=>g.color)).size,L.gates.length,at(e));
     const n=L.pieces.filter(p=>L.gates.some(g=>beside(L,p,g))).length;if(L.number<=100)a.equal(n,0,at(e));near+=n;}
   a.ok(near<=20,near+' blocks');
 });
@@ -37,8 +37,8 @@ test('something new keeps coming: 25 ideas, each explained on the board where it
   for(let w=3;w<=19;w++)a.ok(intros.some(e=>Math.ceil(e.level.number/50)===w),`world ${w} brings something new`);
 });
 test('it gets harder: each world climbs from its first section to its last, and later worlds ask more than early ones',()=>{
-  for(let w=1;w<=20;w++){const l=world(w);a.ok(mean(l.slice(0,10).map(e=>e.par))<mean(l.slice(40).map(e=>e.par)),`world ${w}`);a.ok(l[49].par>mean(l.map(e=>e.par)),`world ${w} ends on a hard one`);}
-  const strain=e=>e.par+e.shift*2;a.ok(mean(world(1).map(strain))<mean(world(2).map(strain)));a.ok(mean(E.slice(50,300).map(strain))<mean(E.slice(750).map(strain)));for(const e of E.slice(8))a.ok(e.shift>=1,`${at(e)} needs planning, not just the right order`);
+  for(let w=1;w<=20;w++){const l=world(w).filter(e=>!e.crowd);a.ok(mean(l.slice(0,10).map(e=>e.par))<mean(l.slice(-10).map(e=>e.par)),`world ${w}`);a.ok(l.at(-1).par>mean(l.map(e=>e.par)),`world ${w} ends on a hard one`);}
+  const strain=e=>e.par+e.shift*2;a.ok(mean(world(1).filter(e=>!e.crowd).map(strain))<mean(world(2).filter(e=>!e.crowd).map(strain)));a.ok(mean(E.slice(50,300).filter(e=>!e.crowd).map(strain))<mean(E.slice(750).filter(e=>!e.crowd).map(strain)));for(const e of E.slice(8).filter(e=>!e.crowd))a.ok(e.shift>=1,`${at(e)} needs planning, not just the right order`);
 });
 test('the game carries the same thousand, and every packed line unfolds into its level again',()=>{
   const lines=pack(dir);a.equal(lines.length,1000);E.forEach((e,i)=>a.deepEqual(JSON.parse(JSON.stringify(P.decode(lines[i],i+1).level)),read(dir,String(i+1).padStart(3,'0')+'.json').level,at(e)));

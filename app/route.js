@@ -1,12 +1,12 @@
-/* The solved way through a board, as the game carries it: one drag after another, each the block's number and its legs ("3d1l2"; t is a turn).
+/* The solved way through a board, as the game carries it: one drag after another, each the block's number and its legs ("4d1l2"; t is a turn).
    The lightbulb shows the next drag for as long as the board stands somewhere along that way. */
 const workshopRoute = (() => {
   const WAY = {u:[0, -1], d:[0, 1], l:[-1, 0], r:[1, 0]};
   function write({replay, drags}) {
     const moves = replay.moves, groups = []; if (drags) { let k = 0; for (const n of drags) groups.push(moves.slice(k, k += n)); } else for (const m of moves) groups.at(-1)?.[0].pieceId === m.pieceId ? groups.at(-1).push(m) : groups.push([m]);
-    return groups.map(g => (+g[0].pieceId.slice(1)-1).toString(36) + g.map(m => m.action === 'turn' ? 't' : (m.dx < 0 ? 'l' : m.dx > 0 ? 'r' : m.dy < 0 ? 'u' : 'd') + Math.abs(m.dx || m.dy)).join('')).join(' ');
+    return groups.map(g => g[0].pieceId.slice(1) + g.map(m => m.action === 'turn' ? 't' : (m.dx < 0 ? 'l' : m.dx > 0 ? 'r' : m.dy < 0 ? 'u' : 'd') + Math.abs(m.dx || m.dy)).join('')).join(' ');
   }
-  const read = text => text.split(' ').map(t => ({id:'p'+(parseInt(t[0], 36)+1), legs:t.slice(1).match(/[udlr]\d+|t/g).map(v => v === 't' ? 'turn' : WAY[v[0]].map(a => a*v.slice(1)))}));
+  const read = text => text.split(' ').map(t => ({id:'p'+parseInt(t, 10), legs:t.replace(/^\d+/, '').match(/[udlr]\d+|t/g).map(v => v === 't' ? 'turn' : WAY[v[0]].map(a => a*v.slice(1)))}));
   const stands = engine => engine.snapshot().map(p => [p.id, p.column, p.row, p.color, p.shape].join()).sort().join(';');
   // One drag on an engine: the leg that reaches a gate leaves by it.
   function drag(engine, {id, legs}) {

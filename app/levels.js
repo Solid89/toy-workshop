@@ -1,7 +1,7 @@
 /* All 1000 levels as short texts, one line each, and the way back to a full level (tools/pack-levels.cjs writes the lines from content/campaign).
    A line: intro|par|columns rows|seconds|gates|blocks|board, where a capital letter starts each special property. */
 const workshopLevels = (() => {
-  const COLORS = {r:'red', b:'blue', g:'green', y:'yellow', p:'purple', w:'wood', n:'rainbow'}, SHAPES = ['o','h2','v2','h3','v3','a','b','c','d','q','t','i','z','s','x'], SIDES = {t:'top', b:'bottom', l:'left', r:'right'};
+  const COLORS = {r:'red', b:'blue', g:'green', y:'yellow', p:'purple', w:'wood', n:'rainbow', m:'white', k:'black'}, SHAPES = ['o','h2','v2','h3','v3','a','b','c','d','q','t','i','z','s','x'], SIDES = {t:'top', b:'bottom', l:'left', r:'right'};
   const MOVES = {h:'horizontal', v:'vertical', u:'up', d:'down', l:'left', r:'right'}, KEYS = {b:'brass', 1:'k1', 2:'k2'};
   const color = v => COLORS[v], number = Number, yes = () => true, key = v => KEYS[v];
   const PIECE = {M:['movement', v => MOVES[v]], T:['thaw', number], C:['crate', () => 'box'], D:['driver', yes], S:['screwed', yes], K:['keyId', key], L:['lockId', key], I:['inner', color], X:['core', color], G:['gold', yes], B:['bonus', number], W:['wrap', number], O:['order', number], R:['raw', yes], U:['turns', yes], A:['alarm', number], E:['tied', v => 'r'+v], Y:['lifted', yes], F:['fuse', number]};

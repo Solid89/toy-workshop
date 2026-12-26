@@ -34,7 +34,9 @@ async function solve(p,n,{each=()=>{},upTo=Infinity,steps=1,from='campaign'}={})
     await p.waitForFunction(()=>!workshopDebug.play?.rising);
     const pts=await p.evaluate(legs=>{const last=legs.at(-1),P=workshopDebug.play,q=P.engine.snapshot().find(q=>q.id===last.pieceId);if(!q)return null;const cells=workshopGeometry.occupiedCells(q,workshopCampaignData.shapes),clamp=([a,b])=>[Math.max(1,Math.min(innerWidth-1,a)),Math.max(1,Math.min(innerHeight-1,b))];
       const gate=last.gateId&&P.level.gates.find(g=>g.id===last.gateId);if(gate?.swap&&q.color!=='rainbow'&&P.engine.gateColor(gate.id)!==q.color){P.engine.flip();P.ran=0;}      // a two-colour exit comes round by itself; the check does not wait for it
-      if(last.action==='turn')return [workshopDebug.toClient(cells[0][0]+.5,cells[0][1]+.5)];cells.sort((a,b)=>(a[0]*last.dx+a[1]*last.dy)-(b[0]*last.dx+b[1]*last.dy));let X=cells[0][0]+.5,Y=cells[0][1]+.5;return [workshopDebug.toClient(X,Y),...legs.map(l=>clamp(workshopDebug.toClient(X+=l.dx,Y+=l.dy)))];},legs);
+      if(last.action==='turn')return [workshopDebug.toClient(cells[0][0]+.5,cells[0][1]+.5)];cells.sort((a,b)=>(a[0]*last.dx+a[1]*last.dy)-(b[0]*last.dx+b[1]*last.dy));const way=c=>{let X=c[0]+.5,Y=c[1]+.5;return [workshopDebug.toClient(X,Y),...legs.map(l=>workshopDebug.toClient(X+=l.dx,Y+=l.dy))];},on=w=>w.every(([x,y])=>x>0&&x<innerWidth&&y>0&&y<innerHeight);
+      // as a finger would: by the far end of the block when the near one would have to leave the screen
+      const near=way(cells[0]);return (on(near)?near:way(cells.at(-1))).map(clamp);},legs);
     if(!pts)return say()+': no such block';await p.mouse.move(...pts[0]);await p.mouse.down();for(const at of pts.slice(1))await p.mouse.move(...at,{steps});await p.mouse.up();
     const moves=await p.evaluate(()=>workshopDebug.play?.session.snapshot().moves);if(moves!==i+1)return say()+' counted '+moves;await each(i+1);
   }

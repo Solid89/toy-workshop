@@ -88,3 +88,7 @@ test('a tug past a stuck partner lets the rope give; a gentle one does not, and 
 test('every stored solution, of the thousand levels and of the daily puzzles, can be done by a finger that never leaves the screen',()=>{
   const {finger}=require('../tools/finger.cjs'),files=['campaign','daily'].flatMap(d=>fs.readdirSync('content/'+d).filter(f=>f.endsWith('.json')).map(f=>`content/${d}/${f}`));a.ok(files.length>=1400);for(const f of files)finger(JSON.parse(fs.readFileSync(f)),f);
 });
+
+test('every board the game carries can be played as stored by a finger',()=>{
+  const {finger}=require('../tools/finger.cjs');for(let n=1;n<=1000;n++){const f=String(n).padStart(3,'0')+'.json',x='content/extras/'+f;finger(JSON.parse(fs.readFileSync(fs.existsSync(x)?x:'content/campaign/'+f)),n);}
+});
